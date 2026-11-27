@@ -9,6 +9,7 @@ import {
 	readingPage,
 	stepCount,
 	stepForPage,
+	swipeAction,
 	tapAction
 } from './viewer.js';
 
@@ -82,4 +83,13 @@ it('picks two pages only on wide landscape screens', () => {
 	expect(defaultMode(1366, 1024)).toBe('double');
 	expect(defaultMode(1024, 1366)).toBe('single');
 	expect(defaultMode(390, 844)).toBe('single');
+});
+
+it('maps swipes, also the vertical ones of page turners', () => {
+	expect(swipeAction(-80, 5)).toBe('next');
+	expect(swipeAction(80, -5)).toBe('prev');
+	expect(swipeAction(2, -800)).toBe('prev'); // left button of a page turner: swipe up
+	expect(swipeAction(2, 850)).toBe('next'); // right button: swipe down
+	expect(swipeAction(20, 20)).toBeNull();
+	expect(swipeAction(0, 0)).toBeNull();
 });
