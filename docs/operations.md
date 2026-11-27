@@ -51,7 +51,7 @@ Without `--profile https`, notenwart listens on `127.0.0.1:8080` only; put your 
 |---|---|---|
 | `NOTENWART_DOMAIN` | – | Domain for Caddy (`--profile https`) |
 | `NOTENWART_PUBLIC_URL` | `http://localhost:8080` | Where people reach notenwart; used in emailed links, `https` makes the session cookie Secure |
-| `NOTENWART_LANGUAGE` | `en` | Language of emails: `de` or `en` |
+| `NOTENWART_LANGUAGE` | `en` | Language of emails: `de`, `pl` or `en` |
 | `NOTENWART_VERSION` | `latest` | Image tag, e.g. `0.1.0` to pin a version |
 | `NOTENWART_PORT` | `127.0.0.1:8080` | Host address and port of notenwart itself |
 | `SMTP_URL`, `MAIL_FROM` | – | Mail; without them, admins hand out invitation links themselves |

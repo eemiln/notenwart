@@ -86,7 +86,8 @@ pub async fn ensure(pool: &sqlx::PgPool, organization_id: Uuid, language: Langua
     let mut families = HashMap::new();
     for (sort, (key, english, deutsch)) in FAMILIES.into_iter().enumerate() {
         let name = match language {
-            Language::En => english,
+            // OPEN: no Polish instrument names yet; Polish servers get the English ones (admins can rename them).
+            Language::En | Language::Pl => english,
             Language::De => deutsch,
         };
         let id = db::ensure_insert_instrument_families(&mut *tx, organization_id, name, (sort as i32 + 1) * 10).await?;
@@ -123,12 +124,12 @@ pub async fn ensure(pool: &sqlx::PgPool, organization_id: Uuid, language: Langua
     tx.commit().await
 }
 
-/// German writes B and Es for B flat and E flat.
+/// German and Polish write B and Es for B flat and E flat.
 fn transposition(language: Language, key: Option<&str>) -> Option<String> {
     let key = key?;
     Some(match (language, key) {
-        (Language::De, "Bb") => "B".into(),
-        (Language::De, "Eb") => "Es".into(),
+        (Language::De | Language::Pl, "Bb") => "B".into(),
+        (Language::De | Language::Pl, "Eb") => "Es".into(),
         _ => key.into(),
     })
 }

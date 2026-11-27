@@ -40,7 +40,7 @@ Put notenwart behind a reverse proxy with HTTPS and set these in `deploy/.env`:
 | `NOTENWART_PUBLIC_URL` | Where people reach the server, e.g. `https://noten.example.org`; used in emailed links, and `https` marks the session cookie Secure |
 | `SMTP_URL` | Optional, for sign-in links and invitations, e.g. `smtps://user:password@mail.example.org` or `smtp://mail.example.org:587?tls=required`. Without it, admins hand out invitation links themselves |
 | `MAIL_FROM` | Sender, e.g. `notenwart <noten@example.org>` |
-| `NOTENWART_LANGUAGE` | Language of emails: `de` or `en` (default). The web app follows each user's browser or choice |
+| `NOTENWART_LANGUAGE` | Language of emails: `de`, `pl` or `en` (default). The web app follows each user's browser or choice |
 
 ## Development
 

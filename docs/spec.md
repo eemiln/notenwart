@@ -119,7 +119,7 @@ server (hosting providers): `OPEN`.
 
 1. **German UI** ✅ – every screen in German and English, part labels suggested from the instrument names
    ("Trompete 2"; instruments are named in the organisation's catalogue, not translated in the UI); emails (sign-in links, invitations) in the server's language,
-   `NOTENWART_LANGUAGE=de|en`.
+   `NOTENWART_LANGUAGE=de|en|pl`.
 2. **Import people from a table** ✅ – admins upload a CSV (Excel, LibreOffice, Numbers; semicolon, comma
    or tab; UTF-8 or Windows-1252) with name and email, optionally role, ensemble, instrument and part number, in
    English or German column names (first and last name columns are joined). The server checks every row first and

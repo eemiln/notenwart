@@ -44,7 +44,7 @@ struct ServeArgs {
     /// Without it, links are written to the log and admins hand out invitation links themselves.
     #[arg(long, env = "SMTP_URL", hide_env_values = true)]
     smtp_url: Option<String>,
-    /// Language of emails (sign-in links, invitations): en or de.
+    /// Language of emails (sign-in links, invitations): en, de or pl.
     #[arg(long, env = "NOTENWART_LANGUAGE", value_enum, default_value = "en")]
     language: LanguageArg,
     /// Sender address, e.g. "notenwart <noten@example.org>".
@@ -91,6 +91,7 @@ struct ServeArgs {
 enum LanguageArg {
     En,
     De,
+    Pl,
 }
 
 impl From<LanguageArg> for Language {
@@ -98,6 +99,7 @@ impl From<LanguageArg> for Language {
         match language {
             LanguageArg::En => Language::En,
             LanguageArg::De => Language::De,
+            LanguageArg::Pl => Language::Pl,
         }
     }
 }

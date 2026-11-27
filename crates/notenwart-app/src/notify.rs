@@ -346,6 +346,23 @@ pub fn describe(language: Language, kind: &str, params: &Value, link: Option<&st
         (Some(Kind::GuestLinkExpiring), Language::De) => {
             format!("Der Gastlink für {} läuft am {} ab", p("guest"), p("date"))
         }
+        (Some(Kind::PartsNew), Language::Pl) if p("part").is_empty() => format!("Nowe głosy: {}", p("work")),
+        (Some(Kind::PartsNew), Language::Pl) => format!("Nowy głos: {} – {}", p("part"), p("work")),
+        (Some(Kind::ProgramChanged), Language::Pl) => {
+            format!("Program „{}” ({}) został zaktualizowany", p("program"), p("ensemble"))
+        }
+        (Some(Kind::LoanDue), Language::Pl) if params["overdue"] == true => {
+            format!("Po terminie: zwróć {} z „{}” (termin: {})", p("item"), p("work"), p("date"))
+        }
+        (Some(Kind::LoanDue), Language::Pl) => {
+            format!("Zwróć {} z „{}” do {}", p("item"), p("work"), p("date"))
+        }
+        (Some(Kind::AnnotationsShared), Language::Pl) => {
+            format!("Nowe oznaczenia od {} w {} – {}", p("by"), p("part"), p("work"))
+        }
+        (Some(Kind::GuestLinkExpiring), Language::Pl) => {
+            format!("Link dla gościa {} wygasa {}", p("guest"), p("date"))
+        }
         (None, _) => kind.to_string(),
     };
     match link {
@@ -373,7 +390,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn lines_in_both_languages() {
+    fn lines_in_all_languages() {
         let params = json!({ "part": "Trompete 2", "work": "Polka" });
         assert_eq!(
             describe(Language::De, "partsNew", &params, Some("/works/1"), "https://n.example"),
@@ -381,5 +398,10 @@ mod tests {
         );
         let loan = json!({ "item": "Partitur", "work": "Polka", "date": "2027-01-10", "overdue": true });
         assert!(describe(Language::En, "loanDue", &loan, Some("/"), "x").starts_with("Overdue: please return"));
+        assert_eq!(
+            describe(Language::Pl, "partsNew", &params, Some("/works/1"), "https://n.example"),
+            "Nowy głos: Trompete 2 – Polka\n  https://n.example/works/1"
+        );
+        assert!(describe(Language::Pl, "loanDue", &loan, Some("/"), "x").starts_with("Po terminie: zwróć"));
     }
 }

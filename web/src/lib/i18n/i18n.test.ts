@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
 import { de } from './de.js';
+import { pl } from './pl.js';
 import { i18n, plural, t } from './index.svelte.js';
 
 /** Every literal key passed to t() or plural() in the UI source. */
@@ -44,6 +45,19 @@ it('has a German translation for every UI string', () => {
 	expect(keys.length).toBeGreaterThan(150);
 	const missing = keys.filter((key) => !(key in de));
 	expect(missing).toEqual([]);
+});
+
+it('has a Polish translation for every UI string', () => {
+	const missing = usedKeys().filter((key) => !(key in pl));
+	expect(missing).toEqual([]);
+});
+
+it('keeps the placeholders in the Polish translations', () => {
+	const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+	const broken = Object.entries(pl).filter(
+		([en, translated]) => names(en).join() !== names(translated).join()
+	);
+	expect(broken).toEqual([]);
 });
 
 it('keeps the placeholders in translations', () => {

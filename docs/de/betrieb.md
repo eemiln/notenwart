@@ -54,7 +54,7 @@ für einen Test im lokalen Netz `NOTENWART_PORT` setzen (z. B. `0.0.0.0:8080`).
 |---|---|---|
 | `NOTENWART_DOMAIN` | – | Domain für Caddy (`--profile https`) |
 | `NOTENWART_PUBLIC_URL` | `http://localhost:8080` | Wo notenwart erreichbar ist; für Links in E-Mails, `https` macht das Sitzungs-Cookie Secure |
-| `NOTENWART_LANGUAGE` | `en` | Sprache der E-Mails: `de` oder `en` |
+| `NOTENWART_LANGUAGE` | `en` | Sprache der E-Mails: `de`, `pl` oder `en` |
 | `NOTENWART_VERSION` | `latest` | Image-Tag, z. B. `0.1.0`, um eine Version festzuhalten |
 | `NOTENWART_PORT` | `127.0.0.1:8080` | Adresse und Port von notenwart selbst |
 | `SMTP_URL`, `MAIL_FROM` | – | E-Mail; ohne sie geben Admins Einladungslinks selbst weiter |

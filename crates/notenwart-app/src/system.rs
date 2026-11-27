@@ -43,7 +43,7 @@ impl utoipa::ToSchema for ManualStep {}
 pub struct LanguageName;
 
 impl crate::schema::Strings for LanguageName {
-    const VALUES: &[&str] = &["en", "de"];
+    const VALUES: &[&str] = &["en", "de", "pl"];
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -129,6 +129,7 @@ pub async fn system(state: &App, user: &CurrentUser) -> AppResult<System> {
         language: match state.config.language {
             crate::mail::Language::En => "en",
             crate::mail::Language::De => "de",
+            crate::mail::Language::Pl => "pl",
         },
         storage: state.config.storage,
         max_upload_bytes: state.config.max_upload,
@@ -168,6 +169,10 @@ pub async fn test_mail(state: &App, user: &CurrentUser) -> AppResult<TestMail> {
         crate::mail::Language::De => (
             "notenwart: Test-E-Mail",
             format!("Hallo {},\n\nE-Mails von notenwart kommen an.\n\n{}\n", user.name, state.config.public_url),
+        ),
+        crate::mail::Language::Pl => (
+            "notenwart: testowy email",
+            format!("Witaj {},\n\nemail z notenwart dociera.\n\n{}\n", user.name, state.config.public_url),
         ),
     };
     let sent = match mailer.send(&user.email, subject, &body).await {

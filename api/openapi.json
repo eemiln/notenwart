@@ -6436,7 +6436,8 @@
             "type": "string",
             "enum": [
               "en",
-              "de"
+              "de",
+              "pl"
             ]
           },
           "storage": {

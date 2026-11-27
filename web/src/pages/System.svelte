@@ -148,7 +148,9 @@
 			<dt>{t('Address')}</dt>
 			<dd>{system.publicUrl}</dd>
 			<dt>{t('Language of emails')}</dt>
-			<dd>{system.language === 'de' ? 'Deutsch' : 'English'}</dd>
+			<dd>
+				{system.language === 'de' ? 'Deutsch' : system.language === 'pl' ? 'Polski' : 'English'}
+			</dd>
 			<dt>{t('Email')}</dt>
 			<dd>{system.mailFrom ?? t('none – links only appear in the log')}</dd>
 			<dt>{t('Files')}</dt>

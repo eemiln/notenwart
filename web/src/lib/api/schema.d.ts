@@ -2087,7 +2087,7 @@ export interface components {
 			version: string;
 			publicUrl: string;
 			/** @enum {string} */
-			language: 'en' | 'de';
+			language: 'en' | 'de' | 'pl';
 			/** @description s3 or fs. */
 			storage: string;
 			maxUploadBytes: number;
