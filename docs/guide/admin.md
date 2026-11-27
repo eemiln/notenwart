@@ -39,7 +39,9 @@ sheet music is read and whether single sign-on is on.
 
 **Adding one person:** name, email, role → *Add and invite*. When the server sends email, the invitation goes out by
 email; you can always copy the link and hand it over yourself. It works once, for seven days; *New sign-in link* makes
-a new one.
+a new one. Someone who forgot their password (and cannot or does not want to ask for a link themselves): the key button,
+*Remove password and send link*, removes the old password and sends such a link; after signing in they choose a new
+password without having to know the old one.
 
 **Many people at once:** *Import from a table* takes a CSV file – saved from Excel, LibreOffice or Numbers; *Download
 a template* shows the columns: name and email, optionally role, ensemble, instrument and part number (German or

@@ -122,6 +122,24 @@
 		else notify(message(failure), 'error');
 	}
 
+	async function resetPassword(user: User) {
+		const ok = await confirm({
+			title: t('Remove the password of {name}?', { name: user.name }),
+			message: t(
+				'The old password stops working. They get a new link by email (when the server sends email) and choose a new password after signing in.'
+			),
+			confirm: t('Remove password and send link')
+		});
+		if (!ok) return;
+		const { data, error: failure } = await api.POST('/users/{userId}/reset-password', {
+			params: { path: { userId: user.id } }
+		});
+		if (data) {
+			invitation = data;
+			await load();
+		} else notify(message(failure), 'error');
+	}
+
 	async function remove(user: User) {
 		const ok = await confirm({
 			title: t('Delete {name}?', { name: user.name }),
@@ -317,6 +335,15 @@
 						<button class="icon" title={t('New sign-in link')} onclick={() => invite(user)}>
 							<Icon name="link" label={t('New sign-in link')} />
 						</button>
+						{#if user.hasPassword}
+							<button
+								class="icon"
+								title={t('Remove password and send link')}
+								onclick={() => resetPassword(user)}
+							>
+								<Icon name="key" label={t('Remove password and send link')} />
+							</button>
+						{/if}
 						<button class="icon danger" title={t('Delete')} onclick={() => remove(user)}>
 							<Icon name="trash" label={t('Delete')} />
 						</button>

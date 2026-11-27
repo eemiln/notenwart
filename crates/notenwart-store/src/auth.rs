@@ -215,6 +215,11 @@ pub async fn magic_link(db: impl sqlx::PgExecutor<'_>, email: &str) -> sqlx::Res
         .await
 }
 
+/// Forgets the password, so that choosing a new one after signing in with a link needs no old one.
+pub async fn clear_password(db: impl sqlx::PgExecutor<'_>, id: Uuid) -> sqlx::Result<sqlx::postgres::PgQueryResult> {
+    sqlx::query!("UPDATE users SET password_hash = NULL WHERE id = $1", id).execute(db).await
+}
+
 pub async fn redeem(db: impl sqlx::PgExecutor<'_>, p1: &[u8]) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar!(
         "UPDATE login_tokens SET used_at = now()

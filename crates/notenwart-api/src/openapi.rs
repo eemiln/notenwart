@@ -65,6 +65,7 @@ with a copy of the built-in catalogue, named in the server's language.")
         crate::people::update,
         crate::people::remove,
         crate::people::invite,
+        crate::people::reset_password,
         crate::ensembles::list,
         crate::ensembles::create,
         crate::ensembles::detail,

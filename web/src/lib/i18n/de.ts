@@ -429,6 +429,10 @@ export const de: Record<string, string> = {
 	Rename: 'Umbenennen',
 	Menu: 'Menü',
 	'New sign-in link': 'Neuer Anmeldelink',
+	'Remove the password of {name}?': 'Passwort von {name} entfernen?',
+	'The old password stops working. They get a new link by email (when the server sends email) and choose a new password after signing in.':
+		'Das alte Passwort funktioniert nicht mehr. Die Person bekommt einen neuen Link per E-Mail (wenn der Server E-Mails verschickt) und wählt nach der Anmeldung ein neues Passwort.',
+	'Remove password and send link': 'Passwort entfernen und Link senden',
 	'Has instruments – cannot be deleted': 'Enthält Instrumente – nicht löschbar',
 	'New family': 'Neue Familie',
 	'Delete {n} instrument?': '{n} Instrument löschen?',

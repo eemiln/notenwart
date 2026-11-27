@@ -44,7 +44,9 @@ Upload-Grenze, wie Noten gelesen werden und ob die Anmeldung mit Schulkonten an 
 
 **Eine Person anlegen:** Name, E-Mail, Rolle → *Hinzufügen und einladen*. Verschickt der Server E-Mails, geht die
 Einladung per E-Mail hinaus; den Link können Sie immer auch kopieren und selbst weitergeben. Er funktioniert einmal,
-sieben Tage lang; *Neuer Anmeldelink* erzeugt einen neuen.
+sieben Tage lang; *Neuer Anmeldelink* erzeugt einen neuen. Hat jemand sein Passwort vergessen (und kann oder will den
+Link nicht selbst anfordern): Der Schlüssel-Knopf *Passwort entfernen und Link senden* entfernt das alte Passwort und
+schickt so einen Link; nach der Anmeldung wählt die Person ein neues, ohne das alte zu kennen.
 
 **Viele Personen auf einmal:** *Aus einer Tabelle importieren* nimmt eine CSV-Datei – gespeichert aus Excel,
 LibreOffice oder Numbers; *Vorlage herunterladen* zeigt die Spalten: Name und E-Mail, wahlweise Rolle, Ensemble,

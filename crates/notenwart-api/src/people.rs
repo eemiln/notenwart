@@ -18,6 +18,7 @@ pub fn router() -> Router<App> {
         .route("/users", get(list).post(create))
         .route("/users/{user_id}", put(update).delete(remove))
         .route("/users/{user_id}/invitation", post(invite))
+        .route("/users/{user_id}/reset-password", post(reset_password))
         .route("/users/bulk", post(bulk))
 }
 
@@ -135,6 +136,30 @@ async fn invite(
     Path(user_id): Path<Uuid>,
 ) -> ApiResult<(StatusCode, Json<Invitation>)> {
     Ok((StatusCode::CREATED, Json(app::invite(&state, &admin, user_id).await?)))
+}
+
+#[utoipa::path(
+    post,
+    path = "/users/{userId}/reset-password",
+    tag = "people",
+    operation_id = "resetUserPassword",
+    summary = "Remove a user's password and create a new link to sign in with (admin); older links stop working",
+    params(
+        ("userId" = uuid::Uuid, Path),
+    ),
+    responses(
+        (status = 201, description = "Created.", body = Invitation),
+        (status = 403, response = crate::openapi::Forbidden),
+        (status = 404, response = crate::openapi::NotFound),
+        (status = 422, response = crate::openapi::Invalid),
+    ),
+)]
+async fn reset_password(
+    State(state): State<App>,
+    admin: SignedIn,
+    Path(user_id): Path<Uuid>,
+) -> ApiResult<(StatusCode, Json<Invitation>)> {
+    Ok((StatusCode::CREATED, Json(app::reset_password(&state, &admin, user_id).await?)))
 }
 
 #[utoipa::path(

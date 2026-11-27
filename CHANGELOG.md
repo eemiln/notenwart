@@ -6,6 +6,9 @@ that section into the version's.
 
 ## [Unreleased]
 
+- Admins can remove someone's password and send them a new link to sign in with (*Remove password and send link*
+  in the people list, `POST /users/{userId}/reset-password`); after signing in they choose a new password without
+  knowing the old one.
 - The web app is built with Vite and Svelte, without SvelteKit; the server is a workspace of crates (core, store,
   app, API, terminal interface) with the API description generated from the code (`api/openapi.json`).
 - Strict Content-Security-Policy for the web app.

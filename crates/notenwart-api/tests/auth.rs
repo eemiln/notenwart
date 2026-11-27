@@ -7,6 +7,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use serde_json::json;
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use common::{Client, TestApp};
 use notenwart_app::auth::Role;
@@ -119,6 +120,64 @@ async fn magic_link_answers_the_same_for_unknown_addresses(pool: PgPool) {
     let (status, _) =
         anonymous.json("POST", "/api/auth/magic-link", Some(json!({ "email": "admin@example.org" }))).await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[sqlx::test(migrator = "notenwart_store::MIGRATOR")]
+async fn an_admin_can_remove_a_password_and_send_a_new_link(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let (member, _) = app.user(Role::Member, "Ben").await;
+    let user_id: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'ben@example.org'")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE users SET password_hash = 'not-a-real-hash' WHERE id = $1")
+        .bind(user_id)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let path = format!("/api/users/{user_id}/reset-password");
+
+    // Only admins; nobody else's rules change.
+    let (status, _) = member.json("POST", &path, None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = app.anonymous().json("POST", &path, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _) = app.admin.json("POST", &format!("/api/users/{}/reset-password", Uuid::new_v4()), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, invitation) = app.admin.json("POST", &path, None).await;
+    assert_eq!(status, StatusCode::CREATED, "{invitation}");
+    assert_eq!(invitation["user"]["hasPassword"], false);
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE password_hash IS NOT NULL")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(kept, 0);
+
+    // The link signs in, and no old password is asked for any more.
+    let url = invitation["url"].as_str().unwrap();
+    let token = url.split("token=").nth(1).unwrap();
+    let anonymous = app.anonymous();
+    let (status, me, headers) =
+        anonymous.json_with_headers("POST", "/api/auth/token", Some(json!({ "token": token }))).await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(me["hasPassword"], false);
+    let ben = Client { cookie: Client::session_from(&headers), ..anonymous.clone() };
+    let (status, me) =
+        ben.json("PUT", "/api/me", Some(json!({ "name": "Ben", "password": "a long enough password" }))).await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(me["hasPassword"], true);
+}
+
+#[sqlx::test(migrator = "notenwart_store::MIGRATOR")]
+async fn an_admin_cannot_reset_their_own_password_this_way(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let admin_id: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'admin@example.org'")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    let (status, _) = app.admin.json("POST", &format!("/api/users/{admin_id}/reset-password"), None).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[sqlx::test(migrator = "notenwart_store::MIGRATOR")]

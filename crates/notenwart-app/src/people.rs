@@ -154,6 +154,19 @@ pub async fn invite(state: &App, admin: &CurrentUser, user_id: Uuid) -> AppResul
     invitation(state, user).await
 }
 
+/// For someone who forgot the password (admin): removes it and sends a new link to sign in with. After signing in
+/// they choose a new password without having to know the old one.
+pub async fn reset_password(state: &App, admin: &CurrentUser, user_id: Uuid) -> AppResult<Invitation> {
+    admin.require(admin.is_admin())?;
+    find(state, admin.organization_id, user_id).await?;
+    if user_id == admin.id {
+        return Err(AppError::Invalid("change your own password on your account page".into()));
+    }
+    notenwart_store::auth::clear_password(&state.pool, user_id).await?;
+    let user = find(state, admin.organization_id, user_id).await?;
+    invitation(state, user).await
+}
+
 // ---- bulk actions ----
 
 #[derive(Debug, Deserialize, PartialEq, Eq, Clone, Copy, utoipa::ToSchema)]
