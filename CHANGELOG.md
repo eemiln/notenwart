@@ -6,6 +6,9 @@ that section into the version's.
 
 ## [Unreleased]
 
+- Forgotten password: *Email me a sign-in link (password reset)* now removes the old password (when the server sends
+  email), so after signing in with the link a new one is chosen without knowing the old one. Before, the account page
+  kept asking for the current password.
 - The web app is built with Vite and Svelte, without SvelteKit; the server is a workspace of crates (core, store,
   app, API, terminal interface) with the API description generated from the code (`api/openapi.json`).
 - Strict Content-Security-Policy for the web app.

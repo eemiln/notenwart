@@ -175,6 +175,23 @@ impl TestApp {
 
     /// A fresh server that still needs setup, signing in through `sso` if given.
     pub async fn with_sso(pool: PgPool, sso: Option<Arc<notenwart_app::sso::Sso>>) -> Self {
+        Self::build(pool, sso, None).await
+    }
+
+    /// Like `new`, but the server is set up to send mail (to an address nobody listens on, so every send fails and
+    /// the mail only reaches the log).
+    pub async fn with_mail(pool: PgPool) -> Self {
+        let mailer = notenwart_app::mail::Mailer::new("smtp://127.0.0.1:1", "notenwart@example.org").unwrap();
+        let mut app = Self::build(pool, None, Some(Arc::new(mailer))).await;
+        app.admin = app.user(Role::Admin, "Admin").await.0;
+        app
+    }
+
+    async fn build(
+        pool: PgPool,
+        sso: Option<Arc<notenwart_app::sso::Sso>>,
+        mailer: Option<Arc<notenwart_app::mail::Mailer>>,
+    ) -> Self {
         let organization_id = notenwart_store::organization::ensure_default(&pool, "Test").await.unwrap();
         notenwart_app::catalogue::ensure(&pool, organization_id, notenwart_app::mail::Language::En).await.unwrap();
         let store = Arc::new(InMemory::new());
@@ -188,7 +205,7 @@ impl TestApp {
                 language: notenwart_app::mail::Language::En,
                 storage: "memory",
             }),
-            mailer: None,
+            mailer,
             limiter: Arc::default(),
             recognizer: notenwart_app::recognize::Recognizer::new("deu+eng", None).await,
             sso,

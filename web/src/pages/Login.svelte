@@ -106,7 +106,7 @@
 			<p>
 				{t('No password yet, or forgotten it?')}
 				<button class="link" onclick={magicLink} disabled={busy}
-					>{t('Email me a sign-in link')}</button
+					>{t('Email me a sign-in link (password reset)')}</button
 				>
 			</p>
 			{#if sent}<p class="muted">

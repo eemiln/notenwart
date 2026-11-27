@@ -20,9 +20,10 @@ sind drin. Ist der Link abgelaufen, bitten Sie um einen neuen; ein neuer Link er
 ## Später anmelden
 
 - **E-Mail und Passwort** auf der Anmeldeseite.
-- **Noch kein Passwort oder vergessen?** E-Mail-Adresse eingeben und *Anmeldelink per E-Mail schicken* wählen. Der
-  Link funktioniert einmal, 20 Minuten lang. (Nur wenn Ihr Server E-Mails verschickt; sonst bitten Sie Ihre
-  Verwaltung um einen neuen Link.)
+- **Noch kein Passwort oder vergessen?** E-Mail-Adresse eingeben und *Anmeldelink per E-Mail schicken (Passwort
+  zurücksetzen)* wählen. Der Link funktioniert einmal, 20 Minuten lang, und Ihr altes Passwort wird entfernt: Nach der
+  Anmeldung wählen Sie ein neues, ohne das alte zu kennen. (Nur wenn Ihr Server E-Mails verschickt; sonst bitten Sie
+  Ihre Verwaltung um einen neuen Link.)
 - **Mit dem Schulkonto:** Hat Ihre Einrichtung es eingerichtet, zeigt die Anmeldeseite einen Knopf wie *Mit
   Microsoft 365 anmelden*. Das klappt nur für Personen, die schon ein Konto in notenwart haben – mit derselben
   E-Mail-Adresse.

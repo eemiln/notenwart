@@ -397,6 +397,11 @@ pub struct MagicLinkInput {
 }
 
 /// Sends a one-time sign-in link, if the address belongs to someone; says nothing about whether it does.
+///
+/// Asking for a link is also how someone who forgot the password gets back in, so the password goes first (when
+/// the server can send mail – otherwise the link only reaches the log and nobody should lose a working password):
+/// after signing in with the link they choose a new one without having to know the old one. The sign-in page says
+/// so next to the button.
 pub async fn magic_link(state: &App, input: MagicLinkInput) -> AppResult<()> {
     let email = input.email.trim().to_lowercase();
     if !state.limiter.allow(&format!("magic:{email}"), 3, Duration::from_secs(15 * 60)) {
@@ -404,6 +409,9 @@ pub async fn magic_link(state: &App, input: MagicLinkInput) -> AppResult<()> {
     }
     let user = db::magic_link(&state.pool, &email).await?;
     if let Some(user) = user {
+        if state.mailer.is_some() {
+            db::clear_password(&state.pool, user.id).await?;
+        }
         let (url, _) = create_link_token(state, user.id, false).await?;
         let mail = crate::mail::sign_in_link(state.config.language, &user.display_name, &url, LOGIN_LINK_MINUTES);
         crate::mail::send_or_log(state, &email, &mail.subject, &mail.body).await;

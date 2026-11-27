@@ -122,6 +122,38 @@ async fn magic_link_answers_the_same_for_unknown_addresses(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "notenwart_store::MIGRATOR")]
+async fn a_requested_sign_in_link_removes_the_password(pool: PgPool) {
+    let app = TestApp::with_mail(pool).await;
+    sqlx::query("UPDATE users SET password_hash = 'not-a-real-hash'").execute(&app.pool).await.unwrap();
+    let anonymous = app.anonymous();
+    // Somebody else's address changes nothing.
+    anonymous.json("POST", "/api/auth/magic-link", Some(json!({ "email": "nobody@example.org" }))).await;
+    let with_password = |pool: PgPool| async move {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM users WHERE password_hash IS NOT NULL")
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    };
+    assert_eq!(with_password(app.pool.clone()).await, 1);
+    let (status, _) = anonymous.json("POST", "/api/auth/magic-link", Some(json!({ "email": "admin@example.org" }))).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(with_password(app.pool.clone()).await, 0);
+}
+
+#[sqlx::test(migrator = "notenwart_store::MIGRATOR")]
+async fn without_mail_a_sign_in_link_keeps_the_password(pool: PgPool) {
+    // The link would only reach the log, so nobody should lose a working password for it.
+    let app = TestApp::new(pool).await;
+    sqlx::query("UPDATE users SET password_hash = 'not-a-real-hash'").execute(&app.pool).await.unwrap();
+    app.anonymous().json("POST", "/api/auth/magic-link", Some(json!({ "email": "admin@example.org" }))).await;
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE password_hash IS NOT NULL")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(kept, 1);
+}
+
+#[sqlx::test(migrator = "notenwart_store::MIGRATOR")]
 async fn login_attempts_are_limited(pool: PgPool) {
     let app = TestApp::new(pool).await;
     let anonymous = app.anonymous();

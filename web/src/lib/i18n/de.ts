@@ -57,7 +57,7 @@ export const de: Record<string, string> = {
 	'Email or password is wrong.': 'E-Mail oder Passwort ist falsch.',
 	'Enter your email address first.': 'Bitte zuerst die E-Mail-Adresse eingeben.',
 	'No password yet, or forgotten it?': 'Noch kein Passwort oder vergessen?',
-	'Email me a sign-in link': 'Anmeldelink per E-Mail schicken',
+	'Email me a sign-in link (password reset)': 'Anmeldelink per E-Mail schicken (Passwort zurücksetzen)',
 	'If the address is known, a link is on its way. It works for 20 minutes.':
 		'Wenn die Adresse bekannt ist, ist ein Link unterwegs. Er gilt 20 Minuten.',
 	'No password yet? Ask your admin for an invitation link.':

@@ -19,8 +19,10 @@ run out, ask for a new one; a new link replaces the old one.
 ## Signing in later
 
 - **Email and password** on the sign-in page.
-- **No password yet, or forgotten it?** Enter your email address and choose *Email me a sign-in link*. The link
-  works once, for 20 minutes. (Only when your server sends email; otherwise ask your admin for a new link.)
+- **No password yet, or forgotten it?** Enter your email address and choose *Email me a sign-in link (password
+  reset)*. The link works once, for 20 minutes, and your old password is removed: after signing in you choose a new
+  one without having to know the old one. (Only when your server sends email; otherwise ask your admin for a new
+  link.)
 - **With your school account:** if your organisation has set it up, the sign-in page shows a button such as
   *Sign in with Microsoft 365*. This only works for people who already have an account in notenwart, with the same
   email address.
