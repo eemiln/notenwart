@@ -3,8 +3,9 @@
 import createClient from 'openapi-fetch';
 import type { components, paths } from './schema';
 import { t } from '../i18n/index.svelte.js';
+import { networkFetch } from '../network.js';
 
-export const api = createClient<paths>({ baseUrl: '/api' });
+export const api = createClient<paths>({ baseUrl: '/api', fetch: networkFetch });
 
 // An expired or revoked session sends the user to the sign-in page (but not the sign-in requests themselves),
 // and the music stored on the device for offline use goes with it.
