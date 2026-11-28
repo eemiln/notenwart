@@ -6,8 +6,8 @@ that section into the version's.
 
 ## [Unreleased]
 
-- Offline start is fast: a network that never answers (Wi-Fi without internet) is given up after 5 s and then skipped
-  for 30 s, instead of every request waiting 15 s or more before the stored music is used.
+- Offline start is fast: the app learns once (first request, 5 s at most) that the network is down and stops asking it
+  at every tap, instead of every request waiting 15 s or more; a background probe notices when it is back.
 - Polish: the web app and the emails (`NOTENWART_LANGUAGE=pl`) can be set to Polish.
 - Page turners that fake vertical swipes work in the viewer: swipe up turns back, swipe down forward (left and
   right button).
