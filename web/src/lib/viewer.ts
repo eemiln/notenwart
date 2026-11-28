@@ -85,6 +85,20 @@ export function keyAction(key: string): 'next' | 'prev' | null {
 	return null;
 }
 
+/**
+ * Swipes, including the ones cheap Bluetooth page turners fake: they act as a touch screen and swipe the
+ * screen up for their left button and down for their right one (the middle button taps the middle). So a swipe
+ * up turns back and a swipe down turns forward, matching the buttons' left/right; sideways swipes keep the
+ * usual meaning (left = forward).
+ */
+export function swipeAction(dx: number, dy: number): 'next' | 'prev' | null {
+	const ax = Math.abs(dx);
+	const ay = Math.abs(dy);
+	if (ax > 40 && ax > ay) return dx < 0 ? 'next' : 'prev';
+	if (ay > 40 && ay > ax) return dy < 0 ? 'prev' : 'next';
+	return null;
+}
+
 /** Tapping the left third turns back, the right third forward, the middle shows or hides the controls. */
 export function tapAction(x: number, width: number): 'next' | 'prev' | 'controls' {
 	if (x < width / 3) return 'prev';

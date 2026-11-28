@@ -7,6 +7,8 @@ that section into the version's.
 ## [Unreleased]
 
 - Polish: the web app and the emails (`NOTENWART_LANGUAGE=pl`) can be set to Polish.
+- Page turners that fake vertical swipes work in the viewer: swipe up turns back, swipe down forward (left and
+  right button).
 - The web app is built with Vite and Svelte, without SvelteKit; the server is a workspace of crates (core, store,
   app, API, terminal interface) with the API description generated from the code (`api/openapi.json`).
 - Strict Content-Security-Policy for the web app.

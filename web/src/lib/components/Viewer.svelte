@@ -14,6 +14,7 @@
 		readingPage,
 		stepCount,
 		stepForPage,
+		swipeAction,
 		tapAction,
 		type Mode
 	} from '#lib/viewer.js';
@@ -245,7 +246,8 @@
 		const dx = event.clientX - start.x;
 		const dy = event.clientY - start.y;
 		start = null;
-		if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) return turn(dx < 0 ? 'next' : 'prev');
+		const swipe = swipeAction(dx, dy);
+		if (swipe) return turn(swipe);
 		if (Math.abs(dx) > 10 || Math.abs(dy) > 10) return;
 		const rect = stage.getBoundingClientRect();
 		const action = tapAction(event.clientX - rect.left, rect.width);
@@ -440,7 +442,7 @@
 		background: #2a2f38;
 		user-select: none;
 		-webkit-user-select: none;
-		touch-action: pan-y pinch-zoom;
+		touch-action: pinch-zoom;
 	}
 	.stage {
 		position: absolute;
