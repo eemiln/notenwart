@@ -24,7 +24,8 @@ if (typeof window !== 'undefined') window.addEventListener('online', networkBack
  */
 export async function networkFetch(request: Request): Promise<Response> {
 	if (request.method !== 'GET') return fetch(request);
-	if (navigator.onLine === false || Date.now() < downUntil) throw new TypeError('The network is down');
+	if (navigator.onLine === false || Date.now() < downUntil)
+		throw new TypeError('The network is down');
 
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
