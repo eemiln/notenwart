@@ -33,7 +33,8 @@ endet auch, wenn die Person das Ensemble verlässt oder das Werk aus dem Ensembl
 ## Werke
 
 *Werk aus der Bibliothek hinzufügen …* gibt dem Ensemble ein Werk; ab dann sehen alle Mitglieder ihre Stimmen daraus.
-Nimmt man ein Werk wieder weg, verschwindet es auch aus den Programmen des Ensembles.
+Nimmt man ein Werk wieder weg, bleibt es in den Programmen des Ensembles, markiert als *nicht im Ensemble*; die
+Geschichte des Konzerts bleibt vollständig. Anmerkungen gehören zur Stimme und sind wieder da, wenn das Werk es ist.
 
 ## Aussehen
 
@@ -59,6 +60,10 @@ Spielfolge. *Neues Programm, z. B. Frühjahrskonzert* legt eines an.
 
 Mitglieder sehen jedes Programm auf *Meine Noten* mit ihren Stimmen in der Spielfolge, und die Notenansicht blättert
 von einem Stück zum nächsten.
+
+**Archiv und Wiederholen.** Ein Programm mit Datum in der Vergangenheit wandert ins *Archiv* auf der Seite des
+Ensembles (nur für Leitung) und behält Werke, Reihenfolge, Pausen und Notizen. *Wiederholen* kopiert ein Programm
+unter neuem Namen und Datum; Werke, die das Ensemble nicht mehr hat, kommen dabei mit ihren Anmerkungen zurück.
 
 ## Gastlinks
 

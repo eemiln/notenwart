@@ -460,7 +460,7 @@
                   "items": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/ProgramItem"
+                      "$ref": "#/components/schemas/ItemInput"
                     }
                   }
                 }
@@ -472,6 +472,58 @@
         "responses": {
           "200": {
             "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/programs/{programId}/duplicate": {
+      "post": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Copy a programme with its works, order, breaks and notes under a new name (admin, librarian, leaders)",
+        "description": "Repeats a concert from the archive. Works the ensemble no longer has are given back to it.",
+        "operationId": "duplicateProgram",
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4386,6 +4438,25 @@
           }
         }
       },
+      "DuplicateInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the new programme."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "Ensemble": {
         "type": "object",
         "required": [
@@ -5146,6 +5217,66 @@
             "type": "boolean"
           }
         }
+      },
+      "ItemInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "workId",
+              "kind"
+            ],
+            "properties": {
+              "workId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "work"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "label",
+              "kind"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "durationSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "break"
+                ]
+              }
+            }
+          }
+        ]
       },
       "Loan": {
         "type": "object",
@@ -5927,6 +6058,8 @@
             "type": "object",
             "required": [
               "workId",
+              "title",
+              "available",
               "kind"
             ],
             "properties": {
@@ -5939,6 +6072,50 @@
                   "string",
                   "null"
                 ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "composer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "arranger": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "publisher": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lyricist": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "societyNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "durationSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32"
+              },
+              "available": {
+                "type": "boolean",
+                "description": "False once the work left the ensemble: it stays in the programme (history), members cannot play it."
               },
               "kind": {
                 "type": "string",

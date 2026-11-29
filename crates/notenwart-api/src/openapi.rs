@@ -53,6 +53,7 @@ with a copy of the built-in catalogue, named in the server's language.")
         crate::programs::update,
         crate::programs::remove,
         crate::programs::set_items,
+        crate::programs::duplicate,
         crate::programs::ensemble_parts,
         crate::programs::grants,
         crate::programs::grant,

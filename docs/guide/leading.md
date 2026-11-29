@@ -31,7 +31,8 @@ ends when the person leaves the ensemble or the work leaves it.
 ## Works
 
 *Add a work from the library …* gives a work to the ensemble; from then on every member sees their parts of it.
-Taking a work away also takes it out of the ensemble's programmes.
+Taking a work away does not touch the ensemble's programmes: the programme keeps it, marked *not in the ensemble*, so
+the concert's history stays complete. Annotations stay with the part and are back when the work is.
 
 ## Appearance
 
@@ -55,6 +56,10 @@ A programme is a concert or a set list: name, date, start time, venue and notes,
 
 Members see each programme on *My music* with their parts in playing order, and the viewer turns from one piece to
 the next.
+
+**Archive and repeating.** A programme dated in the past moves to the *Archive* on the ensemble's page (leaders only)
+and keeps its works, order, breaks and notes. *Repeat* copies a programme under a new name and date; works the
+ensemble no longer has come back to it in the same step, with their annotations.
 
 ## Guest links
 

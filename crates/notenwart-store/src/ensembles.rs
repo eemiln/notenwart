@@ -386,21 +386,6 @@ pub async fn remove_work_delete_ensemble_works(
         .await
 }
 
-pub async fn remove_work_delete_program_works(
-    db: impl sqlx::PgExecutor<'_>,
-    ensemble_id: Uuid,
-    work_id: Uuid,
-) -> sqlx::Result<sqlx::postgres::PgQueryResult> {
-    sqlx::query!(
-        "DELETE FROM program_works pw USING programs p
-         WHERE pw.program_id = p.id AND p.ensemble_id = $1 AND pw.work_id = $2",
-        ensemble_id,
-        work_id
-    )
-    .execute(db)
-    .await
-}
-
 pub async fn remove_work_delete_part_grants(
     db: impl sqlx::PgExecutor<'_>,
     ensemble_id: Uuid,

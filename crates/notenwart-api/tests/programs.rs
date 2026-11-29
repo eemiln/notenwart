@@ -159,16 +159,86 @@ async fn programmes_keep_order_and_bring_their_works(pool: PgPool) {
     let (_, detail) = s.member.json("GET", &format!("/api/ensembles/{}", s.ensemble), None).await;
     assert_eq!(detail["programs"].as_array().unwrap().len(), 1);
 
-    // Taking a work from the ensemble takes it out of the programme too.
+    // Taking a work from the ensemble keeps it in the programme (history), marked as unavailable.
     s.leader.json("DELETE", &format!("/api/ensembles/{}/works/{}", s.ensemble, s.works[2]), None).await;
     let (_, detail) = s.leader.json("GET", &format!("/api/ensembles/{}", s.ensemble), None).await;
-    assert_eq!(detail["programs"][0]["workIds"], json!([s.works[0], s.works[1]]));
+    assert_eq!(detail["programs"][0]["workIds"], json!([s.works[2], s.works[0], s.works[1]]));
+    assert_eq!(detail["programs"][0]["items"][0]["title"], "Polka");
+    assert_eq!(detail["programs"][0]["items"][0]["available"], false);
+    assert_eq!(detail["programs"][0]["items"][2]["available"], true);
+    // Saving the same items gives the work back to the ensemble.
+    let same = json!({ "items": [
+        { "kind": "work", "workId": s.works[2], "note": "with repeat" },
+        { "kind": "break", "label": "Interval", "durationSeconds": 900, "note": null },
+        { "kind": "work", "workId": s.works[0], "note": null },
+        { "kind": "work", "workId": s.works[1], "note": null }
+    ] });
+    let (status, program) = s.leader.json("PUT", &format!("/api/programs/{program_id}/items"), Some(same)).await;
+    assert_eq!(status, StatusCode::OK, "{program}");
+    assert_eq!(program["items"][0]["available"], true);
+    s.leader.json("DELETE", &format!("/api/ensembles/{}/works/{}", s.ensemble, s.works[2]), None).await;
 
     let (status, _) = s.leader.json("DELETE", &format!("/api/programs/{program_id}"), None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, music) = s.member.json("GET", "/api/my/music", None).await;
     assert_eq!(music[0]["programs"], json!([]));
     assert_eq!(labels(&music), ["March Trumpet 2", "Waltz Trumpet 2"], "the works stay with the ensemble");
+}
+
+#[sqlx::test(migrator = "notenwart_store::MIGRATOR")]
+async fn a_concert_is_repeated_from_the_archive(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let s = setup(&app).await;
+    let (_, old) = s
+        .leader
+        .json(
+            "POST",
+            &format!("/api/ensembles/{}/programs", s.ensemble),
+            Some(json!({ "name": "Autumn 2026", "date": "2026-10-10", "startTime": "18:00", "venue": "Hall", "notes": "Black tie" })),
+        )
+        .await;
+    let old_id = old["id"].as_str().unwrap().to_string();
+    let order = json!({ "items": [
+        { "kind": "work", "workId": s.works[1], "note": "slow" },
+        { "kind": "break", "label": "Interval", "durationSeconds": 600 },
+        { "kind": "work", "workId": s.works[0] }
+    ] });
+    s.leader.json("PUT", &format!("/api/programs/{old_id}/items"), Some(order)).await;
+    // After the concert the works leave the ensemble; the programme stays as history.
+    for w in [&s.works[0], &s.works[1]] {
+        s.leader.json("DELETE", &format!("/api/ensembles/{}/works/{w}", s.ensemble), None).await;
+    }
+    let (_, music) = s.member.json("GET", "/api/my/music", None).await;
+    assert_eq!(labels(&music), Vec::<String>::new(), "members see nothing of it");
+
+    let (status, copy) = s
+        .leader
+        .json(
+            "POST",
+            &format!("/api/programs/{old_id}/duplicate"),
+            Some(json!({ "name": "Autumn 2027", "date": "2027-10-09" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{copy}");
+    assert_ne!(copy["id"], old["id"]);
+    assert_eq!(copy["name"], "Autumn 2027");
+    assert_eq!(copy["date"], "2027-10-09");
+    assert_eq!(copy["venue"], "Hall");
+    assert_eq!(copy["startTime"], "18:00");
+    assert_eq!(copy["notes"], "Black tie");
+    assert_eq!(copy["workIds"], json!([s.works[1], s.works[0]]));
+    assert_eq!(copy["items"][0]["note"], "slow");
+    assert_eq!(copy["items"][1]["label"], "Interval");
+    assert_eq!(copy["items"][0]["available"], true, "the works are the ensemble's again");
+    let (_, music) = s.member.json("GET", "/api/my/music", None).await;
+    assert_eq!(labels(&music), ["March Trumpet 2", "Waltz Trumpet 2"]);
+    // The old one is untouched.
+    let (_, detail) = s.leader.json("GET", &format!("/api/ensembles/{}", s.ensemble), None).await;
+    assert_eq!(detail["programs"].as_array().unwrap().len(), 2);
+
+    let dup = format!("/api/programs/{old_id}/duplicate");
+    assert_eq!(s.member.json("POST", &dup, Some(json!({ "name": "Mine" }))).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(s.leader.json("POST", &dup, Some(json!({ "name": " " }))).await.0, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[sqlx::test(migrator = "notenwart_store::MIGRATOR")]

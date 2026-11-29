@@ -18,6 +18,7 @@ pub fn router() -> Router<App> {
         .route("/ensembles/{ensemble_id}/programs", post(create))
         .route("/programs/{program_id}", put(update).delete(remove))
         .route("/programs/{program_id}/items", put(set_items))
+        .route("/programs/{program_id}/duplicate", post(duplicate))
         .route("/ensembles/{ensemble_id}/parts", get(ensemble_parts))
         .route("/ensembles/{ensemble_id}/grants", get(grants))
         .route("/ensembles/{ensemble_id}/grants/{part_id}/{user_id}", put(grant).delete(revoke))
@@ -120,6 +121,33 @@ async fn set_items(
     Json(input): Json<ItemsInput>,
 ) -> ApiResult<Json<Program>> {
     Ok(Json(app::set_items(&state, &user, program_id, input).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/programs/{programId}/duplicate",
+    tag = "ensembles",
+    operation_id = "duplicateProgram",
+    summary = "Copy a programme with its works, order, breaks and notes under a new name (admin, librarian, leaders)",
+    description = "Repeats a concert from the archive. Works the ensemble no longer has are given back to it.",
+    params(
+        ("programId" = uuid::Uuid, Path),
+    ),
+    request_body = DuplicateInput,
+    responses(
+        (status = 201, description = "Created.", body = Program),
+        (status = 403, response = crate::openapi::Forbidden),
+        (status = 404, response = crate::openapi::NotFound),
+        (status = 422, response = crate::openapi::Invalid),
+    ),
+)]
+async fn duplicate(
+    State(state): State<App>,
+    user: SignedIn,
+    Path(program_id): Path<Uuid>,
+    Json(input): Json<DuplicateInput>,
+) -> ApiResult<(StatusCode, Json<Program>)> {
+    Ok((StatusCode::CREATED, Json(app::duplicate(&state, &user, program_id, input).await?)))
 }
 
 #[utoipa::path(

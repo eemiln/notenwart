@@ -48,10 +48,40 @@
 	const works = $derived(new Map(ensemble.works.map((w) => [w.id, w])));
 	const available = $derived(ensemble.works.filter((w) => !program.workIds.includes(w.id)));
 
+	/** A work of the programme: the ensemble's current data, else what the programme itself remembers. */
+	function info(item: ProgramItem & { kind: 'work' }) {
+		return works.get(item.workId) ?? item;
+	}
+
 	function duration(item: ProgramItem): number | null {
 		return item.kind === 'work'
-			? (works.get(item.workId)?.durationSeconds ?? null)
+			? (info(item).durationSeconds ?? null)
 			: (item.durationSeconds ?? null);
+	}
+
+	/** Works that left the ensemble (e.g. after the concert); they stay in the programme as its history. */
+	const gone = $derived(program.items.filter((i) => i.kind === 'work' && !i.available).length);
+
+	let copying = $state(false);
+	let copyName = $state('');
+	let copyDate = $state('');
+
+	function startCopying() {
+		copyName = t('{name} (copy)', { name: program.name });
+		copyDate = '';
+		copying = true;
+	}
+
+	/** A new programme with the same works, order, breaks and notes; the works come back to the ensemble. */
+	async function copyProgram(event: SubmitEvent) {
+		event.preventDefault();
+		const { error: failure } = await api.POST('/programs/{programId}/duplicate', {
+			params: { path: { programId: program.id } },
+			body: { name: copyName, date: copyDate || null }
+		});
+		if (failure) error = message(failure);
+		else copying = false;
+		await onchange();
 	}
 
 	/** Where each item starts, in seconds from the beginning (unknown durations count as 0). */
@@ -68,11 +98,21 @@
 		program.items.filter((i) => i.kind === 'work' && duration(i) == null).length
 	);
 
-	async function saveItems(items: ProgramItem[]) {
+	type ItemInput =
+		| { kind: 'work'; workId: string; note?: string | null }
+		| { kind: 'break'; label: string; durationSeconds?: number | null; note?: string | null };
+
+	async function saveItems(items: ItemInput[]) {
 		error = '';
+		// The server remembers more of a work (title …) than it takes back.
+		const input = items.map((item) =>
+			item.kind === 'work'
+				? { kind: 'work' as const, workId: item.workId, note: item.note ?? null }
+				: item
+		);
 		const { error: failure } = await api.PUT('/programs/{programId}/items', {
 			params: { path: { programId: program.id } },
-			body: { items }
+			body: { items: input }
 		});
 		if (failure) error = message(failure);
 		await onchange();
@@ -214,8 +254,36 @@
 					programId: program.id
 				})}>{t('Set list')}</a
 			>
-			{#if ensemble.canManage}<button onclick={startEditing}>{t('Edit')}</button>{/if}
+			{#if ensemble.canManage}
+				<button onclick={startCopying}>{t('Repeat')}</button>
+				<button onclick={startEditing}>{t('Edit')}</button>
+			{/if}
 		</header>
+		{#if copying}
+			<form class="row" onsubmit={copyProgram}>
+				<input bind:value={copyName} required maxlength="120" aria-label={t('Name')} />
+				<input type="date" bind:value={copyDate} aria-label={t('Date')} />
+				<button class="primary" disabled={!copyName.trim()}>{t('Create')}</button>
+				<button type="button" onclick={() => (copying = false)}>{t('Cancel')}</button>
+			</form>
+			<p class="muted">
+				{t(
+					'The copy has the same works, order, breaks and notes; works the ensemble no longer has come back to it.'
+				)}
+			</p>
+		{/if}
+		{#if gone && ensemble.canManage}
+			<p class="muted">
+				{plural(
+					gone,
+					'{n} work is no longer the ensemble’s.',
+					'{n} works are no longer the ensemble’s.'
+				)}
+				<button onclick={() => saveItems(program.items)}
+					>{t('Give them back to the ensemble')}</button
+				>
+			</p>
+		{/if}
 		{#if program.notes}<p class="notes">{program.notes}</p>{/if}
 	{/if}
 
@@ -224,7 +292,7 @@
 	{:else}
 		<ol class="items">
 			{#each program.items as item, i (item.kind === 'work' ? item.workId : `break-${i}`)}
-				{@const work = item.kind === 'work' ? works.get(item.workId) : undefined}
+				{@const work = item.kind === 'work' ? info(item) : undefined}
 				<li
 					class:break={item.kind === 'break'}
 					class:dragging={dragged === i}
@@ -247,6 +315,9 @@
 					<span class="what">
 						{#if item.kind === 'work'}
 							<strong>{work?.title ?? '?'}</strong>
+							{#if item.kind === 'work' && !item.available}
+								<span class="muted">({t('not in the ensemble')})</span>
+							{/if}
 							{#if work?.composer || work?.arranger}
 								<span class="muted">
 									{[work.composer, work.arranger && t('arr. {name}', { name: work.arranger })]

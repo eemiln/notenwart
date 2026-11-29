@@ -23,6 +23,14 @@
 
 	const ensembleId = $derived(page.params.id ?? '');
 	let ensemble = $state<EnsembleDetail | null>(null);
+	/** Today as YYYY-MM-DD in the browser's time zone: concerts before it are history. */
+	const today = new Date().toLocaleDateString('sv-SE');
+	const upcoming = $derived((ensemble?.programs ?? []).filter((p) => !p.date || p.date >= today));
+	const archived = $derived(
+		(ensemble?.programs ?? [])
+			.filter((p) => p.date && p.date < today)
+			.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+	);
 	let instruments = $state<Instrument[]>([]);
 	let users = $state<User[]>([]);
 	let error = $state('');
@@ -271,12 +279,25 @@
 
 	<section>
 		<h2>{t('Programmes')}</h2>
-		{#if ensemble.programs.length === 0}
+		{#if upcoming.length === 0 && archived.length === 0}
 			<p class="muted">{t('No programmes yet.')}</p>
 		{/if}
-		{#each ensemble.programs as program (program.id)}
+		{#each upcoming as program (program.id)}
 			<ProgramCard {program} {ensemble} onchange={load} />
 		{/each}
+		{#if ensemble.canManage && archived.length}
+			<details class="archive">
+				<summary>{t('Archive')} ({archived.length})</summary>
+				<p class="muted">
+					{t(
+						'Past concerts stay here with their works; use “Repeat” to plan the next one from one of them.'
+					)}
+				</p>
+				{#each archived as program (program.id)}
+					<ProgramCard {program} {ensemble} onchange={load} />
+				{/each}
+			</details>
+		{/if}
 		{#if ensemble.canManage}
 			<form class="row add" onsubmit={createProgram}>
 				<input

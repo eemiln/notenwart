@@ -6,6 +6,10 @@ that section into the version's.
 
 ## [Unreleased]
 
+- Concert history: taking a work away from an ensemble no longer removes it from the ensemble's programmes (they show
+  it as *not in the ensemble*, with one button to give the works back). Programmes dated in the past go to an
+  *Archive* of the ensemble, and *Repeat* (`POST /api/programs/{id}/duplicate`) copies one with works, order, breaks
+  and notes under a new name and date; works the ensemble no longer has come back to it.
 - Offline start is fast: the app learns once (first request, 5 s at most) that the network is down and stops asking it
   at every tap, instead of every request waiting 15 s or more; a background probe notices when it is back.
 - Polish: the web app and the emails (`NOTENWART_LANGUAGE=pl`) can be set to Polish.

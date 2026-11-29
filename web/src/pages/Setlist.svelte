@@ -20,7 +20,10 @@
 	const program = $derived(ensemble?.programs.find((p) => p.id === page.params.programId));
 	const works = $derived.by(() => {
 		const byId = new Map((ensemble?.works ?? []).map((w) => [w.id, w]));
-		return (program?.workIds ?? []).map((id) => byId.get(id)).filter((w) => w !== undefined);
+		// Works that left the ensemble are still in the programme, with the data it remembers.
+		return (program?.items ?? []).flatMap((item) =>
+			item.kind === 'work' ? [{ ...item, ...byId.get(item.workId), id: item.workId }] : []
+		);
 	});
 	/** Works lacking what the list should say. */
 	const incomplete = $derived(

@@ -853,5 +853,16 @@ export const de: Record<string, string> = {
 	'{n} file was in the library already and was left out.':
 		'{n} Datei war schon in der Bibliothek und wurde ausgelassen.',
 	'{n} files were in the library already and were left out.':
-		'{n} Dateien waren schon in der Bibliothek und wurden ausgelassen.'
+		'{n} Dateien waren schon in der Bibliothek und wurden ausgelassen.',
+	'{name} (copy)': '{name} (Kopie)',
+	Repeat: 'Wiederholen',
+	'The copy has the same works, order, breaks and notes; works the ensemble no longer has come back to it.':
+		'Die Kopie hat dieselben Werke, Reihenfolge, Pausen und Notizen; Werke, die das Ensemble nicht mehr hat, kommen zu ihm zurück.',
+	'{n} work is no longer the ensemble’s.': '{n} Werk gehört nicht mehr zum Ensemble.',
+	'{n} works are no longer the ensemble’s.': '{n} Werke gehören nicht mehr zum Ensemble.',
+	'Give them back to the ensemble': 'Dem Ensemble zurückgeben',
+	'not in the ensemble': 'nicht im Ensemble',
+	Archive: 'Archiv',
+	'Past concerts stay here with their works; use “Repeat” to plan the next one from one of them.':
+		'Vergangene Konzerte bleiben hier mit ihren Werken; mit „Wiederholen“ planst du das nächste daraus.'
 };

@@ -22,6 +22,15 @@ pub struct ProgramsFor2Row {
     pub work_id: Uuid,
     pub position: i32,
     pub note: Option<String>,
+    pub title: String,
+    pub composer: Option<String>,
+    pub arranger: Option<String>,
+    pub publisher: Option<String>,
+    pub lyricist: Option<String>,
+    pub society_number: Option<String>,
+    pub duration_seconds: Option<i32>,
+    /// Whether the programme's ensemble still has the work.
+    pub available: bool,
 }
 
 #[derive(Debug)]
@@ -68,7 +77,13 @@ pub async fn programs_for_select_program_works(
 ) -> sqlx::Result<Vec<ProgramsFor2Row>> {
     sqlx::query_as!(
         ProgramsFor2Row,
-        "SELECT program_id, work_id, position, note FROM program_works WHERE program_id = ANY($1)",
+        "SELECT pw.program_id, pw.work_id, pw.position, pw.note, w.title, w.composer, w.arranger, w.publisher,
+                w.lyricist, w.society_number, w.duration_seconds, (ew.work_id IS NOT NULL) AS \"available!\"
+         FROM program_works pw
+         JOIN programs p ON p.id = pw.program_id
+         JOIN works w ON w.id = pw.work_id
+         LEFT JOIN ensemble_works ew ON ew.ensemble_id = p.ensemble_id AND ew.work_id = pw.work_id
+         WHERE pw.program_id = ANY($1)",
         ids
     )
     .fetch_all(db)

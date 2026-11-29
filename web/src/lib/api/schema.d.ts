@@ -199,6 +199,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/programs/{programId}/duplicate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Copy a programme with its works, order, breaks and notes under a new name (admin, librarian, leaders)
+		 * @description Repeats a concert from the archive. Works the ensemble no longer has are given back to it.
+		 */
+		post: operations['duplicateProgram'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/ensembles/{ensembleId}/parts': {
 		parameters: {
 			query?: never;
@@ -1460,6 +1480,12 @@ export interface components {
 				[key: string]: number;
 			};
 		};
+		DuplicateInput: {
+			/** @description Name of the new programme. */
+			name: string;
+			/** Format: date */
+			date?: string | null;
+		};
 		Ensemble: {
 			/** Format: uuid */
 			id: string;
@@ -1686,6 +1712,22 @@ export interface components {
 			expiresAt: string;
 			emailed: boolean;
 		};
+		ItemInput:
+			| {
+					/** Format: uuid */
+					workId: string;
+					note?: string | null;
+					/** @enum {string} */
+					kind: 'work';
+			  }
+			| {
+					label: string;
+					/** Format: int32 */
+					durationSeconds?: number | null;
+					note?: string | null;
+					/** @enum {string} */
+					kind: 'break';
+			  };
 		Loan: {
 			/** Format: uuid */
 			id: string;
@@ -1938,6 +1980,16 @@ export interface components {
 					/** Format: uuid */
 					workId: string;
 					note?: string | null;
+					title: string;
+					composer?: string | null;
+					arranger?: string | null;
+					publisher?: string | null;
+					lyricist?: string | null;
+					societyNumber?: string | null;
+					/** Format: int32 */
+					durationSeconds?: number | null;
+					/** @description False once the work left the ensemble: it stays in the programme (history), members cannot play it. */
+					available: boolean;
 					/** @enum {string} */
 					kind: 'work';
 			  }
@@ -2588,13 +2640,42 @@ export interface operations {
 		requestBody: {
 			content: {
 				'application/json': {
-					items: components['schemas']['ProgramItem'][];
+					items: components['schemas']['ItemInput'][];
 				};
 			};
 		};
 		responses: {
 			/** @description Saved. */
 			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Program'];
+				};
+			};
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			422: components['responses']['Invalid'];
+		};
+	};
+	duplicateProgram: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				programId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DuplicateInput'];
+			};
+		};
+		responses: {
+			/** @description Created. */
+			201: {
 				headers: {
 					[name: string]: unknown;
 				};

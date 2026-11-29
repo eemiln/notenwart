@@ -302,8 +302,8 @@ pub async fn remove_work(state: &App, user: &CurrentUser, ensemble_id: Uuid, wor
     if deleted.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
-    // The work leaves the ensemble's programmes, and grants of its parts end.
-    db::remove_work_delete_program_works(&mut *tx, ensemble_id, work_id).await?;
+    // Grants of its parts end. The programmes keep the work (their history), marked as no longer the ensemble's;
+    // annotations belong to the part and stay too.
     db::remove_work_delete_part_grants(&mut *tx, ensemble_id, work_id).await?;
     tx.commit().await?;
     Ok(())

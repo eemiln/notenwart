@@ -82,7 +82,19 @@ impl ProgramInput {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ProgramItem {
     #[serde(rename_all = "camelCase")]
-    Work { work_id: Uuid, note: Option<String> },
+    Work {
+        work_id: Uuid,
+        note: Option<String>,
+        title: String,
+        composer: Option<String>,
+        arranger: Option<String>,
+        publisher: Option<String>,
+        lyricist: Option<String>,
+        society_number: Option<String>,
+        duration_seconds: Option<i32>,
+        /// False once the work left the ensemble: it stays in the programme (history), members cannot play it.
+        available: bool,
+    },
     #[serde(rename_all = "camelCase")]
     Break { label: String, duration_seconds: Option<i32>, note: Option<String> },
 }
@@ -110,10 +122,21 @@ pub async fn programs_for(state: &App, ensembles: &[Uuid]) -> AppResult<HashMap<
     let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
     let mut items: HashMap<Uuid, Vec<(i32, ProgramItem)>> = HashMap::new();
     for w in db::programs_for_select_program_works(&state.pool, &ids).await? {
-        items
-            .entry(w.program_id)
-            .or_default()
-            .push((w.position, ProgramItem::Work { work_id: w.work_id, note: w.note }));
+        items.entry(w.program_id).or_default().push((
+            w.position,
+            ProgramItem::Work {
+                work_id: w.work_id,
+                note: w.note,
+                title: w.title,
+                composer: w.composer,
+                arranger: w.arranger,
+                publisher: w.publisher,
+                lyricist: w.lyricist,
+                society_number: w.society_number,
+                duration_seconds: w.duration_seconds,
+                available: w.available,
+            },
+        ));
     }
     for b in db::programs_for_select_program_breaks(&state.pool, &ids).await? {
         items.entry(b.program_id).or_default().push((
@@ -232,7 +255,7 @@ pub enum ItemInput {
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct ItemsInput {
-    #[schema(value_type = Vec<ProgramItem>)]
+    #[schema(value_type = Vec<ItemInput>)]
     items: Vec<ItemInput>,
 }
 
@@ -240,12 +263,29 @@ pub struct ItemsInput {
 pub async fn set_items(state: &App, user: &CurrentUser, program_id: Uuid, input: ItemsInput) -> AppResult<Program> {
     let program = find(state, user, program_id).await?;
     require_manage(state, user, program.ensemble_id).await?;
-    if input.items.len() > MAX_WORKS {
+    let given = store_items(state, user, &program, input.items).await?;
+    if !given.is_empty() {
+        crate::ensembles::notify_work_given(state, user, program.ensemble_id, &given).await;
+    }
+    let program = find(state, user, program_id).await?;
+    notify_program(state, user, &program);
+    Ok(program)
+}
+
+/// Checks and writes the items; returns the works that became the ensemble's by it.
+async fn store_items(
+    state: &App,
+    user: &CurrentUser,
+    program: &Program,
+    items: Vec<ItemInput>,
+) -> AppResult<Vec<Uuid>> {
+    let program_id = program.id;
+    if items.len() > MAX_WORKS {
         return Err(AppError::Invalid(format!("a programme holds at most {MAX_WORKS} works")));
     }
     let (mut works, mut work_positions, mut work_notes) = (vec![], vec![], vec![]);
     let (mut labels, mut durations, mut break_notes, mut break_positions) = (vec![], vec![], vec![], vec![]);
-    for (position, item) in input.items.into_iter().enumerate() {
+    for (position, item) in items.into_iter().enumerate() {
         match item {
             ItemInput::Work { work_id, note } => {
                 works.push(work_id);
@@ -273,7 +313,7 @@ pub async fn set_items(state: &App, user: &CurrentUser, program_id: Uuid, input:
         return Err(AppError::Invalid("unknown work".into()));
     }
     let mut tx = state.pool.begin().await?;
-    // A programme's works are the ensemble's works.
+    // A programme's works become the ensemble's works (again, after they had been taken away).
     let given = db::set_items_insert_ensemble_works(&mut *tx, program.ensemble_id, &works).await?;
     db::set_items_delete_program_works(&mut *tx, program_id).await?;
     db::set_items_delete_program_breaks(&mut *tx, program_id).await?;
@@ -289,12 +329,59 @@ pub async fn set_items(state: &App, user: &CurrentUser, program_id: Uuid, input:
     )
     .await?;
     tx.commit().await?;
-    if !given.is_empty() {
-        crate::ensembles::notify_work_given(state, user, program.ensemble_id, &given).await;
+    Ok(given)
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateInput {
+    /// Name of the new programme.
+    name: String,
+    #[schema(format = Date)]
+    date: Option<String>,
+}
+
+/// A new programme with the works, order, breaks and notes of this one (e.g. to repeat a concert from the archive);
+/// works the ensemble no longer has are given back to it.
+pub async fn duplicate(state: &App, user: &CurrentUser, program_id: Uuid, input: DuplicateInput) -> AppResult<Program> {
+    let source = find(state, user, program_id).await?;
+    require_manage(state, user, source.ensemble_id).await?;
+    let d = ProgramInput {
+        name: input.name,
+        date: input.date,
+        start_time: source.start_time.clone(),
+        venue: source.venue.clone(),
+        notes: source.notes.clone(),
     }
-    let program = find(state, user, program_id).await?;
-    notify_program(state, user, &program);
-    Ok(program)
+    .normalize()?;
+    let id = db::create(
+        &state.pool,
+        source.ensemble_id,
+        &d.name,
+        d.date.as_deref(),
+        d.start_time.as_deref(),
+        d.venue.as_deref(),
+        d.notes.as_deref(),
+    )
+    .await?;
+    let copy = find(state, user, id).await?;
+    let items = source
+        .items
+        .iter()
+        .map(|item| match item {
+            ProgramItem::Work { work_id, note, .. } => ItemInput::Work { work_id: *work_id, note: note.clone() },
+            ProgramItem::Break { label, duration_seconds, note } => {
+                ItemInput::Break { label: label.clone(), duration_seconds: *duration_seconds, note: note.clone() }
+            }
+        })
+        .collect();
+    let given = store_items(state, user, &copy, items).await?;
+    if !given.is_empty() {
+        crate::ensembles::notify_work_given(state, user, source.ensemble_id, &given).await;
+    }
+    let copy = find(state, user, id).await?;
+    notify_program(state, user, &copy);
+    Ok(copy)
 }
 
 // ---- parts and grants ----
