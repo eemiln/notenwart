@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // pdf.js, loaded on demand so the start page stays small.
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import './pdf-polyfills';
 
 let library: Promise<typeof import('pdfjs-dist')> | undefined;
 
@@ -8,11 +9,11 @@ let library: Promise<typeof import('pdfjs-dist')> | undefined;
 // `Map.prototype.getOrInsertComputed`) that browsers a year or two old lack – the modern build fails in `page.render`
 // there, and the viewer stays black (seen on Firefox 139 on an e-ink tablet). It also keeps older Android WebViews working.
 function pdfjs() {
-	library ??= Promise.all([
-		import('pdfjs-dist/legacy/build/pdf.mjs'),
-		import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
-	]).then(([pdfjs, worker]) => {
-		pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+	library ??= import('pdfjs-dist/legacy/build/pdf.mjs').then((pdfjs) => {
+		// Our own worker module (it loads the polyfills before pdf.js), not pdf.js's worker file directly.
+		pdfjs.GlobalWorkerOptions.workerPort = new Worker(new URL('./pdf-worker.ts', import.meta.url), {
+			type: 'module'
+		});
 		return pdfjs;
 	});
 	return library;

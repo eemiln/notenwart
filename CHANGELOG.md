@@ -24,6 +24,9 @@ that section into the version's.
   character maps from the app itself (also offline).
 - Parts show on older browsers too: pdf.js is loaded as its legacy build, which brings polyfills for newer JavaScript
   functions. Before, the viewer stayed black where one was missing (for example Firefox 139 on an e-ink tablet).
+- Parts open on browsers without `Promise.withResolvers` (before Chrome 119, Safari 17.4, Firefox 121 – for example
+  Chrome 109, the last one for Windows 7 and 8): the error "Promise.withResolvers is not a function" is gone. Even
+  pdf.js's legacy build does not polyfill it, so the app does, on the page and in pdf.js's worker.
 
 ## [0.1.0] – 2026-10-29
 
