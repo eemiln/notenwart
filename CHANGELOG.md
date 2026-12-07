@@ -1,4 +1,3 @@
-
 # Changelog
 
 Every user-visible change gets a line under `## [Unreleased]`; a release turns
@@ -6,12 +5,30 @@ that section into the version's.
 
 ## [Unreleased]
 
+## [0.1.5] – 2026-12-07
+
+- Email texts are no longer in the code: the server takes them from the same language files as the web app (`web/src/lib/i18n/de.ts`, `pl.ts`; the build also writes them as `locales/*.json`, which the binary embeds), and the code holds only the English texts. A text without a translation stays English. Polish emails (`NOTENWART_LANGUAGE=pl`) use the Polish plural forms (1, 2–4, 5+) in their subjects. A test checks that every email text has a German and a Polish entry.
+
+## [0.1.4] – 2026-12-04
+
+- Parts open on browsers without `Promise.withResolvers` (before Chrome 119, Safari 17.4, Firefox 121 – for example
+  Chrome 109, the last one for Windows 7 and 8): the error "Promise.withResolvers is not a function" is gone. Even
+  pdf.js's legacy build does not polyfill it, so the app does, on the page and in pdf.js's worker.
+
+## [0.1.3] – 2026-11-29
+
 - Concert history: taking a work away from an ensemble no longer removes it from the ensemble's programmes (they show
   it as *not in the ensemble*, with one button to give the works back). Programmes dated in the past go to an
   *Archive* of the ensemble, and *Repeat* (`POST /api/programs/{id}/duplicate`) copies one with works, order, breaks
   and notes under a new name and date; works the ensemble no longer has come back to it.
+
+## [0.1.2] – 2026-11-28
+
 - Offline start is fast: the app learns once (first request, 5 s at most) that the network is down and stops asking it
   at every tap, instead of every request waiting 15 s or more; a background probe notices when it is back.
+
+## [0.1.1] – 2026-11-28
+
 - Polish: the web app and the emails (`NOTENWART_LANGUAGE=pl`) can be set to Polish.
 - Page turners that fake vertical swipes work in the viewer: swipe up turns back, swipe down forward (left and
   right button).
@@ -24,9 +41,6 @@ that section into the version's.
   character maps from the app itself (also offline).
 - Parts show on older browsers too: pdf.js is loaded as its legacy build, which brings polyfills for newer JavaScript
   functions. Before, the viewer stayed black where one was missing (for example Firefox 139 on an e-ink tablet).
-- Parts open on browsers without `Promise.withResolvers` (before Chrome 119, Safari 17.4, Firefox 121 – for example
-  Chrome 109, the last one for Windows 7 and 8): the error "Promise.withResolvers is not a function" is gone. Even
-  pdf.js's legacy build does not polyfill it, so the app does, on the page and in pdf.js's worker.
 
 ## [0.1.0] – 2026-10-29
 
