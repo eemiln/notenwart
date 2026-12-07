@@ -881,5 +881,26 @@ export const de: Record<string, string> = {
 		'Hallo {name},\n\n{list}\n\nWelche Benachrichtigungen per E-Mail kommen: {public_url}/account\n',
 	'notenwart: test email': 'notenwart: Test-E-Mail',
 	'Hello {name},\n\nemail from notenwart works.\n\n{url}\n':
-		'Hallo {name},\n\nE-Mails von notenwart kommen an.\n\n{url}\n'
+		'Hallo {name},\n\nE-Mails von notenwart kommen an.\n\n{url}\n',
+
+	// Monitoring tokens (System page).
+	'Monitoring tokens': 'Monitoring-Token',
+	'For a monitoring tool – a status page, a dashboard tile – that reads the counts of people, ensembles, works, parts and recordings and nothing else. It cannot sign in and sees no person. The tool sends the token in the header Authorization: Bearer … to /api/monitoring.':
+		'Für ein Monitoring-Werkzeug – eine Statusseite, eine Dashboard-Kachel –, das nur die Anzahl der Personen, Ensembles, Werke, Stimmen und Aufnahmen liest, sonst nichts. Es kann sich nicht anmelden und sieht keine Person. Das Werkzeug sendet das Token im Header Authorization: Bearer … an /api/monitoring.',
+	'Monitoring token for {name}': 'Monitoring-Token für {name}',
+	'Monitoring token': 'Monitoring-Token',
+	'It is shown only now. Lost it? Revoke it and make a new one.':
+		'Es wird nur jetzt angezeigt. Verloren? Widerrufen Sie es und erstellen Sie ein neues.',
+	'made {date}': 'erstellt am {date}',
+	revoked: 'widerrufen',
+	'last used {date}': 'zuletzt benutzt am {date}',
+	'not used yet': 'noch nicht benutzt',
+	'Revoke token': 'Token widerrufen',
+	'Revoke the monitoring token for {name}?': 'Monitoring-Token für {name} widerrufen?',
+	'The tool that uses it stops getting data at once.':
+		'Das Werkzeug, das es benutzt, erhält sofort keine Daten mehr.',
+	'What it is for': 'Wofür es ist',
+	'e.g. Homepage tile': 'z. B. Homepage-Kachel',
+	'Make token': 'Token erstellen',
+	'New monitoring token …': 'Neues Monitoring-Token …'
 };

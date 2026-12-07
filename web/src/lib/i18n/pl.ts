@@ -879,5 +879,26 @@ export const pl: Record<string, string> = {
 		'Witaj {name},\n\n{list}\n\nTutaj ustawisz, które powiadomienia przychodzą emailem: {public_url}/account\n',
 	'notenwart: test email': 'notenwart: testowy email',
 	'Hello {name},\n\nemail from notenwart works.\n\n{url}\n':
-		'Witaj {name},\n\nemail z notenwart dociera.\n\n{url}\n'
+		'Witaj {name},\n\nemail z notenwart dociera.\n\n{url}\n',
+
+	// Monitoring tokens (System page).
+	'Monitoring tokens': 'Tokeny monitoringu',
+	'For a monitoring tool – a status page, a dashboard tile – that reads the counts of people, ensembles, works, parts and recordings and nothing else. It cannot sign in and sees no person. The tool sends the token in the header Authorization: Bearer … to /api/monitoring.':
+		'Dla narzędzia monitorującego – strony statusu, kafelka na pulpicie – które czyta tylko liczby osób, zespołów, utworów, głosów i nagrań i nic więcej. Nie może się zalogować i nie widzi żadnej osoby. Narzędzie wysyła token w nagłówku Authorization: Bearer … na adres /api/monitoring.',
+	'Monitoring token for {name}': 'Token monitoringu dla: {name}',
+	'Monitoring token': 'Token monitoringu',
+	'It is shown only now. Lost it? Revoke it and make a new one.':
+		'Jest pokazany tylko teraz. Zgubiony? Unieważnij go i utwórz nowy.',
+	'made {date}': 'utworzony {date}',
+	revoked: 'unieważniony',
+	'last used {date}': 'ostatnio użyty {date}',
+	'not used yet': 'jeszcze nieużywany',
+	'Revoke token': 'Unieważnij token',
+	'Revoke the monitoring token for {name}?': 'Unieważnić token monitoringu: {name}?',
+	'The tool that uses it stops getting data at once.':
+		'Narzędzie, które go używa, od razu przestaje dostawać dane.',
+	'What it is for': 'Do czego służy',
+	'e.g. Homepage tile': 'np. kafelek Homepage',
+	'Make token': 'Utwórz token',
+	'New monitoring token …': 'Nowy token monitoringu …'
 };

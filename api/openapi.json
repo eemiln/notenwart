@@ -3066,6 +3066,137 @@
         "security": []
       }
     },
+    "/monitoring": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "summary": "The counts of the organisation a monitoring token belongs to (monitoring token)",
+        "operationId": "getMonitoring",
+        "responses": {
+          "200": {
+            "description": "Version and counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Monitoring"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "monitoringToken": []
+          }
+        ]
+      }
+    },
+    "/monitoring-tokens": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "summary": "The monitoring tokens (admin)",
+        "operationId": "listMonitoringTokens",
+        "responses": {
+          "200": {
+            "description": "Working tokens first, newest first; never the tokens themselves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonitoringToken"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "monitoring"
+        ],
+        "summary": "Make a monitoring token (admin)",
+        "operationId": "createMonitoringToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created; `token` is shown this once (only its hash is stored).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringToken"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/monitoring-tokens/{tokenId}": {
+      "delete": {
+        "tags": [
+          "monitoring"
+        ],
+        "summary": "Revoke a monitoring token (admin)",
+        "operationId": "revokeMonitoringToken",
+        "parameters": [
+          {
+            "name": "tokenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It no longer works."
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "tags": [
@@ -5511,6 +5642,92 @@
           }
         }
       },
+      "Monitoring": {
+        "type": "object",
+        "description": "What a monitoring tool reads: the server's version and the organisation's counts.",
+        "required": [
+          "version",
+          "people",
+          "ensembles",
+          "works",
+          "parts",
+          "recordings",
+          "storedBytes"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ensembles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "works": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordings": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storedBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Uploaded sources, recordings and images; parts are cut from the sources and not counted twice."
+          }
+        }
+      },
+      "MonitoringToken": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "revoked"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Updated at most once an hour."
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "description": "Only when just created: the token itself (the server keeps only its hash)."
+          }
+        }
+      },
       "MyEnsemble": {
         "type": "object",
         "required": [
@@ -7158,6 +7375,11 @@
       }
     },
     "securitySchemes": {
+      "monitoringToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A monitoring token (`nwm_…`), made by an admin. It opens `GET /monitoring` and nothing else."
+      },
       "session": {
         "type": "apiKey",
         "in": "cookie",
@@ -7202,6 +7424,10 @@
     {
       "name": "guests",
       "description": "Links for substitutes without an account to chosen parts of an ensemble, until a date."
+    },
+    {
+      "name": "monitoring",
+      "description": "Monitoring tokens (admin) and what a monitoring tool reads with one: the organisation's counts."
     },
     {
       "name": "notifications",

@@ -8,6 +8,7 @@
 	import { notify } from '#lib/dialog.svelte.js';
 	import { bytes, open } from '#lib/setup.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import MonitoringTokens from '#lib/components/MonitoringTokens.svelte';
 
 	let system = $state<System | null>(null);
 	let sending = $state(false);
@@ -181,6 +182,11 @@
 				)}
 			</dd>
 		</dl>
+	</section>
+
+	<section>
+		<h2>{t('Monitoring tokens')}</h2>
+		<MonitoringTokens />
 	</section>
 {/if}
 

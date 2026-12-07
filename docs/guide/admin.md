@@ -33,6 +33,13 @@ account. Do it right after installing – until then, anyone who opens the addre
 Below the checklist, *This server* shows the version, address, email settings, storage used, the upload limit, how
 sheet music is read and whether single sign-on is on.
 
+**Monitoring tokens** (below *This server*) are for a monitoring tool – a status page, a tile on a dashboard – that
+should show how many people, ensembles, works, parts and recordings there are. *New monitoring token …* asks what it
+is for ("Homepage tile") and shows the token **once**: copy it into the tool, which sends it as
+`Authorization: Bearer …` to `https://<your server>/api/monitoring`. The token cannot sign in, opens nothing else and
+sees no person, only those counts and the version. *Revoke token* stops it at once; the list shows when each was made
+and last used. Up to 20 tokens work at a time, so give each tool its own.
+
 ## People
 
 *People* (admins only) lists everyone with role, ensembles and status (invited, has a password, last seen).

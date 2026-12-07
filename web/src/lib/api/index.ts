@@ -64,6 +64,7 @@ export type Borrower = components['schemas']['Borrower'];
 export type ProgramItem = components['schemas']['ProgramItem'];
 export type EnsemblePart = components['schemas']['EnsemblePart'];
 export type GuestLink = components['schemas']['GuestLink'];
+export type MonitoringToken = components['schemas']['MonitoringToken'];
 export type Recording = components['schemas']['Recording'];
 export type RecordingInput = components['schemas']['RecordingInput'];
 export type GuestView = components['schemas']['GuestView'];

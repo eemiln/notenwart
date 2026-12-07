@@ -5,6 +5,11 @@ that section into the version's.
 
 ## [Unreleased]
 
+- Monitoring tokens: an admin makes a token on the system page for a monitoring tool (a status page, a dashboard tile).
+  With `Authorization: Bearer nwm_…` the tool reads `GET /api/monitoring` – the version and the organisation's counts of
+  people, ensembles, works, parts, recordings and stored bytes – and nothing else: a token is no sign-in and sees no
+  person. The token is shown once, only its hash is stored, and an admin revokes it at once (up to 20 working tokens).
+
 ## [0.1.5] – 2026-12-07
 
 - Email texts are no longer in the code: the server takes them from the same language files as the web app (`web/src/lib/i18n/de.ts`, `pl.ts`; the build also writes them as `locales/*.json`, which the binary embeds), and the code holds only the English texts. A text without a translation stays English. Polish emails (`NOTENWART_LANGUAGE=pl`) use the Polish plural forms (1, 2–4, 5+) in their subjects. A test checks that every email text has a German and a Polish entry.

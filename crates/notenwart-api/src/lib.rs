@@ -16,6 +16,7 @@ mod images;
 mod import;
 mod library;
 mod loans;
+mod monitoring;
 mod notify;
 pub mod openapi;
 mod people;
@@ -79,6 +80,7 @@ fn api(max_upload: usize) -> Router<App> {
         .merge(sso::router())
         .merge(notify::router())
         .merge(guests::router())
+        .merge(monitoring::router())
         .merge(images::router())
         .merge(system::router())
         .merge(recordings::router(max_upload))

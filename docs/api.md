@@ -18,7 +18,9 @@ Open the file in any OpenAPI viewer or generate a client from it (the web app us
 
 - **Base path:** `/api`, on the server's own address, e.g. `https://noten.example.org/api/health`.
 - **Sign-in** (`POST /api/auth/login`, sign-in links, single sign-on) sets an HTTP-only session cookie. Every endpoint
-  except `/health`, `/auth/*` and the guest pages needs it and acts on the signed-in person's organisation.
+  except `/health`, `/auth/*`, the guest pages and `/monitoring` needs it and acts on the signed-in person's
+  organisation. `GET /api/monitoring` takes a **monitoring token** instead (`Authorization: Bearer nwm_…`, made by an
+  admin on the system page): it returns the version and the organisation's counts and opens nothing else.
 - **Origin:** requests that change something and carry an `Origin` header must come from the server's own origin.
 - **Roles** decide what each endpoint allows: admin, librarian, leader, member – see the
   [user guide]({{ '/guide/' | relative_url }}). What a member may see is decided on the server; a client never has
@@ -45,6 +47,7 @@ Open the file in any OpenAPI viewer or generate a client from it (the web app us
 | `loans` | the paper archive's loans |
 | `privacy` | data export and the deletion record |
 | `system` | server facts, test email, setup checklist (admin) |
+| `monitoring` | monitoring tokens (admin) and the counts a monitoring tool reads with one |
 
 The API follows notenwart's version (`info.version`); changes are listed in the
 [changelog]({{ '/changelog/' | relative_url }}).

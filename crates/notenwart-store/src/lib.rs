@@ -16,6 +16,7 @@ pub mod images;
 pub mod import;
 pub mod library;
 pub mod loans;
+pub mod monitoring;
 pub mod notify;
 pub mod objects;
 pub mod organization;

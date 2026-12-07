@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE monitoring_tokens SET revoked_at = coalesce(revoked_at, now())\n         WHERE id = $1 AND organization_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ea9e8a3002143cf363ca4774ab8486286ea17decb4d3ab7cf78881cff0043e40"
+}

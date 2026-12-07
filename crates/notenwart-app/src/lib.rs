@@ -22,6 +22,7 @@ pub mod import;
 pub mod library;
 pub mod loans;
 pub mod mail;
+pub mod monitoring;
 pub mod notify;
 pub mod people;
 pub mod privacy;

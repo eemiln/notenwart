@@ -274,6 +274,14 @@ server (hosting providers): `OPEN`.
    (ticked by hand), ensembles, people, music, email configured, test email (ticked by a successful one), single
    sign-on (optional), backups (ticked by hand); recognised steps cannot be ticked. "My music" reminds admins of open
    steps. The organisation page (name, logo, profile pictures) is reached from the checklist.
+   **Monitoring tokens** (admins, on the system page): a token for a monitoring tool – a status page, a dashboard
+   tile – that reads `GET /api/monitoring` (version and the organisation's counts of people, ensembles, works, parts,
+   recordings and stored bytes; nothing else, no person's data) with the header `Authorization: Bearer nwm_…`. A token
+   opens that one route only: every other route reads the session cookie alone, so a token is no sign-in. Made and
+   revoked by admins (up to 20 working tokens), named for what it serves; only the SHA-256 hash is stored and the token
+   is shown once; a token has no expiry – revoke it instead; `last_used_at` is written at most once an hour. Every
+   failure (missing, malformed, unknown, revoked) answers the same 401. Rate limiting of failed attempts: not done
+   (256-bit tokens cannot be guessed); `OPEN` if an operator wants it.
 23. **Large libraries** ✅ – measured with 5,000 works (2026-10-23, local): the list's JSON 2 MB in 166 ms, the page
    ready in 217 ms, filtering 35 ms, sorting 82 ms in the browser. Tables therefore keep sorting and filtering in the
    browser; instead responses are compressed (Brotli/gzip above 1 KB; not PDFs, audio or images, which are already

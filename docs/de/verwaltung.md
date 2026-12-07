@@ -38,6 +38,14 @@ fortsetzen*).
 Unter der Checkliste zeigt *Dieser Server* Version, Adresse, E-Mail-Einstellungen, belegten Speicher, die
 Upload-Grenze, wie Noten gelesen werden und ob die Anmeldung mit Schulkonten an ist.
 
+**Monitoring-Token** (unter *Dieser Server*) sind für ein Monitoring-Werkzeug gedacht – eine Statusseite, eine Kachel
+auf einem Dashboard –, das anzeigen soll, wie viele Personen, Ensembles, Werke, Stimmen und Aufnahmen es gibt. *Neues
+Monitoring-Token …* fragt, wofür es ist („Homepage-Kachel“), und zeigt das Token **ein einziges Mal**: Kopieren Sie es
+in das Werkzeug, das es als `Authorization: Bearer …` an `https://<Ihr Server>/api/monitoring` sendet. Das Token kann
+sich nicht anmelden, öffnet nichts anderes und sieht keine Person, nur diese Zahlen und die Version. *Token
+widerrufen* beendet es sofort; die Liste zeigt, wann jedes erstellt und zuletzt benutzt wurde. Bis zu 20 Token
+funktionieren gleichzeitig – geben Sie daher jedem Werkzeug ein eigenes.
+
 ## Personen
 
 *Personen* (nur Admins) listet alle mit Rolle, Ensembles und Status (eingeladen, hat ein Passwort, zuletzt da).

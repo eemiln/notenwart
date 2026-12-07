@@ -996,6 +996,58 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/monitoring': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The counts of the organisation a monitoring token belongs to (monitoring token) */
+		get: operations['getMonitoring'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring-tokens': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The monitoring tokens (admin) */
+		get: operations['listMonitoringTokens'];
+		put?: never;
+		/** Make a monitoring token (admin) */
+		post: operations['createMonitoringToken'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring-tokens/{tokenId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Revoke a monitoring token (admin) */
+		delete: operations['revokeMonitoringToken'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/notifications': {
 		parameters: {
 			query?: never;
@@ -1800,6 +1852,41 @@ export interface components {
 			password?: string | null;
 			/** @description Required to change an existing password. */
 			currentPassword?: string | null;
+		};
+		/** @description What a monitoring tool reads: the server's version and the organisation's counts. */
+		Monitoring: {
+			version: string;
+			/** Format: int64 */
+			people: number;
+			/** Format: int64 */
+			ensembles: number;
+			/** Format: int64 */
+			works: number;
+			/** Format: int64 */
+			parts: number;
+			/** Format: int64 */
+			recordings: number;
+			/**
+			 * Format: int64
+			 * @description Uploaded sources, recordings and images; parts are cut from the sources and not counted twice.
+			 */
+			storedBytes: number;
+		};
+		MonitoringToken: {
+			/** Format: uuid */
+			id: string;
+			name: string;
+			/** Format: date-time */
+			createdAt: string;
+			/**
+			 * Format: date-time
+			 * @description Updated at most once an hour.
+			 */
+			lastUsedAt?: string | null;
+			revoked: boolean;
+			createdBy?: string | null;
+			/** @description Only when just created: the token itself (the server keeps only its hash). */
+			token?: string;
 		};
 		MyEnsemble: {
 			/** Format: uuid */
@@ -4353,6 +4440,98 @@ export interface operations {
 					'application/pdf': string;
 				};
 			};
+			404: components['responses']['NotFound'];
+		};
+	};
+	getMonitoring: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Version and counts. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Monitoring'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+		};
+	};
+	listMonitoringTokens: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Working tokens first, newest first; never the tokens themselves. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MonitoringToken'][];
+				};
+			};
+			403: components['responses']['Forbidden'];
+		};
+	};
+	createMonitoringToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					name: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Created; `token` is shown this once (only its hash is stored). */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MonitoringToken'];
+				};
+			};
+			403: components['responses']['Forbidden'];
+			422: components['responses']['Invalid'];
+		};
+	};
+	revokeMonitoringToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tokenId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description It no longer works. */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: components['responses']['Forbidden'];
 			404: components['responses']['NotFound'];
 		};
 	};

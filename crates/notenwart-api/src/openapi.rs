@@ -4,7 +4,7 @@
 //! takes or gives derives `ToSchema`. `notenwart openapi` prints it; `api/openapi.json` holds it (MIT, so clients
 //! under any licence can be generated from it), and CI checks that the two match.
 
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
+use utoipa::openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToResponse, ToSchema};
 
 use crate::error::Problem;
@@ -33,6 +33,7 @@ when a leader\ngranted them that part in the ensemble; parts without an instrume
         (name = "images", description = "The organisation's logo, ensemble logos and symbols, people's pictures."),
         (name = "recordings", description = "Full and practice recordings of works (audio only)."),
         (name = "guests", description = "Links for substitutes without an account to chosen parts of an ensemble, until a date."),
+        (name = "monitoring", description = "Monitoring tokens (admin) and what a monitoring tool reads with one: the organisation's counts."),
         (name = "notifications", description = "What happened for the signed-in user, and how they want to hear about it."),
         (name = "privacy", description = "What is stored about a person, and the record of deleted people."),
         (name = "loans", description = "The paper archive's loans – who has borrowed which printed parts."),
@@ -118,6 +119,10 @@ with a copy of the built-in catalogue, named in the server's language.")
         crate::guests::revoke,
         crate::guests::open,
         crate::guests::file,
+        crate::monitoring::read,
+        crate::monitoring::list,
+        crate::monitoring::create,
+        crate::monitoring::revoke,
         crate::notify::inbox,
         crate::notify::mark_read,
         crate::notify::settings,
@@ -167,6 +172,17 @@ impl Modify for Session {
         components.add_security_scheme(
             "session",
             SecurityScheme::ApiKey(ApiKey::Cookie(ApiKeyValue::new(crate::auth::SESSION_COOKIE))),
+        );
+        components.add_security_scheme(
+            "monitoringToken",
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Bearer)
+                    .description(Some(
+                        "A monitoring token (`nwm_…`), made by an admin. It opens `GET /monitoring` and nothing else.",
+                    ))
+                    .build(),
+            ),
         );
     }
 }
