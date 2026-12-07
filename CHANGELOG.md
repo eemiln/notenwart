@@ -5,6 +5,8 @@ that section into the version's.
 
 ## [Unreleased]
 
+## [0.1.6] – 2026-12-07
+
 - Monitoring tokens: an admin makes a token on the system page for a monitoring tool (a status page, a dashboard tile).
   With `Authorization: Bearer nwm_…` the tool reads `GET /api/monitoring` – the version and the organisation's counts of
   people, ensembles, works, parts, recordings and stored bytes – and nothing else: a token is no sign-in and sees no
