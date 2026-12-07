@@ -5,6 +5,16 @@ that section into the version's.
 
 ## [Unreleased]
 
+## [0.1.7] – 2026-12-07
+
+- Security fixes in dependencies (found by `cargo deny`): lettre 0.11.24 (six advisories in the SMTP client: STARTTLS
+  response injection, command injection after a bare line feed, a panic on an `EHLO` reply of white space only,
+  messages for a quoted local part sent to another address, a panic on a display name with a line break, unbounded
+  buffering of a server's reply; RUSTSEC-2026-0560 to 0565), url 2.5.9 (stack overflow in `Url::origin()`,
+  RUSTSEC-2026-0592), cookie 0.18.3 (repeating nonces of private cookies after a fork, RUSTSEC-2026-0594) and
+  serde_json 1.0.157 (unvalidated `RawValue`, stack overflow on deeply nested input, RUSTSEC-2026-0649 and 0650).
+  The emails the server sends are affected most: its connection to the mail server uses STARTTLS.
+
 ## [0.1.6] – 2026-12-07
 
 - Monitoring tokens: an admin makes a token on the system page for a monitoring tool (a status page, a dashboard tile).

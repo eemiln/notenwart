@@ -2086,7 +2086,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "clap",
@@ -2102,7 +2102,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-api"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "axum",
  "axum-extra",
@@ -2131,7 +2131,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-app"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "argon2",
@@ -2160,7 +2160,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-core"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "lopdf",
  "serde",
@@ -2171,7 +2171,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-store"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "notenwart-core",
@@ -2184,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-tui"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "notenwart-app",
  "ratatui",
