@@ -661,10 +661,10 @@ export const pl: Record<string, string> = {
 	'New part: {part} – {work}': 'Nowy głos: {part} – {work}',
 	'New parts: {work}': 'Nowe głosy: {work}',
 	'Programme “{program}” ({ensemble}) was updated':
-		'Program “{program}” ({ensemble}) został zaktualizowany',
+		'Program „{program}” ({ensemble}) został zaktualizowany',
 	'Overdue: please return {item} of “{work}” (was due {date})':
-		'Po terminie: zwróć {item} z “{work}” (termin: {date})',
-	'Please return {item} of “{work}” by {date}': 'Zwróć {item} z “{work}” do {date}',
+		'Po terminie: zwróć {item} z „{work}” (termin: {date})',
+	'Please return {item} of “{work}” by {date}': 'Zwróć {item} z „{work}” do {date}',
 	'New markings by {by} in {part} – {work}': 'Nowe oznaczenia od {by} w {part} – {work}',
 	'The guest link for {guest} expires on {date}': 'Link dla gościa {guest} wygasa {date}',
 	'Mark all as read': 'Oznacz wszystkie jako przeczytane',
@@ -861,5 +861,23 @@ export const pl: Record<string, string> = {
 	'not in the ensemble': 'poza zespołem',
 	Archive: 'Archiwum',
 	'Past concerts stay here with their works; use “Repeat” to plan the next one from one of them.':
-		'Minione koncerty zostają tutaj z utworami; przyciskiem „Powtórz” zaplanujesz z nich następny.'
+		'Minione koncerty zostają tutaj z utworami; przyciskiem „Powtórz” zaplanujesz z nich następny.',
+
+	// Emails the server sends (its language: NOTENWART_LANGUAGE). The English texts are written in
+	// crates/notenwart-core/src/email.rs, notify.rs and system.rs; i18n.test.ts checks that each has an entry here.
+	// A key ending in |few is the Polish form for 2–4 (22–24 …) of the plural whose key it extends.
+	'Your notenwart sign-in link': 'Twój link do logowania w notenwart',
+	'Hello {name},\n\nopen this link to sign in to notenwart:\n\n{url}\n\nThe link works once and expires in {minutes} minutes. If you did not ask for it, ignore this email.\n':
+		'Witaj {name},\n\notwórz ten link, aby zalogować się do notenwart:\n\n{url}\n\nLink działa jednorazowo i jest ważny przez {minutes} min. Jeśli ten link nie był przez Ciebie zamówiony, zignoruj tę wiadomość.\n',
+	'Your invitation to notenwart': 'Zaproszenie do notenwart',
+	'Hello {name},\n\nyou have been invited to notenwart. Open this link to sign in and choose a password:\n\n{url}\n\nThe link works once and expires in {days} days.\n':
+		'Witaj {name},\n\nzaproszono Cię do notenwart. Otwórz ten link, aby się zalogować i wybrać hasło:\n\n{url}\n\nLink działa jednorazowo i jest ważny przez {days} dni.\n',
+	'notenwart: 1 new notification': 'notenwart: 1 nowe powiadomienie',
+	'notenwart: {n} new notifications': 'notenwart: {n} nowych powiadomień',
+	'notenwart: {n} new notifications|few': 'notenwart: {n} nowe powiadomienia',
+	'Hello {name},\n\n{list}\n\nWhich notifications come by email: {public_url}/account\n':
+		'Witaj {name},\n\n{list}\n\nTutaj ustawisz, które powiadomienia przychodzą emailem: {public_url}/account\n',
+	'notenwart: test email': 'notenwart: testowy email',
+	'Hello {name},\n\nemail from notenwart works.\n\n{url}\n':
+		'Witaj {name},\n\nemail z notenwart dociera.\n\n{url}\n'
 };

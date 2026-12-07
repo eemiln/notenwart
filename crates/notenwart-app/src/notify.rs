@@ -310,60 +310,31 @@ pub async fn send_digests(state: &App, wait: Duration) -> anyhow::Result<usize> 
 
 /// One line of an email for a notification, in the server's language.
 pub fn describe(language: Language, kind: &str, params: &Value, link: Option<&str>, public_url: &str) -> String {
-    let p = |key: &str| params[key].as_str().unwrap_or("").to_string();
-    let text = match (Kind::from_key(kind), language) {
-        (Some(Kind::PartsNew), Language::En) if p("part").is_empty() => format!("New parts: {}", p("work")),
-        (Some(Kind::PartsNew), Language::De) if p("part").is_empty() => format!("Neue Stimmen: {}", p("work")),
-        (Some(Kind::PartsNew), Language::En) => format!("New part: {} – {}", p("part"), p("work")),
-        (Some(Kind::PartsNew), Language::De) => format!("Neue Stimme: {} – {}", p("part"), p("work")),
-        (Some(Kind::ProgramChanged), Language::En) => {
-            format!("Programme “{}” ({}) was updated", p("program"), p("ensemble"))
+    let texts = crate::mail::texts(language);
+    let p = |key: &str| params[key].as_str().unwrap_or("");
+    let text = match Kind::from_key(kind) {
+        Some(Kind::PartsNew) if p("part").is_empty() => texts.tr("New parts: {work}", &[("work", p("work"))]),
+        Some(Kind::PartsNew) => texts.tr("New part: {part} – {work}", &[("part", p("part")), ("work", p("work"))]),
+        Some(Kind::ProgramChanged) => texts.tr(
+            "Programme “{program}” ({ensemble}) was updated",
+            &[("program", p("program")), ("ensemble", p("ensemble"))],
+        ),
+        Some(Kind::LoanDue) if params["overdue"] == true => texts.tr(
+            "Overdue: please return {item} of “{work}” (was due {date})",
+            &[("item", p("item")), ("work", p("work")), ("date", p("date"))],
+        ),
+        Some(Kind::LoanDue) => texts.tr(
+            "Please return {item} of “{work}” by {date}",
+            &[("item", p("item")), ("work", p("work")), ("date", p("date"))],
+        ),
+        Some(Kind::AnnotationsShared) => texts.tr(
+            "New markings by {by} in {part} – {work}",
+            &[("by", p("by")), ("part", p("part")), ("work", p("work"))],
+        ),
+        Some(Kind::GuestLinkExpiring) => {
+            texts.tr("The guest link for {guest} expires on {date}", &[("guest", p("guest")), ("date", p("date"))])
         }
-        (Some(Kind::ProgramChanged), Language::De) => {
-            format!("Programm „{}“ ({}) wurde aktualisiert", p("program"), p("ensemble"))
-        }
-        (Some(Kind::LoanDue), Language::En) if params["overdue"] == true => {
-            format!("Overdue: please return {} of “{}” (was due {})", p("item"), p("work"), p("date"))
-        }
-        (Some(Kind::LoanDue), Language::De) if params["overdue"] == true => {
-            format!("Überfällig: bitte {} von „{}“ zurückgeben (fällig am {})", p("item"), p("work"), p("date"))
-        }
-        (Some(Kind::LoanDue), Language::En) => {
-            format!("Please return {} of “{}” by {}", p("item"), p("work"), p("date"))
-        }
-        (Some(Kind::LoanDue), Language::De) => {
-            format!("Bitte {} von „{}“ bis {} zurückgeben", p("item"), p("work"), p("date"))
-        }
-        (Some(Kind::AnnotationsShared), Language::En) => {
-            format!("New markings by {} in {} – {}", p("by"), p("part"), p("work"))
-        }
-        (Some(Kind::AnnotationsShared), Language::De) => {
-            format!("Neue Eintragungen von {} in {} – {}", p("by"), p("part"), p("work"))
-        }
-        (Some(Kind::GuestLinkExpiring), Language::En) => {
-            format!("The guest link for {} expires on {}", p("guest"), p("date"))
-        }
-        (Some(Kind::GuestLinkExpiring), Language::De) => {
-            format!("Der Gastlink für {} läuft am {} ab", p("guest"), p("date"))
-        }
-        (Some(Kind::PartsNew), Language::Pl) if p("part").is_empty() => format!("Nowe głosy: {}", p("work")),
-        (Some(Kind::PartsNew), Language::Pl) => format!("Nowy głos: {} – {}", p("part"), p("work")),
-        (Some(Kind::ProgramChanged), Language::Pl) => {
-            format!("Program „{}” ({}) został zaktualizowany", p("program"), p("ensemble"))
-        }
-        (Some(Kind::LoanDue), Language::Pl) if params["overdue"] == true => {
-            format!("Po terminie: zwróć {} z „{}” (termin: {})", p("item"), p("work"), p("date"))
-        }
-        (Some(Kind::LoanDue), Language::Pl) => {
-            format!("Zwróć {} z „{}” do {}", p("item"), p("work"), p("date"))
-        }
-        (Some(Kind::AnnotationsShared), Language::Pl) => {
-            format!("Nowe oznaczenia od {} w {} – {}", p("by"), p("part"), p("work"))
-        }
-        (Some(Kind::GuestLinkExpiring), Language::Pl) => {
-            format!("Link dla gościa {} wygasa {}", p("guest"), p("date"))
-        }
-        (None, _) => kind.to_string(),
+        None => kind.to_string(),
     };
     match link {
         Some(link) if link != "/" => format!("{text}\n  {public_url}{link}"),

@@ -864,5 +864,22 @@ export const de: Record<string, string> = {
 	'not in the ensemble': 'nicht im Ensemble',
 	Archive: 'Archiv',
 	'Past concerts stay here with their works; use “Repeat” to plan the next one from one of them.':
-		'Vergangene Konzerte bleiben hier mit ihren Werken; mit „Wiederholen“ planst du das nächste daraus.'
+		'Vergangene Konzerte bleiben hier mit ihren Werken; mit „Wiederholen“ planst du das nächste daraus.',
+
+	// Emails the server sends (its language: NOTENWART_LANGUAGE). The English texts are written in
+	// crates/notenwart-core/src/email.rs, notify.rs and system.rs; i18n.test.ts checks that each has an entry here.
+	// A key ending in |few is the Polish form for 2–4 (22–24 …) of the plural whose key it extends.
+	'Your notenwart sign-in link': 'Ihr Anmeldelink für notenwart',
+	'Hello {name},\n\nopen this link to sign in to notenwart:\n\n{url}\n\nThe link works once and expires in {minutes} minutes. If you did not ask for it, ignore this email.\n':
+		'Hallo {name},\n\nmit diesem Link melden Sie sich bei notenwart an:\n\n{url}\n\nDer Link funktioniert einmal und gilt {minutes} Minuten. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail.\n',
+	'Your invitation to notenwart': 'Ihre Einladung zu notenwart',
+	'Hello {name},\n\nyou have been invited to notenwart. Open this link to sign in and choose a password:\n\n{url}\n\nThe link works once and expires in {days} days.\n':
+		'Hallo {name},\n\nSie wurden zu notenwart eingeladen. Öffnen Sie diesen Link, um sich anzumelden und ein Passwort zu wählen:\n\n{url}\n\nDer Link funktioniert einmal und gilt {days} Tage.\n',
+	'notenwart: 1 new notification': 'notenwart: 1 neue Benachrichtigung',
+	'notenwart: {n} new notifications': 'notenwart: {n} neue Benachrichtigungen',
+	'Hello {name},\n\n{list}\n\nWhich notifications come by email: {public_url}/account\n':
+		'Hallo {name},\n\n{list}\n\nWelche Benachrichtigungen per E-Mail kommen: {public_url}/account\n',
+	'notenwart: test email': 'notenwart: Test-E-Mail',
+	'Hello {name},\n\nemail from notenwart works.\n\n{url}\n':
+		'Hallo {name},\n\nE-Mails von notenwart kommen an.\n\n{url}\n'
 };

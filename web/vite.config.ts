@@ -4,6 +4,7 @@
 // where NOTENWART_LISTEN says.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
+import { serverLocales } from './locales.plugin.js';
 import { pdfjsResources } from './pdfjs.plugin.js';
 import { serviceWorker } from './service-worker.plugin.js';
 
@@ -26,7 +27,7 @@ const csp = [
 ].join('; ');
 
 export default defineConfig({
-	plugins: [svelte(), pdfjsResources(), serviceWorker('src/service-worker.ts')],
+	plugins: [svelte(), pdfjsResources(), serviceWorker('src/service-worker.ts'), serverLocales()],
 	build: { outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0 },
 	// The browser's Host header is passed on as it is: the server refuses changes whose Origin is another host.
 	server: { proxy: { '/api': { target: api } } },

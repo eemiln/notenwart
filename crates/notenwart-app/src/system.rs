@@ -161,21 +161,8 @@ pub async fn test_mail(state: &App, user: &CurrentUser) -> AppResult<TestMail> {
     let Some(mailer) = &state.mailer else {
         return Err(AppError::Conflict("this server sends no email (SMTP_URL is not set)".into()));
     };
-    let (subject, body) = match state.config.language {
-        crate::mail::Language::En => (
-            "notenwart: test email",
-            format!("Hello {},\n\nemail from notenwart works.\n\n{}\n", user.name, state.config.public_url),
-        ),
-        crate::mail::Language::De => (
-            "notenwart: Test-E-Mail",
-            format!("Hallo {},\n\nE-Mails von notenwart kommen an.\n\n{}\n", user.name, state.config.public_url),
-        ),
-        crate::mail::Language::Pl => (
-            "notenwart: testowy email",
-            format!("Witaj {},\n\nemail z notenwart dociera.\n\n{}\n", user.name, state.config.public_url),
-        ),
-    };
-    let sent = match mailer.send(&user.email, subject, &body).await {
+    let mail = crate::mail::test_mail(state.config.language, &user.name, &state.config.public_url);
+    let sent = match mailer.send(&user.email, &mail.subject, &mail.body).await {
         Ok(()) => true,
         Err(error) => {
             tracing::warn!("test email to {} failed: {error:#}", user.email);
