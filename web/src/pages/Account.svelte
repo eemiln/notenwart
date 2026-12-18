@@ -6,6 +6,7 @@
 	import { i18n, locales, setLocale, t, type Locale } from '#lib/i18n/index.svelte.js';
 	import { loadSession, roleNames, session, signedIn } from '#lib/session.svelte.js';
 	import { setTheme, theme, type Theme } from '#lib/theme.svelte.js';
+	import { playerDefault, setPlayerDefault } from '#lib/playerPreference.svelte.js';
 	import { download } from '#lib/download.js';
 	import ImageField from '#lib/components/ImageField.svelte';
 	import { kindNames } from '#lib/notifications.svelte.js';
@@ -116,6 +117,21 @@
 				>
 			{/each}
 		</div>
+
+		<h2>{t('Playing along')}</h2>
+		<div class="languages" role="group" aria-label={t('Accompaniment player')}>
+			<button aria-pressed={playerDefault.shown} onclick={() => setPlayerDefault(true)}>
+				{t('Shown')}
+			</button>
+			<button aria-pressed={!playerDefault.shown} onclick={() => setPlayerDefault(false)}>
+				{t('Hidden')}
+			</button>
+		</div>
+		<p class="muted small">
+			{t(
+				'Whether the recording player shows at the bottom when you open a part. In the part you can still show or hide it. Remembered on this device.'
+			)}
+		</p>
 
 		<h2>{t('Notifications')}</h2>
 		<table class="channels">

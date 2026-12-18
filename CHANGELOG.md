@@ -5,6 +5,11 @@ that section into the version's.
 
 ## [Unreleased]
 
+- The accompaniment player at the bottom of a part can be put away: its ✕ button hides it (a recording that is
+  playing carries on), and a small ♪ button brings it back. On the account page, "Playing along" sets whether a part
+  opens with the player shown or hidden; the choice is kept on the device, like the colours. A part that opens with the
+  player hidden does not load a recording until the player is shown.
+
 ## [0.1.7] – 2026-12-07
 
 - Security fixes in dependencies (found by `cargo deny`): lettre 0.11.24 (six advisories in the SMTP client: STARTTLS

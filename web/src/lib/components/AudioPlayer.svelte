@@ -13,9 +13,11 @@
 		recordings: Recording[];
 		/** Dark bar inside the viewer. */
 		dark?: boolean;
+		/** Gives the player a button that hides it (the viewer's accompaniment player can be put away). */
+		onhide?: () => void;
 	}
 
-	let { recordings, dark = false }: Props = $props();
+	let { recordings, dark = false, onhide }: Props = $props();
 
 	let chosen = $state('');
 	let audio = $state<HTMLAudioElement>();
@@ -116,6 +118,16 @@
 					? t('A {time} – set B', { time: formatDuration(loopA) })
 					: `${formatDuration(loopA)}–${formatDuration(loopB)} ↺`}
 		</button>
+		{#if onhide}
+			<button
+				class="hide"
+				onclick={onhide}
+				aria-label={t('Hide the player')}
+				title={t('Hide the player')}
+			>
+				✕
+			</button>
+		{/if}
 		<audio
 			bind:this={audio}
 			src="/api/recordings/{recording.id}/file"
@@ -181,6 +193,9 @@
 	}
 	button.on {
 		outline: 2px solid var(--accent);
+	}
+	.hide {
+		margin-left: auto;
 	}
 	button,
 	select {

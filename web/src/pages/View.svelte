@@ -4,7 +4,7 @@
 	import type { PDFDocumentProxy } from 'pdfjs-dist';
 	import { api, type MyEnsemble, type Recording } from '#lib/api/index.js';
 	import Viewer from '#lib/components/Viewer.svelte';
-	import AudioPlayer from '#lib/components/AudioPlayer.svelte';
+	import PlayerSlot from '#lib/components/PlayerSlot.svelte';
 	import { forPart } from '#lib/recordings.js';
 	import { getAnnotations, getMeta, getPart, putAnnotations } from '#lib/offline.js';
 	import type { Pages, SharedLayer } from '#lib/annotations.js';
@@ -297,7 +297,7 @@
 			onclose={close}
 		>
 			{#snippet below()}
-				{#if recordings.length}<AudioPlayer {recordings} dark />{/if}
+				<PlayerSlot {recordings} />
 			{/snippet}
 		</Viewer>
 	{/key}

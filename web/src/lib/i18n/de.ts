@@ -311,6 +311,17 @@ export const de: Record<string, string> = {
 		'Die Strichbreite muss über 0 und höchstens 0,05 sein.',
 	'points must lie on the page (0 to 1)': 'Die Punkte müssen auf der Seite liegen (0 bis 1).',
 
+	// Accompaniment player
+	Accompaniment: 'Begleitung',
+	'Accompaniment player': 'Begleitungs-Player',
+	'Playing along': 'Mitspielen',
+	'Show the player': 'Player einblenden',
+	'Hide the player': 'Player ausblenden',
+	Shown: 'Eingeblendet',
+	Hidden: 'Ausgeblendet',
+	'Whether the recording player shows at the bottom when you open a part. In the part you can still show or hide it. Remembered on this device.':
+		'Ob der Aufnahme-Player unten erscheint, wenn du eine Stimme öffnest. In der Stimme kannst du ihn weiterhin ein- oder ausblenden. Wird auf diesem Gerät gemerkt.',
+
 	// Colours
 	Colours: 'Farben',
 	'Colours: as on this device': 'Farben: wie auf diesem Gerät',

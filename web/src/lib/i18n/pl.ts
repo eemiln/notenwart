@@ -310,6 +310,17 @@ export const pl: Record<string, string> = {
 		'grubość kreski musi być większa niż 0 i nie większa niż 0,05',
 	'points must lie on the page (0 to 1)': 'punkty muszą leżeć na stronie (od 0 do 1)',
 
+	// Accompaniment player
+	Accompaniment: 'Akompaniament',
+	'Accompaniment player': 'Odtwarzacz akompaniamentu',
+	'Playing along': 'Granie z nagraniem',
+	'Show the player': 'Pokaż odtwarzacz',
+	'Hide the player': 'Ukryj odtwarzacz',
+	Shown: 'Widoczny',
+	Hidden: 'Ukryty',
+	'Whether the recording player shows at the bottom when you open a part. In the part you can still show or hide it. Remembered on this device.':
+		'Czy odtwarzacz nagrań pokazuje się na dole po otwarciu głosu. W samym głosie nadal możesz go pokazać lub ukryć. Zapamiętywane na tym urządzeniu.',
+
 	// Colours
 	Colours: 'Kolory',
 	'Colours: as on this device': 'Kolory: jak na tym urządzeniu',
