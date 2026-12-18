@@ -5,6 +5,8 @@ that section into the version's.
 
 ## [Unreleased]
 
+## [0.1.8] – 2026-12-18
+
 - The accompaniment player at the bottom of a part can be put away: its ✕ button hides it (a recording that is
   playing carries on), and a small ♪ button brings it back. On the account page, "Playing along" sets whether a part
   opens with the player shown or hidden; the choice is kept on the device, like the colours. A part that opens with the
