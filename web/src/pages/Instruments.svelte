@@ -425,6 +425,9 @@
 	.fields .short input {
 		width: 7rem;
 	}
+	.fields label {
+		max-width: 100%;
+	}
 	.fields .grow {
 		flex: 1 1 16rem;
 	}
@@ -456,8 +459,9 @@
 	}
 	.families li {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 1rem;
+		gap: 0.25rem 1rem;
 		padding: 0.4rem 0;
 		border-bottom: 1px solid var(--line);
 	}
@@ -471,10 +475,15 @@
 		gap: 0.5rem;
 		flex: 1;
 	}
+	.rename {
+		flex-wrap: wrap;
+	}
 	.rename input {
-		flex: 1;
+		flex: 1 1 10rem;
+		min-width: 0;
 	}
 	.add-family input {
 		flex: 0 1 20rem;
+		min-width: 0;
 	}
 </style>
