@@ -18,6 +18,7 @@
 	let check = $state<ImportResult | null>(null);
 	let done = $state<ImportResult | null>(null);
 	let busy = $state(false);
+	let progress = $state(0);
 	let error = $state('');
 
 	async function choose(event: Event) {
@@ -36,12 +37,12 @@
 		check = await send(true);
 	}
 
-	async function send(trial: boolean): Promise<ImportResult | null> {
+	async function send(trial: boolean, some = rows): Promise<ImportResult | null> {
 		busy = true;
 		error = '';
 		try {
 			const { data, error: failure } = await api.POST('/notenwart/api/v1/people/import', {
-				body: { rows, trial }
+				body: { rows: some, trial }
 			});
 			if (!data) error = message(failure);
 			return data ?? null;
@@ -53,13 +54,28 @@
 		}
 	}
 
+	/** Rows in one request. Adding people takes the server long, so that all at once would run into a time-out. */
+	const PORTION = 20;
+
 	async function run() {
-		const result = await send(false);
-		if (result?.done) {
-			done = result;
-			check = null;
+		const all: ImportResult = { done: true, rows: [], new_ensembles: 0 };
+		for (let from = 0; from < rows.length; from += PORTION) {
+			progress = from;
+			const result = await send(false, rows.slice(from, from + PORTION));
+			// Whatever is in already is kept, with its links; the same file can be chosen again for the rest.
+			if (!result?.done) {
+				error ||= t('Something went wrong. Try again.');
+				break;
+			}
+			all.rows.push(...result.rows);
+			all.new_ensembles += result.new_ensembles;
+		}
+		progress = 0;
+		check = null;
+		if (all.rows.length) {
+			done = all;
 			onimported();
-		} else if (result) check = result;
+		}
 	}
 
 	function reset() {
@@ -123,7 +139,11 @@
 
 	{#if problem}<p class="error">{problem}</p>{/if}
 	{#if error}<p class="error">{error}</p>{/if}
-	{#if busy}<p class="muted">{t('Working …')}</p>{/if}
+	{#if busy}
+		<p class="muted">
+			{progress ? t('{n} of {all} rows are in …', { n: progress, all: rows.length }) : t('Working …')}
+		</p>
+	{/if}
 
 	{#if check && !busy}
 		<p>
@@ -166,8 +186,8 @@
 		{/if}
 	{/if}
 
-	{#if done}
-		<p>{t('Imported.')} {plural(made, '{n} new account', '{n} new accounts')}</p>
+	{#if done && !busy}
+		<p>{plural(done.rows.length, '{n} row is in.', '{n} rows are in.')} {plural(made, '{n} new account', '{n} new accounts')}</p>
 		{#if made}
 			<div class="actions">
 				<button class="primary" onclick={links}>{t('Download the links (CSV)')}</button>

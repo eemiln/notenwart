@@ -72,20 +72,25 @@ async fn a_table_becomes_people_in_ensembles() {
     place.remove().await;
 }
 
-/// How long a large organisation takes: `cargo test -p notenwart --test import -- --ignored --nocapture`.
+/// How long a large organisation takes, and how that grows. Only optimised it says something:
+/// `cargo test --release -p notenwart --test import -- --ignored --nocapture`.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "a measurement"]
 async fn many_people_at_once() {
     let Some(place) = Place::new().await else { return };
     let running = place.server().await;
     let ada = running.with_library().await;
-    let rows: Vec<Value> = (0..300)
-        .map(|n| json!({"name": format!("P {n}"), "address": format!("p{n}@one.example"), "ensemble": "Chor"}))
-        .collect();
-    let begun = std::time::Instant::now();
-    let (_, answer) = running.api("POST", "/people/import", &ada, json!({ "rows": rows })).await;
-    assert_eq!(answer["done"], json!(true));
-    eprintln!("{} people: {:?}", rows.len(), begun.elapsed());
+    let mut there = 0;
+    for more in [50, 50, 100, 100] {
+        let rows: Vec<Value> = (there..there + more)
+            .map(|n| json!({"name": format!("P {n}"), "address": format!("p{n}@one.example"), "ensemble": "Chor"}))
+            .collect();
+        let begun = std::time::Instant::now();
+        let (_, answer) = running.api("POST", "/people/import", &ada, json!({ "rows": rows })).await;
+        assert_eq!(answer["done"], json!(true));
+        there += more;
+        eprintln!("{more} more people, {there} in all: {:?}", begun.elapsed());
+    }
     let begun = std::time::Instant::now();
     running.api("GET", "/people", &ada, Value::Null).await;
     eprintln!("listing them: {:?}", begun.elapsed());

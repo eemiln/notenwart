@@ -208,6 +208,7 @@ it says so.
 | K2 | a program that has `/` for itself; until then `/` can only lead on | being built for kernoid 0.12 |
 | K3 | embedding a web app, and a typed client for the browser | being built for kernoid 0.12; `rust-embed` and `openapi-fetch` until then |
 | K4 | asking the programs before an administrator deletes an account, as before a request to erase one | **OPEN**: until then deleting takes away the borrower of printed parts still lent, and can leave a library without an admin |
+| A6 | adding many persons to a space at once, as `Workspace::change` changes many documents: one by one, each has the space folded again, and an import takes minutes | **OPEN**; until then the web app imports 20 rows at a time and shows how far it is |
 
 ## Backup
 
