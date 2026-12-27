@@ -4,8 +4,11 @@ import createClient from 'openapi-fetch';
 import type { components, paths } from './schema.js';
 import { t } from '../i18n/index.svelte.js';
 
+/** Where the API is. */
+export const API = '/notenwart/api/v1';
+
 /** Says that a request comes from this app: kernoid takes changes over a session cookie only with it. */
-const headers = { 'kernoid-csrf': '1' };
+export const headers = { 'kernoid-csrf': '1' };
 
 export const api = createClient<paths>({ baseUrl: '', headers });
 
@@ -37,7 +40,20 @@ export type PasswordLink = Schemas['PasswordLink'];
 export type ImportResult = Schemas['ImportResult'];
 export type RowProblem = Schemas['RowProblem'];
 export type Instrument = Schemas['InstrumentView'];
+export type NewInstrument = Schemas['NewInstrument'];
+export type InstrumentFamily = Schemas['FamilyView'];
 export type Ensemble = Schemas['EnsembleView'];
+export type EnsembleDetail = Schemas['EnsembleDetail'];
+export type EnsembleMember = Schemas['MemberView'];
+export type Plays = Schemas['PlaysView'];
+export type Candidate = Schemas['CandidateView'];
+export type Work = Schemas['WorkView'];
+export type WorkEntry = Schemas['WorkEntry'];
+export type WorkDetail = Schemas['WorkDetail'];
+export type NewWork = Schemas['NewWork'];
+export type Suggestions = Schemas['SuggestionsView'];
+export type Source = Schemas['SourceView'];
+export type Part = Schemas['PartView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
@@ -56,7 +72,35 @@ export const refusals: Record<string, string> = {
 	name: 'A name has 1 to 120 characters.',
 	address: 'This is not an email address.',
 	address_in_use: 'This address is in use at this server by somebody else.',
-	rows: 'One import has 1 to 2000 rows.'
+	rows: 'One import has 1 to 2000 rows.',
+	needs_leader: 'Only admins, the library staff and leaders may see this.',
+	needs_leading: 'Only whoever leads the ensemble and the library staff may do this.',
+	members_do_not_lead: 'Whoever leads an ensemble needs the role leader or a higher one first.',
+	unknown_work: 'There is no such work any more.',
+	unknown_source: 'There is no such file any more.',
+	unknown_page: 'The file has no such page.',
+	unknown_part: 'There is no such part any more.',
+	unknown_instrument: 'There is no such instrument any more.',
+	unknown_family: 'There is no such family any more.',
+	unknown_ensemble: 'There is no such ensemble, or you are not in it.',
+	no_such_source: 'The file is not there any more.',
+	no_such_instrument: 'There is no such instrument any more.',
+	no_such_family: 'There is no such family any more.',
+	name_taken: 'There is one with this name already.',
+	in_use: 'It is in use and cannot be deleted.',
+	into_itself: 'An instrument is not merged into itself.',
+	title: 'A title has 1 to 300 characters.',
+	difficulty: 'A difficulty is 1 to 6.',
+	duration: 'Write the duration as minutes:seconds, e.g. 4:30.',
+	label: 'A label has 1 to 120 characters.',
+	number: 'Part numbers start at 1.',
+	pages: 'A part has at least one page of its file, and none twice.',
+	key: 'A key has at most 10 characters.',
+	aliases: 'An instrument has at most 30 other names.',
+	plays_twice: 'They play this already.',
+	uploaded_already: 'The work has this file already.',
+	not_pdf: 'This is no PDF that can be read.',
+	too_large: 'A file has at most 200 MB.'
 };
 
 /** What is wrong with a row of an imported table. */

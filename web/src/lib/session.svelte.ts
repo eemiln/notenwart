@@ -28,3 +28,14 @@ export const roleNames: Record<Role, string> = {
 	leader: 'Leader',
 	member: 'Member'
 };
+
+/** Whether whoever is signed in changes the library and every ensemble. */
+export function isStaff(): boolean {
+	const role = session.status?.library?.role;
+	return role === 'admin' || role === 'library';
+}
+
+/** Whether they see every work. */
+export function readsLibrary(): boolean {
+	return isStaff() || session.status?.library?.role === 'leader';
+}

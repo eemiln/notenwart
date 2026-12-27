@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { i18n, locales, setLocale, t } from '#lib/i18n/index.svelte.js';
 	import { at, goto, page, start, view } from '#lib/router.svelte.js';
-	import { loadSession, session, signOut } from '#lib/session.svelte.js';
+	import { isStaff, loadSession, readsLibrary, session, signOut } from '#lib/session.svelte.js';
 	import { nextTheme, setTheme, theme } from '#lib/theme.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Dialogs from '#lib/components/Dialogs.svelte';
@@ -44,7 +44,9 @@
 	});
 
 	function current(path: string) {
-		return page.url.pathname === at(path) ? 'page' : undefined;
+		const now = page.url.pathname;
+		if (now === at(path)) return 'page';
+		return path !== '/' && now.startsWith(at(`${path}/`)) ? 'true' : undefined;
 	}
 </script>
 
@@ -72,10 +74,14 @@
 		<div id="site-menu" class="site-menu" class:open={menu}>
 			<nav>
 				{#if role}
-					<a href={at('/')} aria-current={current('/')}>{t('Library')}</a>
+					<a href={at('/')} aria-current={current('/')}>{t('Overview')}</a>
+					{#if readsLibrary()}
+						<a href={at('/works')} aria-current={current('/works')}>{t('Library')}</a>
+					{/if}
+					<a href={at('/ensembles')} aria-current={current('/ensembles')}>{t('Ensembles')}</a>
 					<a href={at('/instruments')} aria-current={current('/instruments')}>{t('Instruments')}</a>
 				{/if}
-				{#if role === 'admin' || role === 'library'}
+				{#if isStaff()}
 					<a href={at('/people')} aria-current={current('/people')}>{t('People')}</a>
 				{/if}
 			</nav>
@@ -108,7 +114,7 @@
 		<view.component />
 	{:else if view.missing}
 		<h1>{t('Page not found')}</h1>
-		<p><a href={at('/')}>{t('Library')}</a></p>
+		<p><a href={at('/')}>{t('Overview')}</a></p>
 	{/if}
 </main>
 
@@ -162,7 +168,7 @@
 		color: var(--muted);
 		text-decoration: none;
 	}
-	nav a[aria-current='page'] {
+	nav a[aria-current] {
 		color: var(--text);
 		font-weight: 600;
 	}

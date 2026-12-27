@@ -4,6 +4,10 @@ import { at, type Route } from '#lib/router.svelte.js';
 
 export const routes: Route[] = [
 	{ pattern: at('/'), load: () => import('./pages/Home.svelte') },
+	{ pattern: at('/works'), load: () => import('./pages/Works.svelte') },
+	{ pattern: at('/works/[id]'), load: () => import('./pages/Work.svelte') },
+	{ pattern: at('/ensembles'), load: () => import('./pages/Ensembles.svelte') },
+	{ pattern: at('/ensembles/[id]'), load: () => import('./pages/Ensemble.svelte') },
 	{ pattern: at('/instruments'), load: () => import('./pages/Instruments.svelte') },
 	{ pattern: at('/people'), load: () => import('./pages/People.svelte') },
 	{ pattern: at('/setup'), load: () => import('./pages/Setup.svelte') }
