@@ -31,19 +31,19 @@ it('maps German headers and joins first and last names', () => {
 	expect(people.rows).toEqual([
 		{
 			name: 'Anna Alt',
-			email: 'anna@example.org',
+			address: 'anna@example.org',
 			role: null,
 			ensemble: 'Blasorchester',
 			instrument: 'Trompete',
-			voice: 2
+			number: 2
 		},
 		{
 			name: 'Ben',
-			email: 'ben@example.org',
+			address: 'ben@example.org',
 			role: null,
 			ensemble: null,
 			instrument: null,
-			voice: null
+			number: null
 		}
 	]);
 });

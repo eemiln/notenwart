@@ -3,6 +3,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
 import { de } from './de.js';
+import { problems, refusals } from '../api/index.js';
+import { roleNames } from '../session.svelte.js';
 import { i18n, plural, t } from './index.svelte.js';
 
 /** Every literal key passed to t() or plural() in the UI source. */
@@ -19,7 +21,7 @@ function usedKeys(dir = 'src'): string[] {
 		const source = readFileSync(path, 'utf8');
 		const literal = String.raw`(['"])((?:\\.|(?!\1).)*)\1`;
 		for (const m of source.matchAll(new RegExp(String.raw`\bt\(\s*` + literal, 'g')))
-			keys.add(m[2]);
+			keys.add(m[2] ?? '');
 		for (const m of source.matchAll(
 			new RegExp(
 				String.raw`\bplural\(\s*[^,]+,\s*` +
@@ -28,12 +30,15 @@ function usedKeys(dir = 'src'): string[] {
 				'g'
 			)
 		)) {
-			keys.add(m[2]);
-			keys.add(m[4]);
+			keys.add(m[2] ?? '');
+			keys.add(m[4] ?? '');
 		}
 	}
 	return [...keys].map((k) => k.replace(/\\'/g, "'"));
 }
+
+/** Said by lib/csv.ts and passed on as it is. */
+const CSV = ['The table needs a name column and an email column.', 'The table has no rows below the header.'];
 
 beforeEach(() => {
 	i18n.locale = 'en';
@@ -41,9 +46,13 @@ beforeEach(() => {
 
 it('has a German translation for every UI string', () => {
 	const keys = usedKeys();
-	expect(keys.length).toBeGreaterThan(150);
+	expect(keys.length).toBeGreaterThan(50);
+	// Those looked up by a code, too.
+	for (const texts of [problems, refusals, roleNames]) keys.push(...Object.values(texts));
 	const missing = keys.filter((key) => !(key in de));
 	expect(missing).toEqual([]);
+	const unused = Object.keys(de).filter((key) => !keys.includes(key) && !CSV.includes(key));
+	expect(unused).toEqual([]);
 });
 
 it('keeps the placeholders in translations', () => {
@@ -55,10 +64,10 @@ it('keeps the placeholders in translations', () => {
 });
 
 it('translates and fills in placeholders', () => {
-	expect(t('Invitation for {name}', { name: 'Anna' })).toBe('Invitation for Anna');
+	expect(t('Role of {name}', { name: 'Anna' })).toBe('Role of Anna');
 	i18n.locale = 'de';
-	expect(t('Invitation for {name}', { name: 'Anna' })).toBe('Einladung für Anna');
+	expect(t('Role of {name}', { name: 'Anna' })).toBe('Rolle von Anna');
 	expect(t('Not translated anywhere')).toBe('Not translated anywhere');
-	expect(plural(1, '{n} part', '{n} parts')).toBe('1 Stimme');
-	expect(plural(3, '{n} part', '{n} parts')).toBe('3 Stimmen');
+	expect(plural(1, '{n} member', '{n} members')).toBe('1 Mitglied');
+	expect(plural(3, '{n} member', '{n} members')).toBe('3 Mitglieder');
 });

@@ -82,7 +82,8 @@
 		else if (event.key === 'Home') active = 0;
 		else if (event.key === 'End') active = shown.length - 1;
 		else if (event.key === 'Enter') {
-			if (shown[active]) choose(shown[active]);
+			const option = shown[active];
+			if (option) choose(option);
 		} else if (event.key === 'Escape') close(true);
 		else if (event.key === 'Tab') close();
 		else return;

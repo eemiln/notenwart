@@ -1,69 +1,61 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-	import { t } from '#lib/i18n/index.svelte.js';
-	import { goto, resolve } from '#lib/router.svelte.js';
-	import { api, message } from '#lib/api/index.js';
-	import { session, signedIn } from '#lib/session.svelte.js';
+	import { api, message, type Language } from '#lib/api/index.js';
+	import { i18n, locales, t } from '#lib/i18n/index.svelte.js';
+	import { at, goto } from '#lib/router.svelte.js';
+	import { loadSession } from '#lib/session.svelte.js';
 
-	let organizationName = $state('');
 	let name = $state('');
-	let email = $state('');
-	let password = $state('');
-	let error = $state('');
+	let language = $state<Language>(i18n.locale);
 	let busy = $state(false);
-	let done = false;
-
-	// Someone opening /setup on a server that is set up already.
-	$effect(() => {
-		if (!done && session.status && !session.status.setupRequired) goto(resolve('/'));
-	});
+	let error = $state('');
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		busy = true;
-		const { data, error: failure } = await api.POST('/auth/setup', {
-			body: { organizationName, name, email, password }
-		});
+		error = '';
+		const { error: failure } = await api.POST('/notenwart/api/v1/library', { body: { name, language } });
 		busy = false;
-		if (data) {
-			done = true;
-			signedIn(data);
-			await goto(resolve('/ensembles'));
-		} else error = message(failure);
+		if (failure) {
+			error = message(failure);
+			return;
+		}
+		await loadSession();
+		await goto(at('/people'), { replaceState: true });
 	}
 </script>
 
-<div class="narrow">
-	<h1>{t('Welcome to notenwart')}</h1>
-	<p>{t('Set up this server: name your organisation and create the first admin account.')}</p>
-	<form class="stack" onsubmit={submit}>
-		<label>
-			{t('Organisation')}
-			<input
-				bind:value={organizationName}
-				required
-				maxlength="120"
-				placeholder={t('e.g. Music school …')}
-			/>
-		</label>
-		<label
-			>{t('Your name')}
-			<input bind:value={name} required maxlength="120" autocomplete="name" /></label
-		>
-		<label
-			>{t('Email')} <input type="email" bind:value={email} required autocomplete="email" /></label
-		>
-		<label>
-			{t('Password (at least 10 characters)')}
-			<input
-				type="password"
-				bind:value={password}
-				required
-				minlength="10"
-				autocomplete="new-password"
-			/>
-		</label>
-		{#if error}<p class="error">{error}</p>{/if}
-		<button class="primary" disabled={busy}>{t('Create admin')}</button>
-	</form>
-</div>
+<h1>{t('Set up the library')}</h1>
+<p>{t('Your organisation gets one library. You become its first admin and add everyone else next.')}</p>
+
+<form onsubmit={submit}>
+	<label>
+		{t('Name of the library')}
+		<input bind:value={name} required maxlength="120" />
+	</label>
+	<label>
+		{t('Language of instruments and roles')}
+		<select bind:value={language}>
+			{#each Object.entries(locales) as [code, label] (code)}
+				<option value={code}>{label}</option>
+			{/each}
+		</select>
+	</label>
+	{#if error}<p class="error">{error}</p>{/if}
+	<button class="primary" disabled={busy}>{t('Set up')}</button>
+</form>
+
+<style>
+	form {
+		display: grid;
+		gap: 1rem;
+		max-width: 26rem;
+	}
+	label {
+		display: grid;
+		gap: 0.3rem;
+	}
+	button {
+		justify-self: start;
+	}
+</style>

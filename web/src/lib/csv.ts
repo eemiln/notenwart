@@ -18,7 +18,8 @@ export function detectDelimiter(text: string): string {
 	const unquoted = first.replace(/"[^"]*"/g, '');
 	const counts = [';', ',', '\t'].map((d) => [d, unquoted.split(d).length - 1] as const);
 	counts.sort((a, b) => b[1] - a[1]);
-	return counts[0][1] > 0 ? counts[0][0] : ';';
+	const [most] = counts;
+	return most && most[1] > 0 ? most[0] : ';';
 }
 
 /** RFC 4180 parsing: quoted fields, doubled quotes, line breaks inside quotes, CRLF. Empty lines are dropped. */
@@ -28,7 +29,7 @@ export function parse(text: string, delimiter = detectDelimiter(text)): string[]
 	let field = '';
 	let quoted = false;
 	for (let i = 0; i < text.length; i++) {
-		const c = text[i];
+		const c = text[i] ?? '';
 		if (quoted) {
 			if (c === '"' && text[i + 1] === '"') {
 				field += '"';
@@ -56,11 +57,11 @@ export function parse(text: string, delimiter = detectDelimiter(text)): string[]
 
 export interface PersonRow {
 	name: string;
-	email: string;
+	address: string;
 	role: string | null;
 	ensemble: string | null;
 	instrument: string | null;
-	voice: number | null;
+	number: number | null;
 }
 
 type Column =
@@ -135,11 +136,11 @@ export function toPeople(table: string[][]): Table {
 		const number = voice === null ? null : Number.parseInt(voice, 10);
 		return {
 			name,
-			email: cell(row, 'email') ?? '',
+			address: cell(row, 'email') ?? '',
 			role: cell(row, 'role'),
 			ensemble: cell(row, 'ensemble'),
 			instrument: cell(row, 'instrument'),
-			voice: number !== null && Number.isFinite(number) ? number : null
+			number: number !== null && Number.isFinite(number) ? number : null
 		};
 	});
 	return { rows, columns, problem: rows.length ? null : 'The table has no rows below the header.' };

@@ -1,11 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-	import { api, message, type ImportResult } from '#lib/api/index.js';
+	import { api, message, problems, type ImportResult } from '#lib/api/index.js';
 	import { decode, parse, toCsv, toPeople, type PersonRow } from '#lib/csv.js';
 	import { download } from '#lib/download.js';
 	import { i18n, plural, t } from '#lib/i18n/index.svelte.js';
-
-	type Result = ImportResult;
 
 	interface Props {
 		/** Called after a successful import, to reload the list of people. */
@@ -17,8 +15,8 @@
 	let fileName = $state('');
 	let rows = $state<PersonRow[]>([]);
 	let problem = $state('');
-	let check = $state<Result | null>(null);
-	let done = $state<Result | null>(null);
+	let check = $state<ImportResult | null>(null);
+	let done = $state<ImportResult | null>(null);
 	let busy = $state(false);
 	let error = $state('');
 
@@ -38,26 +36,26 @@
 		check = await send(true);
 	}
 
-	async function send(dryRun: boolean): Promise<Result | null> {
+	async function send(trial: boolean): Promise<ImportResult | null> {
 		busy = true;
 		error = '';
-		const {
-			data,
-			error: failure,
-			response
-		} = await api.POST('/users/import', {
-			body: { rows, dryRun }
-		});
-		busy = false;
-		// 422 carries the per-row results, like a dry run.
-		const result = data ?? (response.status === 422 ? (failure as unknown as Result) : null);
-		if (!result) error = message(failure);
-		return result;
+		try {
+			const { data, error: failure } = await api.POST('/notenwart/api/v1/people/import', {
+				body: { rows, trial }
+			});
+			if (!data) error = message(failure);
+			return data ?? null;
+		} catch {
+			error = t('The server does not answer.');
+			return null;
+		} finally {
+			busy = false;
+		}
 	}
 
 	async function run() {
 		const result = await send(false);
-		if (result?.applied) {
+		if (result?.done) {
 			done = result;
 			check = null;
 			onimported();
@@ -74,37 +72,39 @@
 	}
 
 	function template() {
-		const header =
-			i18n.locale === 'de'
-				? ['Name', 'E-Mail', 'Rolle', 'Ensemble', 'Instrument', 'Stimme']
-				: ['Name', 'Email', 'Role', 'Ensemble', 'Instrument', 'Part'];
-		const example =
-			i18n.locale === 'de'
-				? ['Anna Beispiel', 'anna@example.org', 'Mitglied', 'Blasorchester', 'Trompete', '2']
-				: ['Anna Example', 'anna@example.org', 'member', 'Concert band', 'Trumpet', '2'];
-		download(
-			i18n.locale === 'de' ? 'personen-vorlage.csv' : 'people-template.csv',
-			toCsv([header, example])
-		);
+		const german = i18n.locale === 'de';
+		const table = german
+			? [
+					['Name', 'E-Mail', 'Rolle', 'Ensemble', 'Instrument', 'Stimme'],
+					['Anna Beispiel', 'anna@example.org', 'Mitglied', 'Blasorchester', 'Trompete', '2']
+				]
+			: [
+					['Name', 'Email', 'Role', 'Ensemble', 'Instrument', 'Part'],
+					['Anna Example', 'anna@example.org', 'member', 'Concert band', 'Trumpet', '2']
+				];
+		download(german ? 'personen-vorlage.csv' : 'people-template.csv', toCsv(table));
 	}
 
-	function invitations() {
+	function links() {
 		if (!done) return;
-		const lines = done.rows
-			.filter((r) => r.invitationUrl)
-			.map((r) => {
-				const row = rows[r.line - 1];
-				return [row.name, row.email, r.invitationUrl ?? ''];
-			});
-		const header = [t('Name'), t('Email'), t('Invitation link')];
-		download(
-			i18n.locale === 'de' ? 'einladungen.csv' : 'invitations.csv',
-			toCsv([header, ...lines])
-		);
+		const lines = done.rows.flatMap((result, i) => {
+			const row = rows[i];
+			return result.link && row ? [[row.name, row.address, result.link.url]] : [];
+		});
+		const header = [t('Name'), t('Email'), t('Link to choose a password')];
+		download('links.csv', toCsv([header, ...lines]));
 	}
 
-	const errorRows = $derived(check?.rows.filter((r) => r.outcome === 'error') ?? []);
-	const existing = $derived(check?.rows.filter((r) => r.outcome === 'existing').length ?? 0);
+	function count(result: ImportResult | null, outcome: string) {
+		return result?.rows.filter((row) => row.outcome === outcome).length ?? 0;
+	}
+
+	const wrong = $derived(
+		check?.rows.flatMap((row, i) => (row.problem ? [{ i, problem: row.problem }] : [])) ?? []
+	);
+	const fresh = $derived(count(check, 'new'));
+	const joining = $derived(count(check, 'added'));
+	const made = $derived(count(done, 'new'));
 </script>
 
 <section class="import">
@@ -123,39 +123,35 @@
 
 	{#if problem}<p class="error">{problem}</p>{/if}
 	{#if error}<p class="error">{error}</p>{/if}
-	{#if busy}<p class="muted">{t('Checking …')}</p>{/if}
+	{#if busy}<p class="muted">{t('Working …')}</p>{/if}
 
 	{#if check && !busy}
 		<p>
 			{plural(rows.length, '{n} row', '{n} rows')} ·
-			{plural(check.newPeople, '{n} new person', '{n} new people')} ·
-			{plural(existing, '{n} row for people already here', '{n} rows for people already here')}
-			{#if check.ensemblesCreated.length}
-				· {t('new ensembles: {names}', { names: check.ensemblesCreated.join(', ') })}
-			{/if}
+			{plural(fresh, '{n} new account', '{n} new accounts')} ·
+			{plural(joining, '{n} account comes in', '{n} accounts come in')} ·
+			{plural(check.new_ensembles, '{n} new ensemble', '{n} new ensembles')}
 		</p>
-		{#if errorRows.length}
+		{#if wrong.length}
 			<p class="error">
 				{plural(
-					errorRows.length,
+					wrong.length,
 					'{n} row has a problem. Fix the file and choose it again – nothing was imported.',
 					'{n} rows have a problem. Fix the file and choose it again – nothing was imported.'
 				)}
 			</p>
 			<table>
 				<thead>
-					<tr
-						><th>{t('Line')}</th><th>{t('Name')}</th><th>{t('Email')}</th><th>{t('Problem')}</th
-						></tr
-					>
+					<tr><th>{t('Row')}</th><th>{t('Name')}</th><th>{t('Email')}</th><th>{t('Problem')}</th></tr>
 				</thead>
 				<tbody>
-					{#each errorRows as row (row.line)}
+					{#each wrong as row (row.i)}
 						<tr>
-							<td>{row.line + 1}</td>
-							<td>{rows[row.line - 1]?.name}</td>
-							<td>{rows[row.line - 1]?.email}</td>
-							<td class="error">{t(row.message ?? '')}</td>
+							<!-- As the spreadsheet counts them: the header is the first. -->
+							<td>{row.i + 2}</td>
+							<td>{rows[row.i]?.name}</td>
+							<td>{rows[row.i]?.address}</td>
+							<td class="error">{t(problems[row.problem])}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -171,19 +167,15 @@
 	{/if}
 
 	{#if done}
-		<p>
-			{t('Imported.')}
-			{plural(done.newPeople, '{n} new person invited.', '{n} new people invited.')}
-		</p>
-		{#if done.newPeople}
+		<p>{t('Imported.')} {plural(made, '{n} new account', '{n} new accounts')}</p>
+		{#if made}
 			<div class="actions">
-				<button class="primary" onclick={invitations}>{t('Download invitation links (CSV)')}</button
-				>
+				<button class="primary" onclick={links}>{t('Download the links (CSV)')}</button>
 				<button onclick={reset}>{t('Close')}</button>
 			</div>
 			<p class="muted">
 				{t(
-					'Each link works once for 7 days. Hand them over or send them yourself if this server sends no email.'
+					'With their link each person chooses a password, once, within a day. The links are shown only now; a new one can be made for each person above.'
 				)}
 			</p>
 		{/if}

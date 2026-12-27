@@ -3,11 +3,13 @@
 // within the app handled in the page, scroll positions kept for back and forward. Paths no route knows (the API,
 // files) are left to the browser.
 // The URLs and the map of loaded pages are replaced, never changed in place, so they need no reactive versions.
-/* eslint-disable svelte/prefer-svelte-reactivity */
 import { tick, type Component } from 'svelte';
 import { find, type Params } from './routing.js';
 
-export { resolve } from './routing.js';
+/** The address of a page of the app: `at('/people')`. The app is not at the top of the server. */
+export function at(path: string): string {
+	return import.meta.env.BASE_URL.replace(/\/$/, '') + path;
+}
 
 export interface Route {
 	pattern: string;

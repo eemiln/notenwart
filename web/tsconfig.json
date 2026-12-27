@@ -1,21 +1,17 @@
 {
-	"extends": "@tsconfig/svelte/tsconfig.json",
 	"compilerOptions": {
 		"target": "ES2024",
 		"lib": ["ES2024", "DOM", "DOM.Iterable"],
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"strict": true,
+		"noUncheckedIndexedAccess": true,
 		"verbatimModuleSyntax": true,
+		"sourceMap": true,
+		"esModuleInterop": true,
 		"skipLibCheck": true,
-		"types": ["svelte", "vite/client", "node"]
+		"types": ["svelte", "vite/client", "node"],
+		"resolveJsonModule": true
 	},
-	"include": [
-		"src/**/*.ts",
-		"src/**/*.svelte",
-		"vite.config.ts",
-		"service-worker.plugin.ts",
-		"pdfjs.plugin.ts",
-		"service-worker.plugin.test.ts"
-	]
+	"include": ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts"]
 }

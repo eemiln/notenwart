@@ -1,30 +1,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-	import { i18n, t } from '#lib/i18n/index.svelte.js';
-	import { goto, page, resolve, start, view } from '#lib/router.svelte.js';
-	import { isStaff, loadSession, readsLibrary, session, signOut } from '#lib/session.svelte.js';
+	import { i18n, locales, setLocale, t } from '#lib/i18n/index.svelte.js';
+	import { at, goto, page, start, view } from '#lib/router.svelte.js';
+	import { loadSession, session, signOut } from '#lib/session.svelte.js';
 	import { nextTheme, setTheme, theme } from '#lib/theme.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Dialogs from '#lib/components/Dialogs.svelte';
-	import Avatar from '#lib/components/Avatar.svelte';
-	import { notifications, watchUnread } from '#lib/notifications.svelte.js';
 	import { routes } from './routes.js';
 
 	start(routes);
 
-	const publicPaths = ['/login', '/setup', '/auth'];
-	// Guest links work without an account.
-	const isPublic = $derived(
-		publicPaths.includes(page.url.pathname) || page.url.pathname.startsWith('/guest/')
-	);
-
 	$effect(() => {
 		loadSession();
-	});
-
-	// The bell's count, while someone is signed in and online.
-	$effect(() => {
-		if (session.me && !session.offline) return watchUnread();
 	});
 
 	// The page's language follows the chosen locale (screen readers, hyphenation).
@@ -32,16 +19,14 @@
 		document.documentElement.lang = i18n.locale;
 	});
 
-	// Route guard: setup first, then sign-in.
+	const status = $derived(session.status);
+	const role = $derived(status?.library?.role);
+
+	// Before anything else, the library is set up.
 	$effect(() => {
-		const status = session.status;
-		if (!status) return;
-		const path = page.url.pathname;
-		if (status.setupRequired) {
-			if (path !== '/setup') goto(resolve('/setup'));
-		} else if (!session.me && !isPublic) {
-			goto(resolve(`/login?next=${encodeURIComponent(path + page.url.search)}`));
-		}
+		const setup = page.url.pathname === at('/setup');
+		if (status?.may_set_up && !setup) goto(at('/setup'), { replaceState: true });
+		else if (status && !status.may_set_up && setup) goto(at('/'), { replaceState: true });
 	});
 
 	const themeLabels = $derived({
@@ -49,6 +34,7 @@
 		light: t('Colours: light'),
 		dark: t('Colours: dark')
 	});
+	const other = $derived(i18n.locale === 'de' ? 'en' : 'de');
 
 	// The menu on narrow screens closes after each navigation.
 	let menu = $state(false);
@@ -57,9 +43,8 @@
 		menu = false;
 	});
 
-	function active(prefix: string) {
-		const path = page.url.pathname;
-		return (prefix === '/' ? path === '/' : path.startsWith(prefix)) ? 'page' : undefined;
+	function current(path: string) {
+		return page.url.pathname === at(path) ? 'page' : undefined;
 	}
 </script>
 
@@ -68,23 +53,13 @@
 </svelte:head>
 
 <header class="site">
-	<a class="brand" href={resolve('/')}>
+	<a class="brand" href={at('/')}>
 		<!-- Both marks are loaded; the colour scheme (system or chosen) shows one. -->
-		<img class="mark-light" src="/notenwart-mark-on-light.svg" alt="" width="28" height="28" />
-		<img class="mark-dark" src="/notenwart-mark-on-dark.svg" alt="" width="28" height="28" />
+		<img class="mark-light" src={at('/notenwart-mark-on-light.svg')} alt="" width="28" height="28" />
+		<img class="mark-dark" src={at('/notenwart-mark-on-dark.svg')} alt="" width="28" height="28" />
 		notenwart
 	</a>
-	{#if session.me?.organization.logoUrl}
-		<span class="organization" title={session.me.organization.name}>
-			<Avatar
-				name={session.me.organization.name}
-				url={session.me.organization.logoUrl}
-				size={28}
-				square
-			/>
-		</span>
-	{/if}
-	{#if session.me}
+	{#if status}
 		<button
 			class="icon menu"
 			aria-expanded={menu}
@@ -96,43 +71,21 @@
 		</button>
 		<div id="site-menu" class="site-menu" class:open={menu}>
 			<nav>
-				<a href={resolve('/')} aria-current={active('/')}>{t('My music')}</a>
-				{#if readsLibrary(session.me)}
-					<a href={resolve('/works')} aria-current={active('/works')}>{t('Library')}</a>
+				{#if role}
+					<a href={at('/')} aria-current={current('/')}>{t('Library')}</a>
+					<a href={at('/instruments')} aria-current={current('/instruments')}>{t('Instruments')}</a>
 				{/if}
-				<a href={resolve('/ensembles')} aria-current={active('/ensembles')}>{t('Ensembles')}</a>
-				{#if isStaff(session.me)}
-					<a href={resolve('/instruments')} aria-current={active('/instruments')}
-						>{t('Instruments')}</a
-					>
-				{/if}
-				{#if session.me.role === 'admin'}
-					<a href={resolve('/people')} aria-current={active('/people')}>{t('People')}</a>
-					<a href={resolve('/system')} aria-current={active('/system') ?? active('/organization')}
-						>{t('System')}</a
-					>
+				{#if role === 'admin' || role === 'library'}
+					<a href={at('/people')} aria-current={current('/people')}>{t('People')}</a>
 				{/if}
 			</nav>
 			<div class="account">
-				<a
-					class="bell"
-					href={resolve('/notifications')}
-					aria-current={active('/notifications')}
-					title={t('Notifications')}
-				>
-					<Icon name="bell" label={t('Notifications')} />
-					{#if notifications.unread}<span class="badge"
-							>{notifications.unread > 99 ? '99+' : notifications.unread}</span
-						>{/if}
-				</a>
-				<a class="me" href={resolve('/account')} aria-current={active('/account')}
-					><Avatar name={session.me.name} url={session.me.avatarUrl} size={26} />
-					<span>{session.me.name}</span></a
-				>
+				<a href="/app/" title={t('Password, passkeys, sessions and your data')}>{status.account.name}</a>
 				<button class="link" onclick={signOut}>{t('Sign out')}</button>
 			</div>
 		</div>
 	{/if}
+	<button class="link language" lang={other} onclick={() => setLocale(other)}>{locales[other]}</button>
 	<button
 		class="icon theme"
 		onclick={() => setTheme(nextTheme(theme.value))}
@@ -146,15 +99,16 @@
 <Dialogs />
 
 <main>
-	{#if session.status && (session.me || isPublic)}
-		{#if view.component}
-			<view.component />
-		{:else if view.missing}
-			<h1>{t('Page not found')}</h1>
-			<p><a href={resolve('/')}>{t('My music')}</a></p>
-		{/if}
-	{:else if !session.status}
+	{#if session.error}
+		<p class="error">{session.error}</p>
+		<button onclick={loadSession}>{t('Try again')}</button>
+	{:else if !status}
 		<p class="muted">{t('Loading…')}</p>
+	{:else if view.component}
+		<view.component />
+	{:else if view.missing}
+		<h1>{t('Page not found')}</h1>
+		<p><a href={at('/')}>{t('Library')}</a></p>
 	{/if}
 </main>
 
@@ -208,8 +162,7 @@
 		color: var(--muted);
 		text-decoration: none;
 	}
-	nav a[aria-current='page'],
-	.account a[aria-current='page'] {
+	nav a[aria-current='page'] {
 		color: var(--text);
 		font-weight: 600;
 	}
@@ -217,35 +170,8 @@
 		border-color: transparent;
 		background: none;
 	}
-	header:not(:has(.account)) .theme {
+	header:not(:has(.account)) .language {
 		margin-left: auto;
-	}
-	.organization {
-		display: inline-flex;
-		margin-left: -0.75rem;
-	}
-	.me {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-	.bell {
-		position: relative;
-		display: inline-flex;
-	}
-	.badge {
-		position: absolute;
-		top: -0.45rem;
-		right: -0.6rem;
-		min-width: 1.1rem;
-		padding: 0 0.25rem;
-		border-radius: 999px;
-		background: var(--accent);
-		color: var(--accent-text);
-		font-size: 0.7rem;
-		font-weight: 700;
-		line-height: 1.1rem;
-		text-align: center;
 	}
 	.account {
 		margin-left: auto;
@@ -283,9 +209,6 @@
 			margin-left: 0;
 			padding-top: 0.75rem;
 			border-top: 1px solid var(--line);
-		}
-		header .theme {
-			margin-left: 0;
 		}
 	}
 	main {

@@ -49,8 +49,3 @@ export function plural(
 ) {
 	return t(n === 1 ? one : other, { n, ...params });
 }
-
-/** Instrument names come from the server's built-in catalogue in English. */
-export function instrumentName(name: string): string {
-	return t(name);
-}
