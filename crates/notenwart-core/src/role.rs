@@ -45,6 +45,11 @@ impl Role {
     pub fn is_staff(self) -> bool {
         matches!(self, Self::Admin | Self::Library)
     }
+
+    /// Whether they see every work, not only what they play themselves.
+    pub fn reads_library(self) -> bool {
+        self != Self::Member
+    }
 }
 
 #[cfg(test)]

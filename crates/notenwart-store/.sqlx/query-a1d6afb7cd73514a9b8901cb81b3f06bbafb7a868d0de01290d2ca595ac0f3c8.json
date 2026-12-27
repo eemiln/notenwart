@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT account, leads FROM notenwart.ensemble_members WHERE ensemble = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_members",
+            "name": "account"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "leads",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_members",
+            "name": "leads"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "a1d6afb7cd73514a9b8901cb81b3f06bbafb7a868d0de01290d2ca595ac0f3c8"
+}

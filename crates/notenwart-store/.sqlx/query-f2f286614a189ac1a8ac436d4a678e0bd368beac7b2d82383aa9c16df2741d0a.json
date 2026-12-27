@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.part_grants g USING notenwart.parts p\n         WHERE p.id = g.part AND g.ensemble = $1 AND p.work = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f2f286614a189ac1a8ac436d4a678e0bd368beac7b2d82383aa9c16df2741d0a"
+}

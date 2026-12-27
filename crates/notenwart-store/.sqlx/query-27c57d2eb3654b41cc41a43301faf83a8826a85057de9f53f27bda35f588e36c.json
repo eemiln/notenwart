@@ -1,0 +1,187 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT title, composer, arranger, lyricist, publisher, instrumentation, difficulty, duration_seconds, source,\n                  notes, tags, society_number, archive_location,\n                  to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"created_at!\",\n                  to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\"\n           FROM notenwart.works WHERE organisation = $1 AND id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "composer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "composer"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "arranger",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "arranger"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "lyricist",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "lyricist"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "publisher",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "publisher"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "instrumentation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "instrumentation"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "difficulty",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "difficulty"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "duration_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "duration_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "tags",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "tags"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "society_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "society_number"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "archive_location",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "archive_location"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "27c57d2eb3654b41cc41a43301faf83a8826a85057de9f53f27bda35f588e36c"
+}

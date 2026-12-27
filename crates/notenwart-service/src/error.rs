@@ -3,6 +3,7 @@
 use aktujo_server::ServerError;
 use aktujo_service::AppError;
 use kernoid_accounts::IdentityError;
+use notenwart_core::{pdf::PdfError, works::Wrong};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -41,6 +42,62 @@ pub enum Refusal {
     AddressInUse,
     #[error("one import has 1 to 2000 rows")]
     Rows,
+    #[error("this takes the role leader, library or admin in the library")]
+    NeedsLeader,
+    #[error("this takes leading the ensemble, or the role admin or library in the library")]
+    NeedsLeading,
+    #[error("whoever leads an ensemble has the role leader, library or admin in the library")]
+    MembersDoNotLead,
+    #[error("there is no such work")]
+    UnknownWork,
+    #[error("there is no such file")]
+    UnknownSource,
+    #[error("the file has no such page")]
+    UnknownPage,
+    #[error("there is no such part")]
+    UnknownPart,
+    #[error("there is no such instrument")]
+    UnknownInstrument,
+    #[error("there is no such family of instruments")]
+    UnknownFamily,
+    #[error("there is no such ensemble")]
+    UnknownEnsemble,
+    #[error("the work has no such file")]
+    NoSuchSource,
+    #[error("the library has no such instrument")]
+    NoSuchInstrument,
+    #[error("the library has no such family of instruments")]
+    NoSuchFamily,
+    #[error("there is one with this name already")]
+    NameTaken,
+    #[error("it is in use")]
+    InUse,
+    #[error("an instrument is not merged into itself")]
+    IntoItself,
+    #[error("this is no title: 1 to 300 characters")]
+    Title,
+    #[error("a difficulty is 1 to 6")]
+    Difficulty,
+    #[error("a duration is not negative")]
+    Duration,
+    #[error("this is no label: 1 to 120 characters")]
+    Label,
+    #[error("numbers of parts start at 1")]
+    Number,
+    #[error("a part has at least one page of its file, and none twice")]
+    Pages,
+    #[error("a key has at most 10 characters")]
+    Key,
+    #[error("an instrument has at most 30 other names of at most 120 characters")]
+    Aliases,
+    #[error("someone plays the same twice")]
+    PlaysTwice,
+    /// The name it was uploaded with.
+    #[error("the work has this file already, as {0}")]
+    UploadedAlready(String),
+    /// What is wrong with it.
+    #[error("this is no PDF that can be read: {0}")]
+    NotPdf(String),
     /// What the accounts say.
     #[error("{0}")]
     Accounts(String),
@@ -65,6 +122,33 @@ impl Refusal {
             Self::Address => "address",
             Self::AddressInUse => "address_in_use",
             Self::Rows => "rows",
+            Self::NeedsLeader => "needs_leader",
+            Self::NeedsLeading => "needs_leading",
+            Self::MembersDoNotLead => "members_do_not_lead",
+            Self::UnknownWork => "unknown_work",
+            Self::UnknownSource => "unknown_source",
+            Self::UnknownPage => "unknown_page",
+            Self::UnknownPart => "unknown_part",
+            Self::UnknownInstrument => "unknown_instrument",
+            Self::UnknownFamily => "unknown_family",
+            Self::UnknownEnsemble => "unknown_ensemble",
+            Self::NoSuchSource => "no_such_source",
+            Self::NoSuchInstrument => "no_such_instrument",
+            Self::NoSuchFamily => "no_such_family",
+            Self::NameTaken => "name_taken",
+            Self::InUse => "in_use",
+            Self::IntoItself => "into_itself",
+            Self::Title => "title",
+            Self::Difficulty => "difficulty",
+            Self::Duration => "duration",
+            Self::Label => "label",
+            Self::Number => "number",
+            Self::Pages => "pages",
+            Self::Key => "key",
+            Self::Aliases => "aliases",
+            Self::PlaysTwice => "plays_twice",
+            Self::UploadedAlready(_) => "uploaded_already",
+            Self::NotPdf(_) => "not_pdf",
             Self::Accounts(_) => "accounts",
         }
     }
@@ -89,6 +173,29 @@ pub enum Error {
 impl From<AppError> for Error {
     fn from(error: AppError) -> Self {
         Self::Server(error.into())
+    }
+}
+
+impl From<Wrong> for Error {
+    fn from(wrong: Wrong) -> Self {
+        let refusal = match wrong {
+            Wrong::Title => Refusal::Title,
+            Wrong::Difficulty => Refusal::Difficulty,
+            Wrong::Duration => Refusal::Duration,
+            Wrong::Label => Refusal::Label,
+            Wrong::Number => Refusal::Number,
+            Wrong::Pages => Refusal::Pages,
+        };
+        refusal.into()
+    }
+}
+
+impl From<PdfError> for Error {
+    fn from(error: PdfError) -> Self {
+        match error {
+            PdfError::NoSuchPage(_) => Refusal::Pages.into(),
+            error => Refusal::NotPdf(error.to_string()).into(),
+        }
     }
 }
 

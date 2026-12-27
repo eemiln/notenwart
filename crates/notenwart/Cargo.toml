@@ -28,7 +28,9 @@ tokio-util.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+aktujo-service.workspace = true
 http-body-util.workspace = true
+lopdf.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
 tower.workspace = true

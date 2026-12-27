@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.instrument_families (organisation, name, sort)\n         VALUES ($1, $2, coalesce($3, (SELECT coalesce(max(sort), 0) + 10 FROM notenwart.instrument_families\n                                       WHERE organisation = $1)))\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instrument_families",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d2d6d70abd4c5495e0dc424b51ac3c854aa8ed58cebb32289b4b820fdb03f668"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.ensemble_members WHERE ensemble = $1 AND account = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6bc13e9191b5cf67f5341978807c52188fbfb918d6115dd73f04c21e59d66819"
+}

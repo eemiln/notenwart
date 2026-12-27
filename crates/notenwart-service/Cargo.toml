@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [package]
 name = "notenwart-service"
-description = "What notenwart does for whoever asks: setting up a library, its people and importing them from a table"
+description = "What notenwart does for whoever asks: setting up a library, its people, works, instruments and ensembles"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,7 @@ categories = ["multimedia"]
 publish.workspace = true
 
 [dependencies]
+aktujo-scan.workspace = true
 aktujo-server.workspace = true
 aktujo-service.workspace = true
 kernoid-accounts.workspace = true

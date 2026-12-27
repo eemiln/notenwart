@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use lopdf::{Document, Object, Stream, dictionary};
-use notenwart_core::pdf::{PdfError, extract, page_count};
+use notenwart_core::pdf::{PdfError, extract, page_count, part};
 
 /// Pages of growing width; the first has its size from the root.
 fn sample_pdf(pages: u32) -> Vec<u8> {
@@ -77,4 +77,18 @@ fn extracts_pages_in_given_order_with_inherited_media_box() {
 #[test]
 fn missing_page_is_an_error() {
     assert!(matches!(extract(&sample_pdf(2), &[3]), Err(PdfError::NoSuchPage(3))));
+}
+
+#[test]
+fn parts_of_the_same_pages_are_two_files() {
+    let source = sample_pdf(3);
+    let (one, two) =
+        (part(&source, &[2], "Märsche – Horn 1", [1; 16]).unwrap(), part(&source, &[2], "X", [2; 16]).unwrap());
+    assert_ne!(one, two);
+    assert_eq!(page_widths(&one), page_widths(&two));
+    let document = Document::load_mem(&one).unwrap();
+    let info = document.get_dictionary(document.trailer.get(b"Info").unwrap().as_reference().unwrap()).unwrap();
+    assert_eq!(lopdf::decode_text_string(info.get(b"Title").unwrap()).unwrap(), "Märsche – Horn 1");
+    // Made again from the same it is the same.
+    assert_eq!(one, part(&source, &[2], "Märsche – Horn 1", [1; 16]).unwrap());
 }

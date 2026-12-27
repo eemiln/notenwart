@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The rules of notenwart, without I/O: the roles of people, the instruments a library starts with, what an import of
-//! people from a table does, and what is done to PDFs (counting and extracting pages, drawing markings).
+//! people from a table does, what is accepted about works and parts, and what is done to PDFs (counting and extracting pages, drawing markings).
 
 pub mod import;
 pub mod instruments;
 pub mod pdf;
 mod role;
+pub mod works;
 
 pub use instruments::Language;
 pub use role::Role;

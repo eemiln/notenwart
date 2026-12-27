@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.work, p.source, p.document, p.label, p.instrument, p.number, p.pages,\n                  to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\"\n           FROM notenwart.parts p LEFT JOIN notenwart.instruments i ON i.id = p.instrument\n                LEFT JOIN notenwart.instrument_families f ON f.id = i.family\n           WHERE p.work = $1\n           ORDER BY f.sort NULLS FIRST, lower(f.name), i.sort NULLS FIRST, lower(i.name), p.number NULLS FIRST,\n                    lower(p.label)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "work"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "source",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "document",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "document"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "instrument",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "instrument"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "pages",
+        "type_info": "Int4Array",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "pages"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "8455cb67952b976b8d4fe77170785f8e99b96f843682c3b77dde2d28ec462255"
+}

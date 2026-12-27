@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT field AS \"field!\", value AS \"value!\" FROM (\n               SELECT v.field, v.value FROM notenwart.works w, LATERAL (VALUES ('composer', w.composer),\n                   ('arranger', w.arranger), ('publisher', w.publisher), ('instrumentation', w.instrumentation))\n                   AS v(field, value) WHERE w.organisation = $1\n               UNION ALL\n               SELECT 'tag', tag FROM notenwart.works, unnest(tags) AS tag WHERE organisation = $1\n           ) written\n           WHERE value IS NOT NULL GROUP BY field, value ORDER BY field, count(*) DESC, lower(value)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "field!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "value!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "7fc54bae08a1f162b02cde91f0f6e2468a86fb1f928bd9a0ad40e1ea8df77c18"
+}

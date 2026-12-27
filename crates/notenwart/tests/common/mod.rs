@@ -9,10 +9,11 @@ use aktujo_server::{First, Server, Settings};
 use axum::{
     Router,
     body::Body,
-    http::{Request, StatusCode},
+    http::{HeaderMap, Request, StatusCode},
     response::Response,
 };
 use kernoid_accounts::{Address, Identity};
+use lopdf::{Document, Object, Stream, dictionary};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use tokio_util::sync::CancellationToken;
@@ -193,6 +194,69 @@ impl Running {
         let body = if body.is_null() { Vec::new() } else { serde_json::to_vec(&body).unwrap() };
         self.app.clone().oneshot(request.body(Body::from(body)).unwrap()).await.unwrap()
     }
+}
+
+impl Running {
+    /// Uploads a file for a work.
+    pub async fn upload(&self, token: &str, work: &str, name: &str, bytes: Vec<u8>) -> (StatusCode, Value) {
+        let request = Request::builder().method("POST").uri(format!("{API}/works/{work}/sources?name={name}"));
+        let request = request.header("host", HOST).header("content-type", "application/pdf");
+        let request = request.header("authorization", format!("Bearer {token}"));
+        let answer = self.app.clone().oneshot(request.body(Body::from(bytes)).unwrap()).await.unwrap();
+        let status = answer.status();
+        let bytes = axum::body::to_bytes(answer.into_body(), usize::MAX).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// What is at a path of the API that is no JSON.
+    pub async fn file(&self, path: &str, token: &str) -> (StatusCode, HeaderMap, Vec<u8>) {
+        let answer = self.answer("GET", &format!("{API}{path}"), token, Value::Null).await;
+        let (parts, body) = answer.into_parts();
+        (parts.status, parts.headers, axum::body::to_bytes(body, usize::MAX).await.unwrap().into())
+    }
+
+    /// Adds something, and gives its id.
+    pub async fn add(&self, path: &str, token: &str, new: Value) -> String {
+        let (status, answer) = self.api("POST", path, token, new).await;
+        assert_eq!(status, StatusCode::CREATED, "{answer}");
+        answer["id"].as_str().unwrap().to_owned()
+    }
+}
+
+/// Whether an answer is a refusal with this code.
+pub fn refused(answer: &(StatusCode, Value), status: StatusCode, code: &str) {
+    assert_eq!((answer.0, &answer.1["code"]), (status, &json!(code)), "{}", answer.1);
+}
+
+/// A PDF whose page n is 100·n wide.
+pub fn sample_pdf(pages: u32) -> Vec<u8> {
+    let mut document = Document::with_version("1.7");
+    let root = document.new_object_id();
+    let mut kids = Vec::new();
+    for n in 1..=pages {
+        let content = document.add_object(Stream::new(dictionary! {}, b"10 10 50 50 re f".to_vec()));
+        kids.push(Object::Reference(document.add_object(dictionary! {
+            "Type" => "Page", "Parent" => root, "Contents" => content,
+            "MediaBox" => vec![0.into(), 0.into(), (100 * i64::from(n)).into(), 800.into()],
+        })));
+    }
+    let count = i64::from(pages);
+    document.objects.insert(root, dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => count }.into());
+    let catalog = document.add_object(dictionary! { "Type" => "Catalog", "Pages" => root });
+    document.trailer.set("Root", catalog);
+    let mut out = Vec::new();
+    document.save_to(&mut out).unwrap();
+    out
+}
+
+/// How wide the pages of a PDF are.
+pub fn page_widths(bytes: &[u8]) -> Vec<i64> {
+    let document = Document::load_mem(bytes).unwrap();
+    let width = |page| {
+        let size = document.get_dictionary(page).unwrap().get(b"MediaBox").unwrap();
+        size.as_array().unwrap()[2].as_i64().unwrap()
+    };
+    document.get_pages().into_values().map(width).collect()
 }
 
 pub async fn until(what: &str, mut done: impl AsyncFnMut() -> bool) {

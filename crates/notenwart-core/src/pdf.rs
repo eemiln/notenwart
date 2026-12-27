@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
+use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictionary};
 
 #[derive(Debug, thiserror::Error)]
 pub enum PdfError {
@@ -33,6 +33,34 @@ pub fn page_count(bytes: &[u8]) -> Result<u32, PdfError> {
 /// The kept pages get a fresh page tree; outlines, named destinations and forms of the source are dropped because
 /// they would point to pages that are gone.
 pub fn extract(bytes: &[u8], pages: &[u32]) -> Result<Vec<u8>, PdfError> {
+    save(extracted(bytes, pages)?)
+}
+
+/// As [`extract`], for a part: with its title, and `id` as the file's identifier – so that two parts of the same pages
+/// are two files. aktujo keeps the same bytes once, and each part is shown to others.
+pub fn part(bytes: &[u8], pages: &[u32], title: &str, id: [u8; 16]) -> Result<Vec<u8>, PdfError> {
+    let mut document = extracted(bytes, pages)?;
+    let mut about = match document.trailer.get(b"Info") {
+        Ok(Object::Reference(info)) => document.get_dictionary(*info).cloned().unwrap_or_default(),
+        Ok(Object::Dictionary(info)) => info.clone(),
+        _ => Dictionary::new(),
+    };
+    about.set("Title", lopdf::text_string(title));
+    let about = document.add_object(about);
+    document.trailer.set("Info", about);
+    let id = Object::String(id.to_vec(), StringFormat::Hexadecimal);
+    document.trailer.set("ID", vec![id.clone(), id]);
+    document.prune_objects();
+    save(document)
+}
+
+fn save(mut document: Document) -> Result<Vec<u8>, PdfError> {
+    let mut out = Vec::new();
+    document.save_to(&mut out).map_err(|e| PdfError::Write(e.to_string()))?;
+    Ok(out)
+}
+
+fn extracted(bytes: &[u8], pages: &[u32]) -> Result<Document, PdfError> {
     let mut document = load(bytes)?;
     // Objects are decrypted on load; write the result unencrypted.
     document.encryption_state = None;
@@ -74,9 +102,7 @@ pub fn extract(bytes: &[u8], pages: &[u32]) -> Result<Vec<u8>, PdfError> {
     }
 
     document.prune_objects();
-    let mut out = Vec::new();
-    document.save_to(&mut out).map_err(|e| PdfError::Write(e.to_string()))?;
-    Ok(out)
+    Ok(document)
 }
 
 /// One stroke to draw: points as fractions of the page as shown (0–1 across, 0–1 down), width as a fraction of the
@@ -136,9 +162,7 @@ pub fn stamp(bytes: &[u8], marks: &BTreeMap<u32, Vec<Mark>>) -> Result<Vec<u8>, 
         contents.extend([Object::Reference(after), Object::Reference(drawn)]);
         set(&mut document, page, b"Contents", Object::Array(contents))?;
     }
-    let mut out = Vec::new();
-    document.save_to(&mut out).map_err(|e| PdfError::Write(e.to_string()))?;
-    Ok(out)
+    save(document)
 }
 
 /// The visible area: CropBox, else MediaBox, as [x0, y0, x1, y1].

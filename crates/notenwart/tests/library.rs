@@ -4,13 +4,8 @@
 mod common;
 
 use axum::http::{StatusCode, header};
-use common::{Place, Running};
+use common::{Place, Running, refused};
 use serde_json::{Value, json};
-
-/// Whether an answer is a refusal with this code.
-fn refused(answer: &(StatusCode, Value), status: StatusCode, code: &str) {
-    assert_eq!((answer.0, &answer.1["code"]), (status, &json!(code)), "{}", answer.1);
-}
 
 /// The persons in the group of the staff, as the server sees it.
 async fn staff(running: &Running, tenant: &str) -> usize {

@@ -2,7 +2,7 @@
 //! What goes over the wire.
 
 use notenwart_service as service;
-use notenwart_service::core::{self, import};
+use notenwart_service::core::{self, import, works::Details};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -312,35 +312,478 @@ impl From<service::Imported> for ImportResult {
     }
 }
 
+/// What is known about a work; what is missing or empty is not known.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewWork {
+    #[serde(default)]
+    #[schema(min_length = 1, max_length = 300, required = true)]
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    lyricist: Option<String>,
+    publisher: Option<String>,
+    /// For whom it is, e.g. "Symphonic band" or "SATB".
+    instrumentation: Option<String>,
+    #[schema(minimum = 1, maximum = 6)]
+    difficulty: Option<i16>,
+    #[schema(minimum = 0)]
+    duration_seconds: Option<i32>,
+    /// Where it was bought, under which licence.
+    source: Option<String>,
+    notes: Option<String>,
+    #[serde(default)]
+    tags: Vec<String>,
+    /// Its number at the performing rights society.
+    society_number: Option<String>,
+    /// Where its paper is.
+    archive_location: Option<String>,
+}
+
+impl From<NewWork> for Details {
+    fn from(new: NewWork) -> Self {
+        let NewWork {
+            title,
+            composer,
+            arranger,
+            lyricist,
+            publisher,
+            instrumentation,
+            difficulty,
+            duration_seconds,
+            source,
+            notes,
+            tags,
+            society_number,
+            archive_location,
+        } = new;
+        Self {
+            title,
+            composer,
+            arranger,
+            lyricist,
+            publisher,
+            instrumentation,
+            difficulty,
+            duration_seconds,
+            source,
+            notes,
+            tags,
+            society_number,
+            archive_location,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct WorkView {
+    id: Uuid,
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    lyricist: Option<String>,
+    publisher: Option<String>,
+    instrumentation: Option<String>,
+    /// 1 to 6.
+    difficulty: Option<i16>,
+    duration_seconds: Option<i32>,
+    source: Option<String>,
+    notes: Option<String>,
+    tags: Vec<String>,
+    society_number: Option<String>,
+    archive_location: Option<String>,
+    #[schema(format = "date-time")]
+    created_at: String,
+    #[schema(format = "date-time")]
+    updated_at: String,
+}
+
+impl From<service::Work> for WorkView {
+    fn from(work: service::Work) -> Self {
+        let service::Work { id, details, created_at, updated_at } = work;
+        Self {
+            id,
+            title: details.title,
+            composer: details.composer,
+            arranger: details.arranger,
+            lyricist: details.lyricist,
+            publisher: details.publisher,
+            instrumentation: details.instrumentation,
+            difficulty: details.difficulty,
+            duration_seconds: details.duration_seconds,
+            source: details.source,
+            notes: details.notes,
+            tags: details.tags,
+            society_number: details.society_number,
+            archive_location: details.archive_location,
+            created_at,
+            updated_at,
+        }
+    }
+}
+
+/// A work in a list.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct WorkEntry {
+    id: Uuid,
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    lyricist: Option<String>,
+    publisher: Option<String>,
+    instrumentation: Option<String>,
+    difficulty: Option<i16>,
+    duration_seconds: Option<i32>,
+    tags: Vec<String>,
+    society_number: Option<String>,
+    archive_location: Option<String>,
+    #[schema(format = "date-time")]
+    updated_at: String,
+    /// How many files it has.
+    sources: i64,
+    /// How many parts it has.
+    parts: i64,
+}
+
+impl From<service::Listed> for WorkEntry {
+    fn from(work: service::Listed) -> Self {
+        let service::Listed {
+            id,
+            title,
+            composer,
+            arranger,
+            lyricist,
+            publisher,
+            instrumentation,
+            difficulty,
+            duration_seconds,
+            tags,
+            society_number,
+            archive_location,
+            updated_at,
+            sources,
+            parts,
+        } = work;
+        Self {
+            id,
+            title,
+            composer,
+            arranger,
+            lyricist,
+            publisher,
+            instrumentation,
+            difficulty,
+            duration_seconds,
+            tags,
+            society_number,
+            archive_location,
+            updated_at,
+            sources,
+            parts,
+        }
+    }
+}
+
+/// A work with its files and parts.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct WorkDetail {
+    work: WorkView,
+    /// In the order they came.
+    sources: Vec<SourceView>,
+    /// In the order of the instruments.
+    parts: Vec<PartView>,
+}
+
+impl From<service::WorkView> for WorkDetail {
+    fn from(view: service::WorkView) -> Self {
+        Self {
+            work: view.work.into(),
+            sources: view.sources.into_iter().map(Into::into).collect(),
+            parts: view.parts.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// What was written about works before, the most used first.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct SuggestionsView {
+    composers: Vec<String>,
+    arrangers: Vec<String>,
+    publishers: Vec<String>,
+    instrumentations: Vec<String>,
+    tags: Vec<String>,
+}
+
+impl From<service::Suggestions> for SuggestionsView {
+    fn from(all: service::Suggestions) -> Self {
+        let service::Suggestions { composers, arrangers, publishers, instrumentations, tags } = all;
+        Self { composers, arrangers, publishers, instrumentations, tags }
+    }
+}
+
+/// A PDF of a work, as it was uploaded.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct SourceView {
+    id: Uuid,
+    file_name: String,
+    /// How many pages it has.
+    pages: i32,
+    #[schema(format = "date-time")]
+    created_at: String,
+}
+
+impl From<service::Source> for SourceView {
+    fn from(source: service::Source) -> Self {
+        Self { id: source.id, file_name: source.file_name, pages: source.pages, created_at: source.created_at }
+    }
+}
+
+/// Pages of a file, for whoever plays them.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct PartView {
+    id: Uuid,
+    source: Uuid,
+    label: String,
+    instrument: Option<Uuid>,
+    number: Option<i16>,
+    /// Pages of the file, from 1, in the order of the part.
+    pages: Vec<i32>,
+    /// When its PDF was made.
+    #[schema(format = "date-time")]
+    updated_at: String,
+}
+
+impl From<service::Part> for PartView {
+    fn from(part: service::Part) -> Self {
+        let service::Part { id, source, label, instrument, number, pages, updated_at, .. } = part;
+        Self { id, source, label, instrument, number, pages, updated_at }
+    }
+}
+
+/// A part as it is to be cut.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewPart {
+    /// A file of the work.
+    source: Uuid,
+    #[schema(min_length = 1, max_length = 120)]
+    label: String,
+    instrument: Option<Uuid>,
+    /// Which of several parts for the instrument.
+    #[schema(minimum = 1)]
+    number: Option<i16>,
+    /// Pages of the file, from 1, each once, in the order of the part.
+    #[schema(min_items = 1)]
+    pages: Vec<i32>,
+}
+
+impl From<NewPart> for service::Cut {
+    fn from(new: NewPart) -> Self {
+        let NewPart { source, label, instrument, number, pages } = new;
+        Self { source, label, instrument, number, pages }
+    }
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct InstrumentView {
     id: Uuid,
     name: String,
+    /// The name of its family.
     family: String,
+    family_id: Uuid,
     /// The key it sounds in, if not C.
     transposition: Option<String>,
     /// Other names it is found by.
     aliases: Vec<String>,
+    /// Its place in the family.
+    sort: i32,
+    /// How many parts and members have it: only without any it can be deleted.
+    uses: i64,
 }
 
 impl From<service::Instrument> for InstrumentView {
     fn from(instrument: service::Instrument) -> Self {
-        let service::Instrument { id, name, family, transposition, aliases } = instrument;
-        Self { id, name, family, transposition, aliases }
+        let service::Instrument { id, name, family, family_name, transposition, aliases, sort, uses } = instrument;
+        Self { id, name, family: family_name, family_id: family, transposition, aliases, sort, uses }
     }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewInstrument {
+    #[schema(min_length = 1, max_length = 120)]
+    name: String,
+    family_id: Uuid,
+    #[schema(max_length = 10)]
+    transposition: Option<String>,
+    #[serde(default)]
+    #[schema(max_items = 30)]
+    aliases: Vec<String>,
+    /// Its place in the family; if it is missing it stays where it is, and a new one comes last.
+    sort: Option<i32>,
+}
+
+impl From<NewInstrument> for service::Written {
+    fn from(new: NewInstrument) -> Self {
+        let NewInstrument { name, family_id, transposition, aliases, sort } = new;
+        Self { name, family: family_id, transposition, aliases, sort }
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct Merge {
+    /// The instrument that stays.
+    pub(crate) into: Uuid,
+}
+
+/// A family of instruments.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct FamilyView {
+    id: Uuid,
+    name: String,
+    sort: i32,
+    /// How many instruments are in it: only without any it can be deleted.
+    instruments: i64,
+}
+
+impl From<service::InstrumentFamily> for FamilyView {
+    fn from(family: service::InstrumentFamily) -> Self {
+        let service::InstrumentFamily { id, name, sort, instruments } = family;
+        Self { id, name, sort, instruments }
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewFamily {
+    #[schema(min_length = 1, max_length = 120)]
+    pub(crate) name: String,
+    /// If it is missing it stays where it is, and a new one comes last.
+    pub(crate) sort: Option<i32>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct EnsembleView {
     id: Uuid,
     name: String,
+    description: Option<String>,
     /// How many are in it.
     members: i64,
+    /// How many works it plays.
+    works: i64,
+    /// Whether whoever asks leads it.
+    leads: bool,
+    /// Whether whoever asks may change it, its members and works.
+    manages: bool,
 }
 
-impl From<service::Ensemble> for EnsembleView {
-    fn from(ensemble: service::Ensemble) -> Self {
-        let service::Ensemble { id, name, members } = ensemble;
-        Self { id, name, members }
+impl From<service::EnsembleView> for EnsembleView {
+    fn from(view: service::EnsembleView) -> Self {
+        let service::Ensemble { id, name, description, members, works, leads, .. } = view.ensemble;
+        Self { id, name, description, members, works, leads, manages: view.manages }
     }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewEnsemble {
+    #[schema(min_length = 1, max_length = 120)]
+    pub(crate) name: String,
+    pub(crate) description: Option<String>,
+}
+
+/// An ensemble with who is in it and what it plays.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct EnsembleDetail {
+    ensemble: EnsembleView,
+    /// Those who lead it first, then by name; for whoever does not look after it, themselves alone.
+    members: Vec<MemberView>,
+    /// By title.
+    works: Vec<PlayedWork>,
+}
+
+impl From<service::EnsembleDetail> for EnsembleDetail {
+    fn from(detail: service::EnsembleDetail) -> Self {
+        Self {
+            ensemble: detail.view.into(),
+            members: detail.members.into_iter().map(Into::into).collect(),
+            works: detail.works.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// Someone in an ensemble.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct MemberView {
+    account: Uuid,
+    name: String,
+    leads: bool,
+    plays: Vec<PlaysView>,
+}
+
+impl From<service::EnsembleMember> for MemberView {
+    fn from(member: service::EnsembleMember) -> Self {
+        let service::EnsembleMember { account, name, leads, plays } = member;
+        Self { account, name, leads, plays: plays.into_iter().map(Into::into).collect() }
+    }
+}
+
+/// An instrument someone plays.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub(crate) struct PlaysView {
+    instrument: Uuid,
+    /// The number of their part; every one if it is missing.
+    #[schema(minimum = 1)]
+    number: Option<i16>,
+}
+
+impl From<service::Plays> for PlaysView {
+    fn from(plays: service::Plays) -> Self {
+        Self { instrument: plays.instrument, number: plays.number }
+    }
+}
+
+impl From<PlaysView> for service::Plays {
+    fn from(plays: PlaysView) -> Self {
+        Self { instrument: plays.instrument, number: plays.number }
+    }
+}
+
+/// How someone is in an ensemble.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewMember {
+    #[serde(default)]
+    pub(crate) leads: bool,
+    #[serde(default)]
+    pub(crate) plays: Vec<PlaysView>,
+}
+
+/// A work an ensemble plays.
+#[derive(Debug, Serialize, ToSchema)]
+struct PlayedWork {
+    id: Uuid,
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    duration_seconds: Option<i32>,
+}
+
+impl From<service::Played> for PlayedWork {
+    fn from(work: service::Played) -> Self {
+        let service::Played { id, title, composer, arranger, duration_seconds } = work;
+        Self { id, title, composer, arranger, duration_seconds }
+    }
+}
+
+/// Someone who can be put into an ensemble.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct CandidateView {
+    account: Uuid,
+    name: String,
+}
+
+impl From<service::Candidate> for CandidateView {
+    fn from(candidate: service::Candidate) -> Self {
+        Self { account: candidate.account, name: candidate.name }
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct GivenWorks {
+    pub(crate) works: Vec<Uuid>,
 }

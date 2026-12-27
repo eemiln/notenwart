@@ -9,7 +9,7 @@ use notenwart_core::import::{Known, MAX_ROWS, Outcome, Plan, Row, Standing, plan
 use notenwart_store::{ensembles, instruments};
 use uuid::Uuid;
 
-use crate::{Error, Here, Link, Refusal, Result, Service};
+use crate::{Error, Here, Link, Refusal, Result, Service, uuid};
 
 /// What an import did, or would do.
 #[derive(Debug, Clone)]
@@ -92,7 +92,7 @@ impl Service {
                 known.accounts.insert(address.as_str().to_owned(), standing);
             }
         }
-        for ensemble in ensembles::list(&self.db, here.id).await? {
+        for ensemble in ensembles::list(&self.db, here.id, uuid(&here.caller.account.id)?, None).await? {
             known.ensembles.insert(ensemble.name.to_lowercase(), ensemble.id);
         }
         let instruments = instruments::list(&self.db, here.id).await?;
@@ -118,7 +118,7 @@ impl Service {
     ) -> Result<()> {
         let mut tx = self.db.begin().await?;
         for (key, name) in &plan.ensembles {
-            ensembles.insert(key.clone(), ensembles::insert(&mut tx, here.id, name).await?);
+            ensembles.insert(key.clone(), ensembles::insert(&mut tx, here.id, name, None).await?);
         }
         for seat in &plan.seats {
             let ensemble = *ensembles.get(&seat.ensemble).ok_or(Error::Broken)?;

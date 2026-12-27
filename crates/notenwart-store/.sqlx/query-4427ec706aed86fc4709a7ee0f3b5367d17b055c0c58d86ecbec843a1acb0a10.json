@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.id, f.name, f.sort,\n                  (SELECT count(*) FROM notenwart.instruments i WHERE i.family = f.id) AS \"instruments!\"\n           FROM notenwart.instrument_families f WHERE f.organisation = $1 ORDER BY f.sort, lower(f.name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instrument_families",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instrument_families",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sort",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instrument_families",
+            "name": "sort"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "instruments!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "4427ec706aed86fc4709a7ee0f3b5367d17b055c0c58d86ecbec843a1acb0a10"
+}

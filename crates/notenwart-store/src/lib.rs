@@ -8,6 +8,7 @@ pub mod ensembles;
 pub mod instruments;
 pub mod libraries;
 pub mod privacy;
+pub mod works;
 
 use kernoid_config::Database;
 use sqlx::migrate::{MigrateError, Migrator};
@@ -61,4 +62,9 @@ async fn make(owner: &PgPool, role: &str) -> Result<(), StoreError> {
 /// Whether an error is that something of this name is there already.
 pub fn is_taken(error: &Error) -> bool {
     error.as_database_error().is_some_and(|error| error.is_unique_violation())
+}
+
+/// Whether an error is that something it names is not there any more.
+pub fn is_gone(error: &Error) -> bool {
+    error.as_database_error().is_some_and(|error| error.is_foreign_key_violation())
 }

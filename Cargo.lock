@@ -3488,11 +3488,13 @@ name = "notenwart"
 version = "0.1.0"
 dependencies = [
  "aktujo-server",
+ "aktujo-service",
  "axum",
  "http-body-util",
  "kernoid-accounts",
  "kernoid-runtime",
  "kernoid-store",
+ "lopdf",
  "notenwart-api",
  "notenwart-service",
  "notenwart-store",
@@ -3534,6 +3536,7 @@ dependencies = [
 name = "notenwart-service"
 version = "0.1.0"
 dependencies = [
+ "aktujo-scan",
  "aktujo-server",
  "aktujo-service",
  "kernoid-accounts",

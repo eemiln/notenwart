@@ -11,11 +11,142 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The ensembles by name; a member sees their own. */
+        /** The ensembles by name: for the roles admin and library all of them, for everybody else their own. */
         get: operations["ensembles"];
+        put?: never;
+        /** Adds an ensemble, for the roles admin and library. */
+        post: operations["add_ensemble"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/ensembles/{ensemble}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An ensemble with its members and works, for those in it and the roles admin and library. Whoever does not look after
+         *     it sees no member but themselves.
+         */
+        get: operations["ensemble"];
+        /** Writes name and description anew, for the roles admin and library and whoever leads it. */
+        put: operations["change_ensemble"];
+        post?: never;
+        /** Deletes an ensemble, for the roles admin and library. People and works stay in the library. */
+        delete: operations["remove_ensemble"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/ensembles/{ensemble}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people of the library who are not in the ensemble, by name, for the roles admin and library and whoever leads it. */
+        get: operations["candidates"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/ensembles/{ensemble}/members/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Puts someone of the library into an ensemble, or changes what they play there. For the roles admin and library and
+         *     whoever leads it; only the former say who leads.
+         */
+        put: operations["put_member"];
+        post?: never;
+        /** Takes someone out of an ensemble, for the roles admin and library and whoever leads it; a leader only for the former. */
+        delete: operations["remove_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/ensembles/{ensemble}/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gives works to an ensemble, all or none, for the roles admin and library and whoever leads it. */
+        post: operations["give_works"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/ensembles/{ensemble}/works/{work}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Takes a work from an ensemble; it stays in the library. */
+        delete: operations["take_work"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/instrument-families": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The families of the instruments, in the library's order. */
+        get: operations["families"];
+        put?: never;
+        /** Adds a family, for the roles admin and library. */
+        post: operations["add_family"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/instrument-families/{family}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Writes a family anew, for the roles admin and library. */
+        put: operations["change_family"];
+        post?: never;
+        /** Deletes a family without instruments, for the roles admin and library. */
+        delete: operations["remove_family"];
         options?: never;
         head?: never;
         patch?: never;
@@ -28,10 +159,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The instruments of the organisation, in its order. */
+        /** The instruments of the library, in its order. */
         get: operations["instruments"];
         put?: never;
+        /** Adds an instrument, for the roles admin and library. */
+        post: operations["add_instrument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/instruments/{instrument}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Writes an instrument anew, for the roles admin and library. */
+        put: operations["change_instrument"];
         post?: never;
+        /** Deletes an instrument that nothing uses, for the roles admin and library. */
+        delete: operations["remove_instrument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/instruments/{instrument}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Folds an instrument into another, for the roles admin and library: parts and members that had it have the other one,
+         *     which is found by its names from then on. The one that stays.
+         */
+        post: operations["merge_instrument"];
         delete?: never;
         options?: never;
         head?: never;
@@ -49,6 +219,41 @@ export interface paths {
         put?: never;
         /** Sets up the library of the organisation, for an administrator of it, who becomes its first admin. */
         post: operations["set_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/parts/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a part, for the roles admin and library. */
+        delete: operations["remove_part"];
+        options?: never;
+        head?: never;
+        /** Writes a part anew, for the roles admin and library; its PDF is made again if it has other pages. */
+        patch: operations["change_part"];
+        trace?: never;
+    };
+    "/notenwart/api/v1/parts/{part}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The PDF of a part, for the roles admin and library. */
+        get: operations["part_file"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -134,6 +339,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/sources/{source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a file with the parts cut from it, for the roles admin and library. */
+        delete: operations["remove_source"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/sources/{source}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A PDF as it was uploaded, for the roles admin and library. */
+        get: operations["source_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/sources/{source}/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A picture of a page of an uploaded PDF, for the roles admin and library. */
+        get: operations["source_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/status": {
         parameters: {
             query?: never;
@@ -145,6 +401,94 @@ export interface paths {
         get: operations["status"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The works by title, for the roles admin, library and leader. */
+        get: operations["works"];
+        put?: never;
+        /** Adds a work, for the roles admin and library. */
+        post: operations["add_work"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/works/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was written about works before, the most used first: to suggest, and the tags to choose from. */
+        get: operations["suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/works/{work}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A work with its files and parts, for the roles admin, library and leader. */
+        get: operations["work"];
+        /** Writes all that is known about a work anew: what is missing is cleared. For the roles admin and library. */
+        put: operations["change_work"];
+        post?: never;
+        /** Deletes a work with its files and parts, for the roles admin and library. */
+        delete: operations["remove_work"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/works/{work}/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cuts a part from a file of the work, for the roles admin and library. */
+        post: operations["add_part"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/works/{work}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds a PDF to a work, for the roles admin and library: the body is the file. The same file a second time is refused. */
+        post: operations["upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -166,15 +510,55 @@ export interface components {
             account: string;
             link?: components["schemas"]["PasswordLink"] | null;
         };
+        /** @description Someone who can be put into an ensemble. */
+        CandidateView: {
+            /** Format: uuid */
+            account: string;
+            name: string;
+        };
+        /** @description An ensemble with who is in it and what it plays. */
+        EnsembleDetail: {
+            ensemble: components["schemas"]["EnsembleView"];
+            /** @description Those who lead it first, then by name; for whoever does not look after it, themselves alone. */
+            members: components["schemas"]["MemberView"][];
+            /** @description By title. */
+            works: components["schemas"]["PlayedWork"][];
+        };
         EnsembleView: {
+            description?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description Whether whoever asks leads it. */
+            leads: boolean;
+            /** @description Whether whoever asks may change it, its members and works. */
+            manages: boolean;
             /**
              * Format: int64
              * @description How many are in it.
              */
             members: number;
             name: string;
+            /**
+             * Format: int64
+             * @description How many works it plays.
+             */
+            works: number;
+        };
+        /** @description A family of instruments. */
+        FamilyView: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description How many instruments are in it: only without any it can be deleted.
+             */
+            instruments: number;
+            name: string;
+            /** Format: int32 */
+            sort: number;
+        };
+        GivenWorks: {
+            works: string[];
         };
         /** @description What an import did, or would do. */
         ImportResult: {
@@ -193,12 +577,25 @@ export interface components {
         InstrumentView: {
             /** @description Other names it is found by. */
             aliases: string[];
+            /** @description The name of its family. */
             family: string;
+            /** Format: uuid */
+            family_id: string;
             /** Format: uuid */
             id: string;
             name: string;
+            /**
+             * Format: int32
+             * @description Its place in the family.
+             */
+            sort: number;
             /** @description The key it sounds in, if not C. */
             transposition?: string | null;
+            /**
+             * Format: int64
+             * @description How many parts and members have it: only without any it can be deleted.
+             */
+            uses: number;
         };
         /**
          * @description The language of the library: of its instruments, roles and groups.
@@ -212,10 +609,72 @@ export interface components {
             /** @description The role of whoever asks. */
             role: components["schemas"]["Role"];
         };
+        /** @description Someone in an ensemble. */
+        MemberView: {
+            /** Format: uuid */
+            account: string;
+            leads: boolean;
+            name: string;
+            plays: components["schemas"]["PlaysView"][];
+        };
+        Merge: {
+            /**
+             * Format: uuid
+             * @description The instrument that stays.
+             */
+            into: string;
+        };
+        NewEnsemble: {
+            description?: string | null;
+            name: string;
+        };
+        NewFamily: {
+            name: string;
+            /**
+             * Format: int32
+             * @description If it is missing it stays where it is, and a new one comes last.
+             */
+            sort?: number | null;
+        };
+        NewInstrument: {
+            aliases?: string[];
+            /** Format: uuid */
+            family_id: string;
+            name: string;
+            /**
+             * Format: int32
+             * @description Its place in the family; if it is missing it stays where it is, and a new one comes last.
+             */
+            sort?: number | null;
+            transposition?: string | null;
+        };
         /** @description A library to set up. */
         NewLibrary: {
             language: components["schemas"]["Language"];
             name: string;
+        };
+        /** @description How someone is in an ensemble. */
+        NewMember: {
+            leads?: boolean;
+            plays?: components["schemas"]["PlaysView"][];
+        };
+        /** @description A part as it is to be cut. */
+        NewPart: {
+            /** Format: uuid */
+            instrument?: string | null;
+            label: string;
+            /**
+             * Format: int32
+             * @description Which of several parts for the instrument.
+             */
+            number?: number | null;
+            /** @description Pages of the file, from 1, each once, in the order of the part. */
+            pages: number[];
+            /**
+             * Format: uuid
+             * @description A file of the work.
+             */
+            source: string;
         };
         /** @description Someone to add. */
         NewPerson: {
@@ -225,6 +684,47 @@ export interface components {
         };
         NewRole: {
             role: components["schemas"]["Role"];
+        };
+        /** @description What is known about a work; what is missing or empty is not known. */
+        NewWork: {
+            /** @description Where its paper is. */
+            archive_location?: string | null;
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: int32 */
+            difficulty?: number | null;
+            /** Format: int32 */
+            duration_seconds?: number | null;
+            /** @description For whom it is, e.g. "Symphonic band" or "SATB". */
+            instrumentation?: string | null;
+            lyricist?: string | null;
+            notes?: string | null;
+            publisher?: string | null;
+            /** @description Its number at the performing rights society. */
+            society_number?: string | null;
+            /** @description Where it was bought, under which licence. */
+            source?: string | null;
+            tags?: string[];
+            title: string;
+        };
+        /** @description Pages of a file, for whoever plays them. */
+        PartView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            instrument?: string | null;
+            label: string;
+            /** Format: int32 */
+            number?: number | null;
+            /** @description Pages of the file, from 1, in the order of the part. */
+            pages: number[];
+            /** Format: uuid */
+            source: string;
+            /**
+             * Format: date-time
+             * @description When its PDF was made.
+             */
+            updated_at: string;
         };
         /** @description Where someone chooses their password, once. Whoever has the link has the account. */
         PasswordLink: {
@@ -244,6 +744,26 @@ export interface components {
             ensembles: string[];
             name: string;
             role: components["schemas"]["Role"];
+        };
+        /** @description A work an ensemble plays. */
+        PlayedWork: {
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: int32 */
+            duration_seconds?: number | null;
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        /** @description An instrument someone plays. */
+        PlaysView: {
+            /** Format: uuid */
+            instrument: string;
+            /**
+             * Format: int32
+             * @description The number of their part; every one if it is missing.
+             */
+            number?: number | null;
         };
         /** @description Why something was not done. */
         Problem: {
@@ -269,6 +789,19 @@ export interface components {
             outcome: components["schemas"]["RowOutcome"];
             problem?: components["schemas"]["RowProblem"] | null;
         };
+        /** @description A PDF of a work, as it was uploaded. */
+        SourceView: {
+            /** Format: date-time */
+            created_at: string;
+            file_name: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description How many pages it has.
+             */
+            pages: number;
+        };
         /** @description Where whoever asks stands. */
         StatusView: {
             account: components["schemas"]["AccountView"];
@@ -279,6 +812,14 @@ export interface components {
             may_set_up: boolean;
             /** @description Whether the organisation has a library. */
             set_up: boolean;
+        };
+        /** @description What was written about works before, the most used first. */
+        SuggestionsView: {
+            arrangers: string[];
+            composers: string[];
+            instrumentations: string[];
+            publishers: string[];
+            tags: string[];
         };
         /** @description One person, or one more ensemble or instrument of theirs. */
         TableRow: {
@@ -295,6 +836,70 @@ export interface components {
             number?: number | null;
             /** @description `member`, `leader`, `library` or `admin`, also in German; member if it is missing. */
             role?: string | null;
+        };
+        /** @description A work with its files and parts. */
+        WorkDetail: {
+            /** @description In the order of the instruments. */
+            parts: components["schemas"]["PartView"][];
+            /** @description In the order they came. */
+            sources: components["schemas"]["SourceView"][];
+            work: components["schemas"]["WorkView"];
+        };
+        /** @description A work in a list. */
+        WorkEntry: {
+            archive_location?: string | null;
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: int32 */
+            difficulty?: number | null;
+            /** Format: int32 */
+            duration_seconds?: number | null;
+            /** Format: uuid */
+            id: string;
+            instrumentation?: string | null;
+            lyricist?: string | null;
+            /**
+             * Format: int64
+             * @description How many parts it has.
+             */
+            parts: number;
+            publisher?: string | null;
+            society_number?: string | null;
+            /**
+             * Format: int64
+             * @description How many files it has.
+             */
+            sources: number;
+            tags: string[];
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        WorkView: {
+            archive_location?: string | null;
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: int32
+             * @description 1 to 6.
+             */
+            difficulty?: number | null;
+            /** Format: int32 */
+            duration_seconds?: number | null;
+            /** Format: uuid */
+            id: string;
+            instrumentation?: string | null;
+            lyricist?: string | null;
+            notes?: string | null;
+            publisher?: string | null;
+            society_number?: string | null;
+            source?: string | null;
+            tags: string[];
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
         };
     };
     responses: never;
@@ -332,6 +937,567 @@ export interface operations {
             };
         };
     };
+    add_ensemble: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEnsemble"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnsembleView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ensemble: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnsembleDetail"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_ensemble: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEnsemble"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnsembleView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_ensemble: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    candidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+                /** @description their account */
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMember"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+                /** @description their account */
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    give_works: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GivenWorks"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    take_work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    families: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_family: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFamily"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_family: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the family */
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFamily"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_family: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the family */
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     instruments: {
         parameters: {
             query?: never;
@@ -350,6 +1516,205 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_instrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInstrument"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_instrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the instrument */
+                instrument: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInstrument"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_instrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the instrument */
+                instrument: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    merge_instrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the instrument that goes */
+                instrument: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Merge"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -395,6 +1760,133 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPart"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    part_file: {
+        parameters: {
+            query?: {
+                /** @description To save it, not to show it. */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -655,6 +2147,126 @@ export interface operations {
             };
         };
     };
+    remove_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the file */
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    source_file: {
+        parameters: {
+            query?: {
+                /** @description To save it, not to show it. */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description the file */
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    source_page: {
+        parameters: {
+            query?: {
+                /** @description Large enough to read; otherwise small, to tell pages apart. */
+                large?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description the file */
+                source: string;
+                /** @description from 1 */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     status: {
         parameters: {
             query?: never;
@@ -677,6 +2289,350 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    works: {
+        parameters: {
+            query?: {
+                /** @description Works with this in the title, a name, the instrumentation, a tag or the society's number, whatever its case. */
+                q?: string;
+                /** @description Works with exactly this tag. */
+                tag?: string;
+                /** @description How many at most; all of them if it is missing. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkEntry"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWork"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionsView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkDetail"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWork"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPart"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: {
+                /** @description The name of the file. */
+                name?: string;
+            };
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        /** @description at most 200 MiB */
+        requestBody: {
+            content: {
+                "application/pdf": number[];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };

@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.account, p.instrument, p.number\n         FROM notenwart.ensemble_member_plays p JOIN notenwart.instruments i ON i.id = p.instrument\n              JOIN notenwart.instrument_families f ON f.id = i.family\n         WHERE p.ensemble = $1 ORDER BY f.sort, i.sort, lower(i.name), p.number NULLS FIRST",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_member_plays",
+            "name": "account"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "instrument",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_member_plays",
+            "name": "instrument"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_member_plays",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "d65742953622362bc85e190f95e543e2c538508242edd0b7a245da7920760830"
+}

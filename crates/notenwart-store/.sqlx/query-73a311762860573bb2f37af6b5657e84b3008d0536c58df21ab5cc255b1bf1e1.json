@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.instrument_families SET name = $3, sort = coalesce($4, sort)\n         WHERE organisation = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "73a311762860573bb2f37af6b5657e84b3008d0536c58df21ab5cc255b1bf1e1"
+}

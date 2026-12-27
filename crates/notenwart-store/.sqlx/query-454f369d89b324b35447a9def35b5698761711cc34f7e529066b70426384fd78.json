@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.ensemble_members (ensemble, account, leads) VALUES ($1, $2, $3)\n         ON CONFLICT (ensemble, account) DO UPDATE SET leads = excluded.leads",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "454f369d89b324b35447a9def35b5698761711cc34f7e529066b70426384fd78"
+}

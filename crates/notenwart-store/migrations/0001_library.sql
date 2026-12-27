@@ -75,7 +75,8 @@ CREATE INDEX works_tags ON notenwart.works USING gin (tags);
 CREATE TABLE notenwart.sources (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     work        uuid NOT NULL REFERENCES notenwart.works ON DELETE CASCADE,
-    document    text NOT NULL UNIQUE,
+    -- The same file for two works is one document: aktujo keeps the same bytes once in a space.
+    document    text NOT NULL,
     file_name   text NOT NULL,
     -- The same file is refused twice for a work.
     sha256      bytea NOT NULL CHECK (length(sha256) = 32),
@@ -83,6 +84,7 @@ CREATE TABLE notenwart.sources (
     created_at  timestamptz NOT NULL DEFAULT now(),
     UNIQUE (work, sha256)
 );
+CREATE INDEX sources_document ON notenwart.sources (document);
 
 -- Pages of a source in reading order, rendered into a document of their own.
 CREATE TABLE notenwart.parts (

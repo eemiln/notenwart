@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.id, i.name, f.name AS family, i.transposition, i.aliases\n         FROM notenwart.instruments i JOIN notenwart.instrument_families f ON f.id = i.family\n         WHERE i.organisation = $1 ORDER BY f.sort, lower(f.name), i.sort, lower(i.name)",
+  "query": "SELECT w.id, w.title, w.composer, w.arranger, w.duration_seconds\n         FROM notenwart.ensemble_works e JOIN notenwart.works w ON w.id = e.work\n         WHERE e.ensemble = $1 ORDER BY lower(w.title), w.created_at",
   "describe": {
     "columns": [
       {
@@ -9,52 +9,52 @@
         "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "notenwart.instruments",
+            "table": "notenwart.works",
             "name": "id"
           }
         }
       },
       {
         "ordinal": 1,
-        "name": "name",
+        "name": "title",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "notenwart.instruments",
-            "name": "name"
+            "table": "notenwart.works",
+            "name": "title"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "family",
+        "name": "composer",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "notenwart.instrument_families",
-            "name": "name"
+            "table": "notenwart.works",
+            "name": "composer"
           }
         }
       },
       {
         "ordinal": 3,
-        "name": "transposition",
+        "name": "arranger",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "notenwart.instruments",
-            "name": "transposition"
+            "table": "notenwart.works",
+            "name": "arranger"
           }
         }
       },
       {
         "ordinal": 4,
-        "name": "aliases",
-        "type_info": "TextArray",
+        "name": "duration_seconds",
+        "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "notenwart.instruments",
-            "name": "aliases"
+            "table": "notenwart.works",
+            "name": "duration_seconds"
           }
         }
       }
@@ -67,10 +67,10 @@
     "nullable": [
       false,
       false,
-      false,
       true,
-      false
+      true,
+      true
     ]
   },
-  "hash": "d61a97d391775a8577bb34a316082967c7ab2375d3f83b9d7956b363956eba02"
+  "hash": "2966d56b34848e9420e27f527bf4d1a8f19e2f1d4b3d7644c099923c4635aad3"
 }

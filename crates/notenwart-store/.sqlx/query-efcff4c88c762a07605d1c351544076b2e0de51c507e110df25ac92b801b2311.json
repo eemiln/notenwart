@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.name, i.family, f.name AS family_name, i.transposition, i.aliases, i.sort,\n                  (SELECT count(*) FROM notenwart.parts p WHERE p.instrument = i.id)\n                  + (SELECT count(*) FROM notenwart.recordings r WHERE r.instrument = i.id)\n                  + (SELECT count(*) FROM notenwart.ensemble_member_plays m WHERE m.instrument = i.id) AS \"uses!\"\n           FROM notenwart.instruments i JOIN notenwart.instrument_families f ON f.id = i.family\n           WHERE i.organisation = $1 ORDER BY f.sort, lower(f.name), i.sort, lower(i.name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instruments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instruments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "family",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instruments",
+            "name": "family"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "family_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instrument_families",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "transposition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instruments",
+            "name": "transposition"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "aliases",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instruments",
+            "name": "aliases"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sort",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "notenwart.instruments",
+            "name": "sort"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "uses!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "efcff4c88c762a07605d1c351544076b2e0de51c507e110df25ac92b801b2311"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT document AS \"document!\" FROM notenwart.sources WHERE work = $1\n           UNION SELECT document FROM notenwart.parts WHERE work = $1\n           UNION SELECT document FROM notenwart.recordings WHERE work = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "document!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "915581e39249745f459a779467c5943226c3342e7fcdf19739b0b0a210d0e924"
+}

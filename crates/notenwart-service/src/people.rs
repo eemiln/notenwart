@@ -10,14 +10,11 @@ use kernoid_accounts::{
     account::{AccountInfo, NewAccount},
     role::Permission,
 };
-use notenwart_core::{
-    Role,
-    import::{Standing, name},
-};
+use notenwart_core::{Role, import::Standing};
 use notenwart_store::ensembles;
 use uuid::Uuid;
 
-use crate::{Error, Here, Refusal, Result, Service, blocking, person_of, role, role_of, uuid};
+use crate::{Error, Here, Refusal, Result, Service, blocking, person_of, role, role_of, uuid, valid_name};
 
 /// Someone in the library.
 #[derive(Debug, Clone)]
@@ -68,27 +65,9 @@ pub(crate) struct Making {
 impl Service {
     /// Everyone in the library by name, for those who look after it.
     pub async fn people(&self, caller: &Caller) -> Result<Vec<Person>> {
-        let here = self.here(caller).await?;
-        if !here.role.is_staff() {
-            return Err(Refusal::NeedsStaff.into());
-        }
+        let here = self.as_staff(caller).await?;
         let accounts = self.accounts(here.id).await?;
-        let ids: Vec<String> = accounts.iter().map(|account| account.id.to_string()).collect();
-        let space = here.space.clone();
-        // OPEN: one question for each account; aktujo does not list the accounts of a space.
-        let roles = blocking(caller, move |organisation, _| {
-            let members = organisation.lock().members(&space)?;
-            let roles: BTreeMap<String, Role> = members.into_iter().map(|m| (m.person, role(&m.role))).collect();
-            let mut found = HashMap::new();
-            for id in ids {
-                let person = person_of(organisation, &space, &id)?;
-                if let Some(role) = person.and_then(|person| roles.get(&person.to_string())) {
-                    found.insert(id, *role);
-                }
-            }
-            Ok(found)
-        });
-        let roles = roles.await?;
+        let roles = self.roles(&here).await?;
         let mut names: HashMap<Uuid, Vec<String>> = HashMap::new();
         for membership in ensembles::memberships(&self.db, here.id).await? {
             names.entry(membership.account).or_default().push(membership.name);
@@ -97,7 +76,7 @@ impl Service {
             .into_iter()
             .filter_map(|account| {
                 Some(Person {
-                    role: *roles.get(&account.id.to_string())?,
+                    role: *roles.get(&account.id)?,
                     account: account.id,
                     name: account.display_name,
                     address: account.address,
@@ -113,7 +92,7 @@ impl Service {
     /// Adds someone to the library, and makes their account if the organisation has none with the address.
     pub async fn add_person(&self, caller: &Caller, new: NewPerson) -> Result<Added> {
         let here = self.as_admin(caller).await?;
-        let display = name(&new.name).ok_or(Refusal::Name)?;
+        let display = valid_name(&new.name)?;
         let address = Address::parse(new.address.trim()).map_err(|_| Refusal::Address)?;
         let _changing = self.changing.lock().await;
         let (account, made) = match self.standing(&here, &address).await? {
@@ -130,7 +109,7 @@ impl Service {
         Ok(Added { account, link })
     }
 
-    /// Gives someone another role.
+    /// Gives someone another role. A member leads nothing any more.
     pub async fn give_role(&self, caller: &Caller, account: Uuid, new: Role) -> Result<()> {
         let here = self.as_admin(caller).await?;
         let _changing = self.changing.lock().await;
@@ -143,7 +122,11 @@ impl Service {
             organisation.act_as(asker)?.give_role(&space, &person, new.id())?;
             keep_staff(organisation, &space, &staff)
         })
-        .await
+        .await?;
+        if new == Role::Member {
+            ensembles::stop_leading(&self.db, here.id, account).await?;
+        }
+        Ok(())
     }
 
     /// Takes someone out of the library and all of its ensembles. Their account stays: it is the organisation's.
@@ -189,8 +172,28 @@ impl Service {
         Ok(Link { url: link.url(&format!("{}/login", self.public_url)), expires_at: link.expires_at.to_string() })
     }
 
+    /// The roles of the accounts in the library.
+    pub(crate) async fn roles(&self, here: &Here) -> Result<HashMap<Uuid, Role>> {
+        let ids: Vec<Uuid> = self.accounts(here.id).await?.iter().map(|account| account.id).collect();
+        let space = here.space.clone();
+        // OPEN: one question for each account; aktujo does not list the accounts of a space.
+        blocking(&here.caller, move |organisation, _| {
+            let members = organisation.lock().members(&space)?;
+            let roles: BTreeMap<String, Role> = members.into_iter().map(|m| (m.person, role(&m.role))).collect();
+            let mut found = HashMap::new();
+            for id in ids {
+                let person = person_of(organisation, &space, &id.to_string())?;
+                if let Some(role) = person.and_then(|person| roles.get(&person.to_string())) {
+                    found.insert(id, *role);
+                }
+            }
+            Ok(found)
+        })
+        .await
+    }
+
     /// The accounts people sign in to.
-    async fn accounts(&self, tenant: Uuid) -> Result<Vec<AccountInfo>> {
+    pub(crate) async fn accounts(&self, tenant: Uuid) -> Result<Vec<AccountInfo>> {
         let accounts = self.identity.accounts(tenant).await?;
         Ok(accounts.into_iter().filter(is_personal).collect())
     }

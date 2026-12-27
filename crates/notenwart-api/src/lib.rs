@@ -4,7 +4,9 @@
 //! this code.
 
 mod answers;
+mod music;
 mod views;
+mod works;
 
 use aktujo_server::Caller;
 use axum::{
@@ -19,8 +21,8 @@ use uuid::Uuid;
 
 use answers::{Answer, Refused, to_the_end};
 use views::{
-    AddedPerson, EnsembleView, ImportResult, ImportedTable, InstrumentView, NewLibrary, NewPerson, NewRole,
-    PasswordLink, PersonView, Problem, StatusView,
+    AddedPerson, ImportResult, ImportedTable, NewLibrary, NewPerson, NewRole, PasswordLink, PersonView, Problem,
+    StatusView,
 };
 
 /// Where the API is.
@@ -35,20 +37,28 @@ type Body<T> = Result<Json<T>, JsonRejection>;
 #[openapi(
     info(
         title = "notenwart",
-        description = "The sheet music library of an organisation: its people, instruments and ensembles.\n\nWho asks \
+        description = "The sheet music library of an organisation: its people, works, instruments and ensembles.\n\nWho asks \
                        signs in at kernoid: with its session cookie – then every request that changes something carries \
                        the header `kernoid-csrf` – or with a token. An answer below 500 that is no success has a `code` \
                        to go by.",
         license(name = "MIT", identifier = "MIT")
     ),
     paths(
-        status, set_up, people, add_person, change_person, remove_person, make_link, import_people, instruments,
-        ensembles
+        status, set_up, people, add_person, change_person, remove_person, make_link, import_people,
+        works::works, works::suggestions, works::add_work, works::work, works::change_work, works::remove_work,
+        works::upload, works::remove_source, works::source_file, works::source_page, works::add_part,
+        works::change_part, works::remove_part, works::part_file, music::instruments, music::add_instrument,
+        music::change_instrument, music::remove_instrument, music::merge_instrument, music::families,
+        music::add_family, music::change_family, music::remove_family, music::ensembles, music::add_ensemble,
+        music::ensemble, music::change_ensemble, music::remove_ensemble, music::candidates, music::put_member,
+        music::remove_member, music::give_works, music::take_work
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),
         (name = "people", description = "Who is in the library"),
-        (name = "music", description = "Instruments and ensembles")
+        (name = "works", description = "Works, their files and the parts cut from them"),
+        (name = "instruments", description = "The instruments and their families"),
+        (name = "ensembles", description = "Ensembles, who is in them and what they play")
     )
 )]
 struct Description;
@@ -71,11 +81,12 @@ pub fn routes(service: Service) -> (Router, Router) {
         .route(&at("/people"), get(people).post(add_person))
         .route(&at("/people/{account}"), patch(change_person).delete(remove_person))
         .route(&at("/people/{account}/link"), post(make_link))
-        .route(&at("/instruments"), get(instruments))
-        .route(&at("/ensembles"), get(ensembles))
+        .merge(works::quick())
+        .merge(music::quick())
         .with_state(service.clone());
     let transfers = Router::new()
         .route(&at("/people/import"), post(import_people).layer(DefaultBodyLimit::max(TABLE)))
+        .merge(works::transfers())
         .with_state(service);
     (quick, transfers)
 }
@@ -180,20 +191,6 @@ async fn import_people(
     let rows: Vec<_> = table.rows.into_iter().map(Into::into).collect();
     let imported = to_the_end(async move { service.import(&caller, &rows, table.trial).await }).await?;
     Ok(Json(imported.into()))
-}
-
-/// The instruments of the organisation, in its order.
-#[utoipa::path(get, path = "/notenwart/api/v1/instruments", tag = "music",
-    responses((status = 200, body = Vec<InstrumentView>), (status = 403, body = Problem)))]
-async fn instruments(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<InstrumentView>>> {
-    Ok(Json(service.instruments(&caller).await?.into_iter().map(Into::into).collect()))
-}
-
-/// The ensembles by name; a member sees their own.
-#[utoipa::path(get, path = "/notenwart/api/v1/ensembles", tag = "music",
-    responses((status = 200, body = Vec<EnsembleView>), (status = 403, body = Problem)))]
-async fn ensembles(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<EnsembleView>>> {
-    Ok(Json(service.ensembles(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
 impl From<JsonRejection> for Refused {

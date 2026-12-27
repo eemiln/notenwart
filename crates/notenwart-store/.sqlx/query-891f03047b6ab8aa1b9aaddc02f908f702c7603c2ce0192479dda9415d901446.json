@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.parts SET source = $2, label = $3, instrument = $4, number = $5, pages = $6,\n                updated_at = CASE WHEN $7 THEN now() ELSE updated_at END WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Int2",
+        "Int4Array",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "891f03047b6ab8aa1b9aaddc02f908f702c7603c2ce0192479dda9415d901446"
+}

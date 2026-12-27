@@ -1,33 +1,52 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What notenwart does for whoever asks, with their role checked in one place: setting up an organisation's library,
-//! looking after its people and importing them from a table. Accounts are kernoid's, the space with its persons and
+//! looking after its people and importing them from a table, its works with their PDFs and parts, its instruments and
+//! ensembles. Accounts are kernoid's, the space with its persons and
 //! groups is aktujo's, everything else is in `notenwart-store`; `notenwart-api` turns HTTP into calls of this crate.
 //!
 //! What changes something consists of several steps in several stores: run it to its end, also when whoever asked has gone.
 
+mod catalogue;
+mod documents;
+mod ensembles;
 mod error;
 mod holder;
 mod import;
 mod library;
 mod people;
+mod pictures;
+mod works;
 
 use std::sync::Arc;
 
 use aktujo_server::{Account, Caller, Organisation};
 use aktujo_service::{PersonId, SpaceId, StreamId};
 use kernoid_accounts::Identity;
-use notenwart_core::{Language, Role};
+use notenwart_core::{Language, Role, import::name};
 use notenwart_store::{PgPool, libraries};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Semaphore};
 use uuid::Uuid;
 
+use pictures::Pictures;
+
+pub use documents::File;
+pub use ensembles::{Candidate, EnsembleDetail, EnsembleMember, EnsembleView};
 pub use error::{Error, Refusal, Result};
 pub use holder::Music;
 pub use import::Imported;
 pub use library::{LibraryView, Status};
 pub use notenwart_core as core;
-pub use notenwart_store::{ensembles::Ensemble, instruments::Instrument};
+pub use notenwart_store::{
+    ensembles::{Ensemble, Played, Plays},
+    instruments::{Instrument, InstrumentFamily, Written},
+    works::{Cut, Listed, Part, Source, Work},
+};
 pub use people::{Added, Link, NewPerson, Person};
+pub use pictures::{Picture, Size};
+pub use works::{Filter, Suggestions, WorkView};
+
+/// How many PDFs are read, cut or drawn at once: each takes a processor and memory for the whole file.
+const DRAWING: usize = 2;
 
 /// notenwart on a running server.
 #[derive(Debug, Clone)]
@@ -38,6 +57,11 @@ pub struct Service {
     public_url: Arc<str>,
     /// Changes to who is in a library go one after the other: they read, decide and write in several stores.
     changing: Arc<Mutex<()>>,
+    /// Whoever writes which documents are used, or puts one into the bin, is alone with it: the same file for two works
+    /// is one document.
+    filing: Arc<Mutex<()>>,
+    drawing: Arc<Semaphore>,
+    pictures: Pictures,
 }
 
 /// The library of whoever asks, and who they are in it.
@@ -53,22 +77,15 @@ pub(crate) struct Here {
 
 impl Service {
     pub fn new(db: PgPool, identity: Identity, public_url: &str) -> Self {
-        Self { db, identity, public_url: public_url.into(), changing: Arc::default() }
-    }
-
-    /// The instruments of the organisation.
-    pub async fn instruments(&self, caller: &Caller) -> Result<Vec<Instrument>> {
-        let here = self.here(caller).await?;
-        Ok(notenwart_store::instruments::list(&self.db, here.id).await?)
-    }
-
-    /// The ensembles: for whoever reads the library all of them, for a member their own.
-    pub async fn ensembles(&self, caller: &Caller) -> Result<Vec<Ensemble>> {
-        let here = self.here(caller).await?;
-        if here.role != Role::Member {
-            return Ok(notenwart_store::ensembles::list(&self.db, here.id).await?);
+        Self {
+            db,
+            identity,
+            public_url: public_url.into(),
+            changing: Arc::default(),
+            filing: Arc::default(),
+            drawing: Arc::new(Semaphore::new(DRAWING)),
+            pictures: Pictures::default(),
         }
-        Ok(notenwart_store::ensembles::of_account(&self.db, here.id, uuid(&caller.account.id)?).await?)
     }
 
     /// The library whoever asks is in.
@@ -95,6 +112,22 @@ impl Service {
         let here = self.here(caller).await?;
         if here.role == Role::Admin { Ok(here) } else { Err(Refusal::NeedsAdmin.into()) }
     }
+
+    /// The same, for the staff.
+    pub(crate) async fn as_staff(&self, caller: &Caller) -> Result<Here> {
+        let here = self.here(caller).await?;
+        if here.role.is_staff() { Ok(here) } else { Err(Refusal::NeedsStaff.into()) }
+    }
+
+    /// The same, for whoever may see every work.
+    pub(crate) async fn as_reader(&self, caller: &Caller) -> Result<Here> {
+        let here = self.here(caller).await?;
+        if here.role.reads_library() { Ok(here) } else { Err(Refusal::NeedsLeader.into()) }
+    }
+}
+
+pub(crate) fn valid_name(text: &str) -> Result<String> {
+    name(text).ok_or(Refusal::Name.into())
 }
 
 /// The person an account is in the library, if any.

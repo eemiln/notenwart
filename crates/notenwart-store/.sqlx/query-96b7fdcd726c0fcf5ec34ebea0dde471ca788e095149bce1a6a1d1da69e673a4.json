@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.ensemble_member_plays (ensemble, account, instrument, number)\n         SELECT ensemble, account, $2, number FROM notenwart.ensemble_member_plays WHERE instrument = $1\n         ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "96b7fdcd726c0fcf5ec34ebea0dde471ca788e095149bce1a6a1d1da69e673a4"
+}

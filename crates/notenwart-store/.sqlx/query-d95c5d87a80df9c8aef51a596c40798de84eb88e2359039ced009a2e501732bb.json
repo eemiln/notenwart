@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.parts SET instrument = $2 WHERE instrument = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d95c5d87a80df9c8aef51a596c40798de84eb88e2359039ced009a2e501732bb"
+}

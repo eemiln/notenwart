@@ -48,17 +48,47 @@ fn status(refusal: &Refusal) -> StatusCode {
         Refusal::NotInLibrary
         | Refusal::NeedsAdmin
         | Refusal::NeedsStaff
+        | Refusal::NeedsLeader
+        | Refusal::NeedsLeading
         | Refusal::NeedsAdministrator
         | Refusal::NeedsAccounts
         | Refusal::HasMoreRights => StatusCode::FORBIDDEN,
-        Refusal::UnknownPerson => StatusCode::NOT_FOUND,
+        Refusal::UnknownPerson
+        | Refusal::UnknownWork
+        | Refusal::UnknownSource
+        | Refusal::UnknownPage
+        | Refusal::UnknownPart
+        | Refusal::UnknownInstrument
+        | Refusal::UnknownFamily
+        | Refusal::UnknownEnsemble => StatusCode::NOT_FOUND,
         Refusal::NotSetUp
         | Refusal::SetUpAlready
         | Refusal::LastAdmin
         | Refusal::Oneself
         | Refusal::AlreadyThere
-        | Refusal::AddressInUse => StatusCode::CONFLICT,
-        Refusal::Name | Refusal::Address | Refusal::Rows | Refusal::Accounts(_) => StatusCode::UNPROCESSABLE_ENTITY,
+        | Refusal::AddressInUse
+        | Refusal::NameTaken
+        | Refusal::InUse
+        | Refusal::UploadedAlready(_) => StatusCode::CONFLICT,
+        Refusal::MembersDoNotLead
+        | Refusal::NoSuchSource
+        | Refusal::NoSuchInstrument
+        | Refusal::NoSuchFamily
+        | Refusal::IntoItself
+        | Refusal::Name
+        | Refusal::Address
+        | Refusal::Rows
+        | Refusal::Title
+        | Refusal::Difficulty
+        | Refusal::Duration
+        | Refusal::Label
+        | Refusal::Number
+        | Refusal::Pages
+        | Refusal::Key
+        | Refusal::Aliases
+        | Refusal::PlaysTwice
+        | Refusal::NotPdf(_)
+        | Refusal::Accounts(_) => StatusCode::UNPROCESSABLE_ENTITY,
     }
 }
 

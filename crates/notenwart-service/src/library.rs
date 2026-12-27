@@ -4,10 +4,10 @@
 use aktujo_server::{Account, Caller, Organisation};
 use aktujo_service::{Audience, Grant, Owners, Right, Role as SpaceRole, SpaceId, SpaceSettings, StreamId, To};
 use kernoid_accounts::role::Permission;
-use notenwart_core::{Language, Role, import::name, instruments::built_in};
+use notenwart_core::{Language, Role, instruments::built_in};
 use notenwart_store::{instruments, libraries};
 
-use crate::{Error, Refusal, Result, Service, blocking, person_of, uuid};
+use crate::{Error, Refusal, Result, Service, blocking, person_of, uuid, valid_name};
 
 /// The library, for someone in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,7 +59,7 @@ impl Service {
 
     /// Sets up the library of the organisation; whoever asks – an administrator of it – becomes its first admin.
     pub async fn set_up(&self, caller: &Caller, title: &str, language: Language) -> Result<()> {
-        let title = name(title).ok_or(Refusal::Name)?;
+        let title = valid_name(title)?;
         let id = uuid(caller.organisation.name())?;
         if !self.identity.rights(id, uuid(&caller.account.id)?).await?.holds(Permission::TenantManage) {
             return Err(Refusal::NeedsAdministrator.into());
