@@ -1,39 +1,34 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# One image: the Rust server with the web app embedded.
+# One image: the server with the web app built in. OPEN: how it is run – Compose, backup and restore – comes with 0.2.0
+# (docs/rfc/0001-on-kernoid-and-aktujo.md, phase 6); this file has not been built since the rebuild.
 
 FROM node:26-bookworm-slim AS web
-RUN corepack enable
+RUN npm install -g pnpm@12.13.0
 WORKDIR /src
-COPY api api
-COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml web/.npmrc web/
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml web/
 RUN cd web && pnpm install --frozen-lockfile
 COPY web web
 RUN cd web && pnpm build
 
 FROM rust:1-bookworm AS server
+RUN apt-get update && apt-get install -y --no-install-recommends cmake
 WORKDIR /src
 # rust-toolchain.toml pins the toolchain; rustup in the image fetches it.
-COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-COPY .sqlx .sqlx
+COPY Cargo.toml Cargo.lock rust-toolchain.toml README.md ./
 COPY crates crates
-# Queries are checked against .sqlx (`cargo sqlx prepare --workspace -- --all-targets`), not a live database.
+COPY --from=web /src/crates/notenwart-web/web crates/notenwart-web/web
+# The queries are checked against crates/notenwart-store/.sqlx, not a live database.
 ENV SQLX_OFFLINE=true
-COPY --from=web /src/web/dist web/dist
 RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
-# poppler-utils and tesseract read the text of sheet music (crates/notenwart-app/src/recognize.rs).
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
-        poppler-utils tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 notenwart \
     && install -d -o notenwart -g notenwart /var/lib/notenwart
 COPY --from=server /src/target/release/notenwart /usr/local/bin/notenwart
 USER notenwart
 WORKDIR /var/lib/notenwart
-# Used with STORAGE=fs (the default); with S3 the volume stays empty.
-ENV STORAGE_PATH=/var/lib/notenwart/data
 VOLUME /var/lib/notenwart
-EXPOSE 8080
 ENTRYPOINT ["notenwart"]
-CMD ["serve"]
+CMD ["serve", "--config", "/etc/notenwart/notenwart.toml"]

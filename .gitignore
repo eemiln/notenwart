@@ -1,6 +1,7 @@
 /target
 /_to_delete
+/crates/notenwart-web/web
+/notenwart.toml
+/data
 .env
 .DS_Store
-/deploy/.env
-/data

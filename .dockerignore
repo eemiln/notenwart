@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 target
+data
+notenwart.toml
 web/node_modules
-web/dist
+crates/notenwart-web/web
 _to_delete
 .git
