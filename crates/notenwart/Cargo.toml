@@ -8,10 +8,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-readme = "../../README.md"
+readme = "README.md"
 keywords = ["sheet-music", "music", "library", "choir", "orchestra"]
 categories = ["multimedia", "web-programming::http-server"]
-publish.workspace = true
 
 [dependencies]
 aktujo-server.workspace = true

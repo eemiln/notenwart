@@ -14,7 +14,7 @@ FROM rust:1-bookworm AS server
 RUN apt-get update && apt-get install -y --no-install-recommends cmake
 WORKDIR /src
 # rust-toolchain.toml pins the toolchain; rustup in the image fetches it.
-COPY Cargo.toml Cargo.lock rust-toolchain.toml README.md ./
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates crates
 COPY --from=web /src/crates/notenwart-web/web crates/notenwart-web/web
 # The queries are checked against crates/notenwart-store/.sqlx, not a live database.

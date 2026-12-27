@@ -21,6 +21,8 @@ opens sheet music**, not players and leaders, and the data of 0.1.0 cannot be ta
   ensembles.
 - Pages to split are drawn at the server, no longer in the browser.
 - A PDF may have at most 200 MiB; this is no setting any more.
+- The crates are made for crates.io, from the next release on: `cargo install --locked notenwart` builds the program,
+  the web app in it.
 - `notenwart migrate` is gone: `serve` makes and updates the tables. `notenwart tui` is not there yet.
 
 ## [0.1.0] – 2026-10-29

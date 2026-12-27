@@ -10,7 +10,7 @@ SPDX-FileCopyrightText = "falkOSS – Falcon Lake Open Source Software gUG (haft
 
 # Generated, JSON and configuration files of the server and the web app, and the repository's own notes.
 [[annotations]]
-path = ["README.md", "CLAUDE.md", "CHANGELOG.md", "**/.gitignore", ".dockerignore",
+path = ["README.md", "crates/*/README.md", "CLAUDE.md", "CHANGELOG.md", "**/.gitignore", ".dockerignore",
   "Cargo.lock", "crates/notenwart-store/.sqlx/**", "web/package.json", "web/pnpm-lock.yaml", "web/tsconfig.json",
   "web/src/lib/api/schema.d.ts", "web/public/manifest.webmanifest"]
 precedence = "aggregate"

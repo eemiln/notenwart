@@ -10,8 +10,6 @@ rust-version = "1.99"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/notenwart/notenwart"
 homepage = "https://notenwart.app"
-# Until the names are taken on crates.io; then every crate is published with 0.2.0.
-publish = false
 
 # Open ranges, so that other programs can build the crates in; Cargo.lock pins the versions, each the newest that is at
 # least 14 days old (scripts/check-age.py).

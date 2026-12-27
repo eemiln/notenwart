@@ -93,7 +93,10 @@ git commit -s
 
 Raise the version in `Cargo.toml`, write `api/openapi.json` again (it carries the version), turn `[Unreleased]` in
 `CHANGELOG.md` into the version's section with its date, and check with `scripts/release-check.sh X.Y.Z`. A tag `vX.Y.Z`
-on a commit of `main` starts the release; it waits for a maintainer's approval before anything is published.
+on a commit of `main` starts the release; it waits for a maintainer's approval before anything is published: every crate
+on crates.io, the container image, the release on GitHub. Try the crates before with `cargo publish --workspace
+--dry-run`, after `pnpm --dir web build` – `notenwart-web` is packed with the web app in it. A new crate needs its
+placeholder on crates.io first (falkoss/starterpack, `docs/setup.md`).
 
 ## This documentation
 

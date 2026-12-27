@@ -8,11 +8,11 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme = "README.md"
 keywords = ["notenwart", "web-app", "sheet-music"]
 categories = ["web-programming::http-server"]
-publish.workspace = true
 # The web app, built by `pnpm build` in web/ of the repository into web/ here (ignored by git), is part of the crate.
-include = ["src/**/*.rs", "web/**/*"]
+include = ["src/**/*.rs", "web/**/*", "README.md", "LICENSE"]
 
 [dependencies]
 axum.workspace = true

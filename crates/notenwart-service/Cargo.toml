@@ -8,9 +8,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme = "README.md"
 keywords = ["notenwart", "sheet-music", "library"]
 categories = ["multimedia"]
-publish.workspace = true
 
 [dependencies]
 aktujo-scan.workspace = true
