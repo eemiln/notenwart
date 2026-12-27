@@ -1,0 +1,213 @@
+---
+title: "0001 On kernoid and aktujo"
+parent: Design
+nav_order: 1
+---
+
+# 0001 On kernoid and aktujo: notenwart keeps what is about sheet music
+
+State: accepted on 2026-12-25, being built. Replaces the design of 0.1.0; its code and its specification are on the branch
+`pre-aktujo`. What is not verified or not decided is marked OPEN.
+
+## Summary
+
+notenwart 0.1.0 brought everything itself: accounts, sign-in, single sign-on, mail, notifications, files, reading scans,
+exports and erasure. [kernoid](https://github.com/kernoid/kernoid) and [aktujo](https://github.com/aktujo/aktujo) have all
+of that now, and better. So notenwart becomes one program with both built in, and keeps only what is about sheet music:
+works, instruments, ensembles, programmes, loans, markings, splitting, the viewer.
+
+**The rule:** what is missing and useful to others is added to kernoid or aktujo, not rebuilt here.
+
+There is no migration of data from 0.1.0: an installation is set up anew.
+
+## The program
+
+```
+browser ──► notenwart (one program, AGPL)
+             ├─ kernoid, built in    accounts, sign-in, notifications, jobs, limits, export and erasure
+             ├─ aktujo-server        one space for each organisation: PDFs, parts, recordings, reading, search,
+             │                       roles, groups, audiences
+             └─ notenwart            works, instruments, ensembles, programmes, loans, markings, splitting, viewer
+             PostgreSQL (schemas kernoid and notenwart), and a folder or S3 for the originals
+```
+
+| What | Where | In notenwart |
+|---|---|---|
+| Sign-in, passwords, passkeys, second factor, single sign-on, sessions | kernoid | nothing |
+| People | kernoid's accounts, each a person in the space | the CSV and what they play |
+| Notifications, in the app and by mail | kernoid | the kinds and their texts |
+| Reminders, recomputing | kernoid's jobs | the handlers |
+| Export and erasure of a person | kernoid | a holder for its own tables |
+| Source PDFs, parts, recordings | documents in aktujo | which work and pages they belong to |
+| Text layer and OCR | aktujo | rules that know sheet music, as a recogniser |
+| Who sees a part | aktujo enforces the audience | the rule that computes it |
+| Works, instruments, ensembles, programmes, loans, markings | – | tables of its own |
+| Splitting, printing with markings, guest links with a viewer, offline use | – | stays here |
+
+### How they fit together
+
+- `aktujo-server` is the frame: notenwart gives it its routes, its holder and the path of its web app
+  (`aktujo_server::Program`), and gets the caller of a request with their organisation. The settings file is aktujo's.
+- The tables of kernoid and aktujo are in the schema `kernoid`, notenwart's in the schema `notenwart` of the same database.
+  notenwart never reads or writes the others' tables by itself. Alternatives: tables declared as a part of
+  `kernoid-db` in the shared schema – rejected, it knows no joins, which programmes, set lists and the rule of visibility
+  live from.
+- The web app is at `/notenwart/`, the API at `/notenwart/api/v1`. `/` leads there. The two pages that are kernoid's –
+  signing in at `/login`, one's account at `/app/` – carry kernoid's name for now.
+- One server is one process on one database, as aktujo's is.
+
+| Crate | What |
+|---|---|
+| `notenwart-core` | rules without I/O: roles, the built-in instruments, the plan of an import, PDF pages |
+| `notenwart-store` | the schema and every SQL query |
+| `notenwart-service` | every command and query, with the caller's role checked |
+| `notenwart-api` | the HTTP API and its description |
+| `notenwart-web` | the web app, built in |
+| `notenwart` | the program |
+
+## Organisations, people and roles
+
+An organisation is a tenant of kernoid. Its **library** is one space of aktujo, founded when its administrator sets it up;
+which one it is, notenwart keeps. Any account may found other spaces through aktujo's API: they are private to their
+members and never the library.
+
+| Role | In the space | May |
+|---|---|---|
+| `admin` | aktujo's own role with every right | people and roles, everything below |
+| `library` | read, write, groups, share, link, lock, unlock, purge | the library, every ensemble, who leads |
+| `leader` | read | read the whole library; in the ensembles they lead, members and works |
+| `member` | read | their parts, their ensembles |
+
+The role is one per organisation; *leading* is per ensemble and needs the role `leader` or higher. Members never see who else
+is a member: pupils are often minors.
+
+New documents belong to the space and are shown to the group **staff** – everyone with the role `admin` or `library` –, so
+that nothing is shown to all by accident, whichever interface it comes through.
+
+**Being an admin here is not being an administrator of kernoid.** An admin of the library gives roles in it and takes people
+out. Making accounts and links to choose a password needs kernoid's permission `accounts.manage` as well, and a link is
+only made for an account that holds nothing the asker does not hold: otherwise an admin of the library could take over the
+server. Whoever sets the library up has both. OPEN: whether the role `admin` should bring kernoid's role `user_manager`
+with it.
+
+An address below one of the organisation's domains is an account's own; any other is a contact address the admin vouches
+for, with which people sign in as well.
+
+**Import from a table.** Every row is checked before anything changes. Then accounts are made, persons added, and ensembles
+filled in one transaction. The three are kept by different parts of the server, so a failure in between leaves accounts
+without an ensemble; the same table can be imported again, and what is there already is left as it is.
+
+## Data model
+
+Everything is keyed by the organisation (`uuid` of kernoid's tenant) through its library, and names accounts by kernoid's
+`uuid`; there is no table of people. Documents are named by aktujo's id.
+
+| Table | What |
+|---|---|
+| `libraries` | an organisation's space, its staff group, language, whether pictures of people are shown, steps ticked off |
+| `instrument_families`, `instruments` | the organisation's catalogue, a copy of the built-in one to begin with |
+| `works` | title, composer, arranger, lyricist, publisher, instrumentation, difficulty, duration, source, notes, tags, number at the performing rights society, place in the paper archive |
+| `sources` | the PDFs uploaded for a work: document and number of pages |
+| `parts` | label, instrument, number, pages of a source, and the document they became |
+| `recordings` | document, full or practice, recorded or generated, and the part or voice it is of |
+| `ensembles` | name, description, symbol, colour, logo |
+| `ensemble_members`, `ensemble_member_plays` | who is in it, who leads, instruments and numbers (none: every number) |
+| `ensemble_works` | what it plays |
+| `ensemble_groups` | the groups of the space that stand for an ensemble's leaders and for each instrument and number |
+| `part_grants` | one more part for one member |
+| `programmes`, `programme_items` | concerts: works and breaks in one order, each with a note |
+| `annotations`, `shared_annotations` | strokes of a person on a part, and of an ensemble's leaders |
+| `loans` | printed parts lent, to an account or a name |
+| `guest_links`, `guest_link_parts` | parts for someone without an account; of the token only its hash |
+
+Not here, unlike 0.1.0: users, sessions, sign-in tokens, notifications and their settings, images of people, the record of
+deletions – all kernoid's.
+
+**Accounts in the tables.** Every column that names an account is covered by notenwart's holder: the export contains it, the
+erasure removes the row or the name. A test reads the schema and fails for a column nobody covers.
+
+## Who sees a part
+
+As in 0.1.0: a member sees a part when one of their ensembles plays its work and they play its instrument there – the same
+number, or either side has none. Leaders see every part of their ensembles' works. A single part can be granted to one
+member, as long as both stay in the ensemble.
+
+aktujo enforces it. For each ensemble there is a group of its leaders, and one for each instrument and number played, with
+one for "no number". The audience of a part is computed from the ensembles that play its work:
+
+- always the staff, and the leaders of each ensemble;
+- for a part of instrument *i* with number *n*: the groups (*i*, *n*) and (*i*, none);
+- for a part of instrument *i* without a number: every group of *i*;
+- each person it was granted to.
+
+A change of members, works or parts asks for this again as a job that can be repeated. Then the same border holds in every
+interface, aktujo's own too.
+
+## Phases
+
+| Phase | Result | State |
+|---|---|---|
+| 1 | aktujo: faster changes, several at once, a server that can be extended, byte ranges | released with aktujo 0.8.0 |
+| 2 | the frame: one program, setting up, roles, people, import from a table, all tables | this branch |
+| 3 | the library: works, instruments, upload, splitting, import of a folder, recognition | OPEN |
+| 4 | ensembles, groups and audiences, "My music", the viewer, offline | OPEN |
+| 5 | programmes, set list, markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
+| 6 | container, backup, handbook, release 0.2.0 | OPEN |
+
+### What 0.1.0 had and this branch does not have yet
+
+The tables are there; the code of 0.1.0 is on `pre-aktujo` and moves over in these phases. Nothing here is given up unless
+it says so.
+
+**Phase 3 – library**
+- works: create, change, delete, search, filter by tag, suggestions while typing, tags, bulk actions
+- instruments and families: rename, add, order, merge, delete (reading them is there)
+- upload of PDFs with progress, refusal of duplicates, a limit of size
+- the split editor with thumbnails; "Recognise parts" of a PDF with all parts
+- import of a folder or ZIP (unpacked at the server with `kernoid-codec`), with the preview
+- recognition of title, composer, arranger, publisher and part, from text or OCR; the optional external AI
+- the paper archive's place of a work
+
+**Phase 4 – ensembles and playing**
+- ensembles: create, change, delete, members, what they play, who leads, works (the import from a table makes and fills them;
+  listing them is there)
+- single parts for one member
+- groups and audiences as above
+- "My music"; the viewer with half-page turns, two pages, pedals, wake lock; downloads
+- parts on the device for playing offline, the service worker. A browser that used 0.1.0 at the same address still has its
+  service worker at `/`: the server has to answer `/service-worker.js` with one that removes itself
+- people in bulk: add to or remove from an ensemble, change roles, select former members
+- pictures: logo of the organisation, logo and symbol of an ensemble, pictures of people
+
+**Phase 5 – around it**
+- programmes with breaks, times and running order; the set list for a performing rights society, as print and CSV
+- markings of one's own and shared ones, offline edits, printing with markings
+- recordings with a player, speed and A–B repeat
+- loans with due dates and reminders
+- guest links with the viewer; wrong attempts are limited by kernoid
+- notifications: new parts, programmes, loans, shared markings, guest links that end
+- the system page with the checklist and a test mail
+- the terminal interface for the operator
+- links in one's own export to what is behind the ids
+
+**Phase 6 – running it**
+- the container image, Compose, backup and restore, the user guide in English and German
+
+**Given up**
+- signing in with a link by mail: a password, a passkey or single sign-on instead; invitations are links to choose a
+  password
+- `NOTENWART_*` settings, `STORAGE`, `SMTP_URL`: kernoid's and aktujo's settings instead
+- poppler and Tesseract: aktujo reads in Rust. OPEN: whether it reads scans of sheet music as well
+
+## What is needed from kernoid and aktujo
+
+| | What | State |
+|---|---|---|
+| K1 | the sign-in page with the program's name and logo | being built for kernoid 0.12 |
+| K2 | a program that has `/` for itself; until then `/` can only lead on | being built for kernoid 0.12 |
+| K3 | embedding a web app, and a typed client for the browser | being built for kernoid 0.12; `rust-embed` and `openapi-fetch` until then |
+
+## Backup
+
+A backup holds PostgreSQL, the originals and **two** keys: kernoid's `encryption.main_key` and aktujo's `key_file`. Without
+both, every sheet is lost. The public address cannot be changed after the first start (OPEN in aktujo).
