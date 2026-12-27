@@ -1,25 +1,38 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [package]
 name = "notenwart"
-description = "Self-hosted sheet music library for music schools, orchestras and ensembles"
+description = "Sheet music for choirs, orchestras and bands: a self-hosted library in one program"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["sheet-music", "music", "library", "choir", "orchestra"]
+categories = ["multimedia", "web-programming::http-server"]
 publish.workspace = true
 
 [dependencies]
+aktujo-server.workspace = true
+axum.workspace = true
+kernoid-accounts.workspace = true
+kernoid-runtime = { workspace = true, features = ["cli", "error", "logging", "serve"] }
+kernoid-store.workspace = true
 notenwart-api.workspace = true
-notenwart-app.workspace = true
+notenwart-service.workspace = true
 notenwart-store.workspace = true
-notenwart-tui.workspace = true
-anyhow.workspace = true
-clap.workspace = true
-dotenvy.workspace = true
+notenwart-web.workspace = true
 tokio.workspace = true
+tokio-util.workspace = true
 tracing.workspace = true
-tracing-subscriber.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tower.workspace = true
+uuid.workspace = true
 
 [lints]
 workspace = true

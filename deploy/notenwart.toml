@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Settings of a notenwart on one's own computer, for trying it out and for development. Copy it to notenwart.toml
+# (git-ignored) and fill in the database, the paths and the key: `openssl rand -hex 32`. Every setting of aktujo and kernoid works here.
+
+# Where people reach the server. For anything but one's own computer https, by TLS here or a proxy in front.
+public_url = "http://notenwart.localhost:18080"
+# aktujo's key, made on the first start. Belongs in every backup.
+key_file = "/var/lib/notenwart/aktujo.key"
+
+[kernoid.http]
+listen = "127.0.0.1:18080"
+public_scheme = "http"
+public_port = 18080
+
+[kernoid.database]
+# The role the server works as; it owns nothing. The tables belong to the role of migrate_url.
+url = "postgres://notenwart_server:change-me@127.0.0.1:5432/notenwart"
+migrate_url = "postgres://notenwart:change-me@127.0.0.1:5432/notenwart"
+
+[kernoid.blob]
+kind = "folder"
+# An absolute path.
+path = "/var/lib/notenwart/originals"
+
+[kernoid.encryption]
+# 32 bytes in hexadecimal. Belongs in every backup: without it the data cannot be read.
+main_key = ""

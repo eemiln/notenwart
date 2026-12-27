@@ -1,150 +1,203 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+//! The HTTP API of notenwart, below [`PATH`]. Who asks is found out by aktujo's server, over the session of kernoid or a
+//! token of it; what they may do is decided in `notenwart-service`. The description, `api/openapi.json`, is made from
+//! this code.
 
-//! The open API of notenwart: HTTP and JSON under `/api`, described in `api/openapi.json` (the contract, MIT), and
-//! the web app around it, embedded into the binary. Like every interface, it works through `notenwart-app` only: a
-//! handler takes the request apart (path, query, JSON, multipart, cookies), finds the caller ([`auth::SignedIn`])
-//! and calls a command, then turns the answer into a status, headers and JSON. No queries and no rules here.
+mod answers;
+mod views;
 
-mod annotations;
-pub mod auth;
-mod catalogue;
-mod ensembles;
-pub mod error;
-mod files;
-mod guests;
-mod images;
-mod import;
-mod library;
-mod loans;
-mod notify;
-pub mod openapi;
-mod people;
-mod privacy;
-mod programs;
-mod recordings;
-mod sso;
-mod system;
-mod web;
-
-use axum::extract::{Request, State};
-use axum::http::{Method, StatusCode, header};
-use axum::middleware::{self, Next};
-use axum::response::{IntoResponse, Response};
-use axum::routing::get;
-use axum::{Json, Router};
-use notenwart_app::App;
-use serde::Serialize;
-use tower_http::compression::CompressionLayer;
-use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
-use tower_http::trace::TraceLayer;
+use aktujo_server::Caller;
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, Path, State, rejection::JsonRejection},
+    http::StatusCode,
+    routing::{get, patch, post},
+};
+use notenwart_service::Service;
 use utoipa::OpenApi;
+use uuid::Uuid;
 
-/// `/api/*` is the JSON API (see `api/openapi.json`); everything else is the web app.
-pub fn router(state: App) -> Router {
-    Router::new()
-        .nest("/api", api(state.config.max_upload))
-        .fallback(web::serve)
-        .layer(middleware::from_fn(same_origin))
-        // JSON and the web app shrink a lot; PDFs, audio and images are compressed already.
-        .layer(
-            CompressionLayer::new().compress_when(
-                SizeAbove::new(1024)
-                    .and(NotForContentType::new("application/pdf"))
-                    .and(NotForContentType::new("audio/"))
-                    .and(NotForContentType::new("image/")),
-            ),
-        )
-        .layer(TraceLayer::new_for_http())
-        .with_state(state)
-}
+use answers::{Answer, Refused, to_the_end};
+use views::{
+    AddedPerson, EnsembleView, ImportResult, ImportedTable, InstrumentView, NewLibrary, NewPerson, NewRole,
+    PasswordLink, PersonView, Problem, StatusView,
+};
 
-/// Serves the API and the web app on `listener` until `shutdown` completes.
-pub async fn serve(
-    listener: tokio::net::TcpListener,
-    state: App,
-    shutdown: impl Future<Output = ()> + Send + 'static,
-) -> std::io::Result<()> {
-    axum::serve(listener, router(state)).with_graceful_shutdown(shutdown).await
-}
+/// Where the API is.
+pub const PATH: &str = "/notenwart/api/v1";
 
-fn api(max_upload: usize) -> Router<App> {
-    Router::new()
-        .route("/health", get(health))
-        .route("/openapi.json", get(|| async { Json(openapi::ApiDoc::openapi()) }))
-        .merge(auth::router())
-        .merge(people::router())
-        .merge(catalogue::router())
-        .merge(loans::router())
-        .merge(privacy::router())
-        .merge(sso::router())
-        .merge(notify::router())
-        .merge(guests::router())
-        .merge(images::router())
-        .merge(system::router())
-        .merge(recordings::router(max_upload))
-        .merge(import::router())
-        .merge(ensembles::router())
-        .merge(programs::router())
-        .merge(annotations::router())
-        .merge(library::router(max_upload))
-        .fallback(|| async { StatusCode::NOT_FOUND })
-}
+/// The largest table to import: 2000 rows with long names fit.
+const TABLE: usize = 4 * 1024 * 1024;
 
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct Health {
-    #[schema(schema_with = notenwart_app::schema::strings::<HealthStatus>)]
-    status: &'static str,
-    /// Server version (semver).
-    version: &'static str,
-    #[schema(schema_with = notenwart_app::schema::strings::<DatabaseStatus>)]
-    database: &'static str,
-}
+type Body<T> = Result<Json<T>, JsonRejection>;
 
-/// The values of `Health::status`.
-struct HealthStatus;
-impl notenwart_app::schema::Strings for HealthStatus {
-    const VALUES: &[&str] = &["ok", "degraded"];
-}
-
-/// The values of `Health::database`.
-struct DatabaseStatus;
-impl notenwart_app::schema::Strings for DatabaseStatus {
-    const VALUES: &[&str] = &["ok", "unavailable"];
-}
-
-#[utoipa::path(
-    get,
-    path = "/health",
-    tag = "system",
-    operation_id = "getHealth",
-    summary = "Server and database status",
-    responses(
-        (status = 200, description = "The server and its database are up.", body = crate::Health),
-        (status = 503, description = "The server runs, but the database is unavailable.", body = crate::Health),
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "notenwart",
+        description = "The sheet music library of an organisation: its people, instruments and ensembles.\n\nWho asks \
+                       signs in at kernoid: with its session cookie – then every request that changes something carries \
+                       the header `kernoid-csrf` – or with a token. An answer below 500 that is no success has a `code` \
+                       to go by.",
+        license(name = "MIT", identifier = "MIT")
     ),
-    security(),
+    paths(
+        status, set_up, people, add_person, change_person, remove_person, make_link, import_people, instruments,
+        ensembles
+    ),
+    tags(
+        (name = "library", description = "The library of the organisation and who asks"),
+        (name = "people", description = "Who is in the library"),
+        (name = "music", description = "Instruments and ensembles")
+    )
 )]
-async fn health(State(state): State<App>) -> (StatusCode, Json<Health>) {
-    let database_ok = notenwart_app::database_ok(&state).await;
-    let code = if database_ok { StatusCode::OK } else { StatusCode::SERVICE_UNAVAILABLE };
-    let health = Health {
-        status: if database_ok { "ok" } else { "degraded" },
-        version: env!("CARGO_PKG_VERSION"),
-        database: if database_ok { "ok" } else { "unavailable" },
-    };
-    (code, Json(health))
+struct Description;
+
+/// The description of the API.
+pub fn openapi() -> String {
+    let mut description = Description::openapi();
+    description.info.version = env!("CARGO_PKG_VERSION").into();
+    let mut json = description.to_pretty_json().unwrap_or_default();
+    json.push('\n');
+    json
 }
 
-/// Refuses cross-site requests that change something. The session cookie is SameSite=Lax already; this also
-/// covers browsers that send an Origin header for same-site but cross-origin requests.
-async fn same_origin(request: Request, next: Next) -> Response {
-    let safe = matches!(*request.method(), Method::GET | Method::HEAD | Method::OPTIONS);
-    if !safe && let Some(origin) = request.headers().get(header::ORIGIN) {
-        let origin_host = origin.to_str().ok().and_then(|o| o.split_once("://")).map(|(_, host)| host.to_string());
-        let host = request.headers().get(header::HOST).and_then(|h| h.to_str().ok());
-        if origin_host.is_none() || origin_host.as_deref() != host {
-            return (StatusCode::FORBIDDEN, "cross-origin request refused").into_response();
-        }
+/// The routes as [`aktujo_server::Server::router_with`] takes them: those answered soon, and those that take their time.
+pub fn routes(service: Service) -> (Router, Router) {
+    let quick = Router::new()
+        .route(&at("/openapi.json"), get(async || ([("content-type", "application/json")], openapi())))
+        .route(&at("/status"), get(status))
+        .route(&at("/library"), post(set_up))
+        .route(&at("/people"), get(people).post(add_person))
+        .route(&at("/people/{account}"), patch(change_person).delete(remove_person))
+        .route(&at("/people/{account}/link"), post(make_link))
+        .route(&at("/instruments"), get(instruments))
+        .route(&at("/ensembles"), get(ensembles))
+        .with_state(service.clone());
+    let transfers = Router::new()
+        .route(&at("/people/import"), post(import_people).layer(DefaultBodyLimit::max(TABLE)))
+        .with_state(service);
+    (quick, transfers)
+}
+
+fn at(path: &str) -> String {
+    format!("{PATH}{path}")
+}
+
+/// Who asks, and whether the organisation has a library they are in.
+#[utoipa::path(get, path = "/notenwart/api/v1/status", tag = "library",
+    responses((status = 200, body = StatusView), (status = 401)))]
+async fn status(State(service): State<Service>, caller: Caller) -> Answer<Json<StatusView>> {
+    Ok(Json(service.status(&caller).await?.into()))
+}
+
+/// Sets up the library of the organisation, for an administrator of it, who becomes its first admin.
+#[utoipa::path(post, path = "/notenwart/api/v1/library", tag = "library", request_body = NewLibrary,
+    responses((status = 204), (status = 403, body = Problem), (status = 409, body = Problem),
+        (status = 422, body = Problem)))]
+async fn set_up(State(service): State<Service>, caller: Caller, body: Body<NewLibrary>) -> Answer<StatusCode> {
+    let Json(new) = body?;
+    to_the_end(async move { service.set_up(&caller, &new.name, new.language.into()).await }).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Everyone in the library, for the roles admin and library.
+#[utoipa::path(get, path = "/notenwart/api/v1/people", tag = "people",
+    responses((status = 200, body = Vec<PersonView>), (status = 403, body = Problem)))]
+async fn people(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<PersonView>>> {
+    Ok(Json(service.people(&caller).await?.into_iter().map(Into::into).collect()))
+}
+
+/// Adds someone, for an admin. Without an account of this address in the organisation one is made, which takes the right
+/// to manage its accounts; the answer then has the link where they choose their password.
+#[utoipa::path(post, path = "/notenwart/api/v1/people", tag = "people", request_body = NewPerson,
+    responses((status = 201, body = AddedPerson), (status = 403, body = Problem), (status = 409, body = Problem),
+        (status = 422, body = Problem)))]
+async fn add_person(
+    State(service): State<Service>,
+    caller: Caller,
+    body: Body<NewPerson>,
+) -> Answer<(StatusCode, Json<AddedPerson>)> {
+    let Json(new) = body?;
+    let added = to_the_end(async move { service.add_person(&caller, new.into()).await }).await?;
+    Ok((StatusCode::CREATED, Json(added.into())))
+}
+
+/// Gives someone another role, for an admin.
+#[utoipa::path(patch, path = "/notenwart/api/v1/people/{account}", tag = "people", request_body = NewRole,
+    params(("account" = Uuid, Path, description = "their account")),
+    responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem),
+        (status = 409, body = Problem)))]
+async fn change_person(
+    State(service): State<Service>,
+    caller: Caller,
+    Path(account): Path<Uuid>,
+    body: Body<NewRole>,
+) -> Answer<StatusCode> {
+    let Json(new) = body?;
+    to_the_end(async move { service.give_role(&caller, account, new.role.into()).await }).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Takes someone out of the library and its ensembles, for an admin. Their account stays.
+#[utoipa::path(delete, path = "/notenwart/api/v1/people/{account}", tag = "people",
+    params(("account" = Uuid, Path, description = "their account")),
+    responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem),
+        (status = 409, body = Problem)))]
+async fn remove_person(
+    State(service): State<Service>,
+    caller: Caller,
+    Path(account): Path<Uuid>,
+) -> Answer<StatusCode> {
+    to_the_end(async move { service.remove_person(&caller, account).await }).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Makes a link with which someone chooses their password, once; one made before does not work any more. For an admin who
+/// may manage the organisation's accounts and has every right they have.
+#[utoipa::path(post, path = "/notenwart/api/v1/people/{account}/link", tag = "people",
+    params(("account" = Uuid, Path, description = "their account")),
+    responses((status = 200, body = PasswordLink), (status = 403, body = Problem), (status = 404, body = Problem),
+        (status = 422, body = Problem)))]
+async fn make_link(
+    State(service): State<Service>,
+    caller: Caller,
+    Path(account): Path<Uuid>,
+) -> Answer<Json<PasswordLink>> {
+    Ok(Json(service.link(&caller, account).await?.into()))
+}
+
+/// Imports people with their ensembles and instruments from a table, for an admin. With a problem in any row nothing is
+/// done; with `trial` nothing is done either way. What is there already stays as it is.
+#[utoipa::path(post, path = "/notenwart/api/v1/people/import", tag = "people", request_body = ImportedTable,
+    responses((status = 200, body = ImportResult), (status = 403, body = Problem), (status = 422, body = Problem)))]
+async fn import_people(
+    State(service): State<Service>,
+    caller: Caller,
+    body: Body<ImportedTable>,
+) -> Answer<Json<ImportResult>> {
+    let Json(table) = body?;
+    let rows: Vec<_> = table.rows.into_iter().map(Into::into).collect();
+    let imported = to_the_end(async move { service.import(&caller, &rows, table.trial).await }).await?;
+    Ok(Json(imported.into()))
+}
+
+/// The instruments of the organisation, in its order.
+#[utoipa::path(get, path = "/notenwart/api/v1/instruments", tag = "music",
+    responses((status = 200, body = Vec<InstrumentView>), (status = 403, body = Problem)))]
+async fn instruments(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<InstrumentView>>> {
+    Ok(Json(service.instruments(&caller).await?.into_iter().map(Into::into).collect()))
+}
+
+/// The ensembles by name; a member sees their own.
+#[utoipa::path(get, path = "/notenwart/api/v1/ensembles", tag = "music",
+    responses((status = 200, body = Vec<EnsembleView>), (status = 403, body = Problem)))]
+async fn ensembles(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<EnsembleView>>> {
+    Ok(Json(service.ensembles(&caller).await?.into_iter().map(Into::into).collect()))
+}
+
+impl From<JsonRejection> for Refused {
+    fn from(rejection: JsonRejection) -> Self {
+        Refused::new(rejection.status(), "request", rejection.body_text())
     }
-    next.run(request).await
 }

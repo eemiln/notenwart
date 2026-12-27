@@ -1,21 +1,26 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [package]
 name = "notenwart-store"
-description = "Where the data of notenwart lives: PostgreSQL and the object store"
+description = "The tables of notenwart in PostgreSQL and every query on them"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+keywords = ["notenwart", "sheet-music", "postgresql"]
+categories = ["database"]
 publish.workspace = true
+# The queries are checked against .sqlx/ where there is no database.
+include = ["src/**/*.rs", "migrations/*.sql", ".sqlx/*.json"]
 
 [dependencies]
-notenwart-core = { workspace = true, features = ["sqlx"] }
-anyhow.workspace = true
-object_store.workspace = true
+kernoid-config.workspace = true
+kernoid-store.workspace = true
+notenwart-core.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
-time.workspace = true
+thiserror.workspace = true
 uuid.workspace = true
 
 [lints]

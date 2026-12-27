@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.part_grants SET granted_by = NULL WHERE granted_by = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb8f1c1f1d51173d5ccce493160348289db2988e2907890d6ea39f35a3b2cdef"
+}

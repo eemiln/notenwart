@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Who is in the library, with which role, and the links with which they choose a password.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use aktujo_server::{Account, Caller, Organisation, ServerError};
+use aktujo_service::{Leaving, PersonId, SpaceId, StreamId};
+use kernoid_accounts::{
+    Address,
+    account::{AccountInfo, NewAccount},
+    role::Permission,
+};
+use notenwart_core::{
+    Role,
+    import::{Standing, name},
+};
+use notenwart_store::ensembles;
+use uuid::Uuid;
+
+use crate::{Error, Here, Refusal, Result, Service, blocking, person_of, role, role_of, uuid};
+
+/// Someone in the library.
+#[derive(Debug, Clone)]
+pub struct Person {
+    pub account: Uuid,
+    pub name: String,
+    /// What they sign in with.
+    pub address: String,
+    pub role: Role,
+    /// Whether they can sign in.
+    pub active: bool,
+    /// The names of the ensembles they are in.
+    pub ensembles: Vec<String>,
+}
+
+/// Someone to add.
+#[derive(Debug, Clone)]
+pub struct NewPerson {
+    pub name: String,
+    pub address: String,
+    pub role: Role,
+}
+
+/// Who was added.
+#[derive(Debug, Clone)]
+pub struct Added {
+    pub account: Uuid,
+    /// For an account that was made: where its password is chosen.
+    pub link: Option<Link>,
+}
+
+/// Where someone chooses their password, once. Whoever has it has the account: it goes to them only.
+#[derive(Debug, Clone)]
+pub struct Link {
+    pub url: String,
+    /// As in RFC 3339.
+    pub expires_at: String,
+}
+
+/// Where accounts of new people come from: made once for many.
+pub(crate) struct Making {
+    instance: Uuid,
+    tenant: Uuid,
+    domains: BTreeSet<String>,
+    creator: String,
+}
+
+impl Service {
+    /// Everyone in the library by name, for those who look after it.
+    pub async fn people(&self, caller: &Caller) -> Result<Vec<Person>> {
+        let here = self.here(caller).await?;
+        if !here.role.is_staff() {
+            return Err(Refusal::NeedsStaff.into());
+        }
+        let accounts = self.accounts(here.id).await?;
+        let ids: Vec<String> = accounts.iter().map(|account| account.id.to_string()).collect();
+        let space = here.space.clone();
+        // OPEN: one question for each account; aktujo does not list the accounts of a space.
+        let roles = blocking(caller, move |organisation, _| {
+            let members = organisation.lock().members(&space)?;
+            let roles: BTreeMap<String, Role> = members.into_iter().map(|m| (m.person, role(&m.role))).collect();
+            let mut found = HashMap::new();
+            for id in ids {
+                let person = person_of(organisation, &space, &id)?;
+                if let Some(role) = person.and_then(|person| roles.get(&person.to_string())) {
+                    found.insert(id, *role);
+                }
+            }
+            Ok(found)
+        });
+        let roles = roles.await?;
+        let mut names: HashMap<Uuid, Vec<String>> = HashMap::new();
+        for membership in ensembles::memberships(&self.db, here.id).await? {
+            names.entry(membership.account).or_default().push(membership.name);
+        }
+        let mut people: Vec<Person> = accounts
+            .into_iter()
+            .filter_map(|account| {
+                Some(Person {
+                    role: *roles.get(&account.id.to_string())?,
+                    account: account.id,
+                    name: account.display_name,
+                    address: account.address,
+                    active: account.active,
+                    ensembles: names.remove(&account.id).unwrap_or_default(),
+                })
+            })
+            .collect();
+        people.sort_by_cached_key(|person| (person.name.to_lowercase(), person.address.clone()));
+        Ok(people)
+    }
+
+    /// Adds someone to the library, and makes their account if the organisation has none with the address.
+    pub async fn add_person(&self, caller: &Caller, new: NewPerson) -> Result<Added> {
+        let here = self.as_admin(caller).await?;
+        let display = name(&new.name).ok_or(Refusal::Name)?;
+        let address = Address::parse(new.address.trim()).map_err(|_| Refusal::Address)?;
+        let _changing = self.changing.lock().await;
+        let (account, made) = match self.standing(&here, &address).await? {
+            Some(Standing::Elsewhere) => return Err(Refusal::AddressInUse.into()),
+            Some(Standing::Member(_)) => return Err(Refusal::AlreadyThere.into()),
+            Some(Standing::Account(account)) => (account, false),
+            None => {
+                let making = self.making(&here).await?;
+                (self.make_account(&making, &display, &address).await?, true)
+            }
+        };
+        self.admit(&here, vec![(account, new.role)]).await?;
+        let link = if made { Some(self.make_link(&here, account).await?) } else { None };
+        Ok(Added { account, link })
+    }
+
+    /// Gives someone another role.
+    pub async fn give_role(&self, caller: &Caller, account: Uuid, new: Role) -> Result<()> {
+        let here = self.as_admin(caller).await?;
+        let _changing = self.changing.lock().await;
+        let (space, staff) = (here.space.clone(), here.staff.clone());
+        blocking(caller, move |organisation, asker| {
+            let person = person_of(organisation, &space, &account.to_string())?.ok_or(Refusal::UnknownPerson)?;
+            if new != Role::Admin && is_last_admin(organisation, &space, &person)? {
+                return Err(Refusal::LastAdmin.into());
+            }
+            organisation.act_as(asker)?.give_role(&space, &person, new.id())?;
+            keep_staff(organisation, &space, &staff)
+        })
+        .await
+    }
+
+    /// Takes someone out of the library and all of its ensembles. Their account stays: it is the organisation's.
+    pub async fn remove_person(&self, caller: &Caller, account: Uuid) -> Result<()> {
+        let here = self.as_admin(caller).await?;
+        if caller.account.id == account.to_string() {
+            return Err(Refusal::Oneself.into());
+        }
+        let _changing = self.changing.lock().await;
+        // First, so that asking again after a failure finds the person still there.
+        let was_in = ensembles::leave_all(&self.db, here.id, account).await?;
+        let (space, staff) = (here.space.clone(), here.staff.clone());
+        blocking(caller, move |organisation, asker| {
+            match person_of(organisation, &space, &account.to_string())? {
+                Some(person) => organisation.remove(asker, &space, &person, Leaving::ToSpace)?,
+                None if was_in == 0 => return Err(Refusal::UnknownPerson.into()),
+                None => {}
+            }
+            keep_staff(organisation, &space, &staff)
+        })
+        .await
+    }
+
+    /// A new link for someone in the library to choose a password; one made before does not work any more.
+    pub async fn link(&self, caller: &Caller, account: Uuid) -> Result<Link> {
+        let here = self.as_admin(caller).await?;
+        let space = here.space.clone();
+        let role = blocking(caller, move |organisation, _| role_of(organisation, &space, &account.to_string()));
+        role.await?.ok_or(Refusal::UnknownPerson)?;
+        self.make_link(&here, account).await
+    }
+
+    pub(crate) async fn make_link(&self, here: &Here, account: Uuid) -> Result<Link> {
+        let asker = self.identity.rights(here.id, uuid(&here.caller.account.id)?).await?;
+        if !asker.holds(Permission::AccountsManage) {
+            return Err(Refusal::NeedsAccounts.into());
+        }
+        // Whoever has the link has the account: it must not be more than one's own.
+        if asker.missing(&self.identity.rights(here.id, account).await?).is_some() {
+            return Err(Refusal::HasMoreRights.into());
+        }
+        let link = self.identity.make_password_link(account, &here.caller.account.id).await?;
+        Ok(Link { url: link.url(&format!("{}/login", self.public_url)), expires_at: link.expires_at.to_string() })
+    }
+
+    /// The accounts people sign in to.
+    async fn accounts(&self, tenant: Uuid) -> Result<Vec<AccountInfo>> {
+        let accounts = self.identity.accounts(tenant).await?;
+        Ok(accounts.into_iter().filter(is_personal).collect())
+    }
+
+    /// Where the account of an address is, if there is one on the server.
+    pub(crate) async fn standing(&self, here: &Here, address: &Address) -> Result<Option<Standing>> {
+        let instance = self.identity.tenant_instance(here.id).await?;
+        let Some(id) = self.identity.contact_holder(instance, address.as_str()).await? else { return Ok(None) };
+        let account = self.identity.account(id).await?;
+        if account.tenant != here.id || !is_personal(&account) {
+            return Ok(Some(Standing::Elsewhere));
+        }
+        let space = here.space.clone();
+        let role = blocking(&here.caller, move |organisation, _| role_of(organisation, &space, &id.to_string()));
+        Ok(Some(if role.await?.is_some() { Standing::Member(id) } else { Standing::Account(id) }))
+    }
+
+    /// What it takes to make accounts, if whoever asks may.
+    pub(crate) async fn making(&self, here: &Here) -> Result<Making> {
+        let creator = here.caller.account.id.clone();
+        if !self.identity.rights(here.id, uuid(&creator)?).await?.holds(Permission::AccountsManage) {
+            return Err(Refusal::NeedsAccounts.into());
+        }
+        let domains = self.identity.tenant_domains(here.id).await?;
+        let domains = domains.into_iter().filter(|domain| domain.verified).map(|domain| domain.domain).collect();
+        Ok(Making { instance: self.identity.tenant_instance(here.id).await?, tenant: here.id, domains, creator })
+    }
+
+    pub(crate) async fn make_account(&self, making: &Making, name: &str, address: &Address) -> Result<Uuid> {
+        let mut new = NewAccount { display_name: name, ..NewAccount::default() };
+        if making.domains.contains(&address.domain().to_string()) {
+            new.address = Some(address);
+        } else {
+            // Not of the organisation: a contact address the admin vouches for, with which they sign in as well.
+            new.email = Some((address, true));
+        }
+        let made = self.identity.create_account(making.tenant, &new, &making.creator).await;
+        match made {
+            Ok(account) => Ok(account),
+            Err(error) => {
+                // Somebody took it since it was looked for.
+                let taken = self.identity.contact_holder(making.instance, address.as_str()).await?.is_some();
+                Err(if taken { Refusal::AddressInUse.into() } else { error.into() })
+            }
+        }
+    }
+
+    /// Lets accounts into the library with a role each; whoever is in it already keeps theirs.
+    pub(crate) async fn admit(&self, here: &Here, newcomers: Vec<(Uuid, Role)>) -> Result<()> {
+        let mut accounts = Vec::with_capacity(newcomers.len());
+        for (id, role) in newcomers {
+            let info = self.identity.account(id).await?;
+            accounts.push((Account { id: id.to_string(), name: info.display_name, address: info.address }, role));
+        }
+        let (space, staff) = (here.space.clone(), here.staff.clone());
+        blocking(&here.caller, move |organisation, asker| {
+            for (account, role) in accounts {
+                match organisation.add(asker, &space, &account, role.id()) {
+                    Ok(_) | Err(ServerError::Already) => {}
+                    Err(error) => return Err(error.into()),
+                }
+            }
+            keep_staff(organisation, &space, &staff)
+        })
+        .await
+    }
+}
+
+/// Whether a person signs in to it.
+fn is_personal(account: &AccountInfo) -> bool {
+    !(account.removed || account.shared || account.drive || account.service)
+}
+
+pub(crate) fn is_last_admin(organisation: &Organisation, space: &SpaceId, person: &PersonId) -> Result<bool> {
+    let members = organisation.lock().members(space)?;
+    let mut admins = members.iter().filter(|member| role(&member.role) == Role::Admin);
+    Ok(admins.next().is_some_and(|admin| admin.person == person.to_string()) && admins.next().is_none())
+}
+
+/// Brings the group of the staff in step with the roles – all of it, so that what failed before is made good.
+fn keep_staff(organisation: &Organisation, space: &SpaceId, staff: &StreamId) -> Result<()> {
+    let mut workspace = organisation.lock();
+    let mut wanted = BTreeSet::new();
+    let mut server = None;
+    for member in workspace.members(space)? {
+        let person: PersonId = member.person.parse().map_err(|_| Error::Broken)?;
+        if member.you {
+            // The server itself, which made the group.
+            server = Some(person);
+        } else if role(&member.role).is_staff() {
+            wanted.insert(person);
+        }
+    }
+    let there = workspace.group(space, staff)?.persons.clone();
+    for person in wanted.difference(&there) {
+        workspace.add_to_group(space, staff, person)?;
+    }
+    for person in there.difference(&wanted).filter(|person| Some(*person) != server.as_ref()) {
+        workspace.remove_from_group(space, staff, person)?;
+    }
+    drop(workspace);
+    organisation.syncer().wake();
+    Ok(())
+}

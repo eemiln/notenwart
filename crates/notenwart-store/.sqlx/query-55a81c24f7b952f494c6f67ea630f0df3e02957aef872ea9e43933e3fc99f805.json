@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT space, staff, language FROM notenwart.libraries WHERE organisation = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "space",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.libraries",
+            "name": "space"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "staff",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.libraries",
+            "name": "staff"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "language",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.libraries",
+            "name": "language"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "55a81c24f7b952f494c6f67ea630f0df3e02957aef872ea9e43933e3fc99f805"
+}

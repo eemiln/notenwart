@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.loans SET borrower = NULL, borrower_name = '–', note = NULL WHERE borrower = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "688186db90819e25ce8a58fd386a80989abd0f769986651fd5d139410694c3a7"
+}

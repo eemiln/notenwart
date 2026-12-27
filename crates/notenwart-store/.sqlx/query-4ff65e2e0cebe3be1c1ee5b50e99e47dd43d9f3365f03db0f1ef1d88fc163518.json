@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, e.name,\n                  (SELECT count(*) FROM notenwart.ensemble_members o WHERE o.ensemble = e.id) AS \"members!\"\n           FROM notenwart.ensembles e JOIN notenwart.ensemble_members m ON m.ensemble = e.id\n           WHERE e.organisation = $1 AND m.account = $2 ORDER BY lower(e.name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensembles",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensembles",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "4ff65e2e0cebe3be1c1ee5b50e99e47dd43d9f3365f03db0f1ef1d88fc163518"
+}

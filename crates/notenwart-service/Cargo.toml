@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "notenwart-service"
+description = "What notenwart does for whoever asks: setting up a library, its people and importing them from a table"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["notenwart", "sheet-music", "library"]
+categories = ["multimedia"]
+publish.workspace = true
+
+[dependencies]
+aktujo-server.workspace = true
+aktujo-service.workspace = true
+kernoid-accounts.workspace = true
+kernoid-platform = { workspace = true, features = ["privacy"] }
+notenwart-core.workspace = true
+notenwart-store.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+tracing.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

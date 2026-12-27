@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "notenwart-web"
+description = "The web app of notenwart, built in: served with a policy that loads nothing from elsewhere"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["notenwart", "web-app", "sheet-music"]
+categories = ["web-programming::http-server"]
+publish.workspace = true
+# The web app, built by `pnpm build` in web/ of the repository into web/ here (ignored by git), is part of the crate.
+include = ["src/**/*.rs", "web/**/*"]
+
+[dependencies]
+axum.workspace = true
+rust-embed.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tokio.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

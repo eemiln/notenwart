@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! How the API says no.
+
+use axum::{
+    Json,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use notenwart_service::{Error, Refusal};
+
+use crate::views::Problem;
+
+pub(crate) type Answer<T> = Result<T, Refused>;
+
+/// An answer that is no success. Boxed: every handler's result has room for it.
+#[derive(Debug)]
+pub(crate) struct Refused(Box<Response>);
+
+impl Refused {
+    pub(crate) fn new(status: StatusCode, code: &str, error: String) -> Self {
+        Self(Box::new((status, Json(Problem { code: code.into(), error })).into_response()))
+    }
+}
+
+impl IntoResponse for Refused {
+    fn into_response(self) -> Response {
+        *self.0
+    }
+}
+
+impl From<Error> for Refused {
+    fn from(error: Error) -> Self {
+        match error {
+            Error::Refused(refusal) => Self::new(status(&refusal), refusal.code(), refusal.to_string()),
+            // As aktujo's API answers; what is the server's own fault goes to the log there.
+            Error::Server(error) => Self(Box::new(error.into_response())),
+            error => {
+                tracing::error!(%error, "a request was not answered");
+                let said = "something went wrong at the server".to_owned();
+                Self::new(StatusCode::INTERNAL_SERVER_ERROR, "server", said)
+            }
+        }
+    }
+}
+
+fn status(refusal: &Refusal) -> StatusCode {
+    match refusal {
+        Refusal::NotInLibrary
+        | Refusal::NeedsAdmin
+        | Refusal::NeedsStaff
+        | Refusal::NeedsAdministrator
+        | Refusal::NeedsAccounts
+        | Refusal::HasMoreRights => StatusCode::FORBIDDEN,
+        Refusal::UnknownPerson => StatusCode::NOT_FOUND,
+        Refusal::NotSetUp
+        | Refusal::SetUpAlready
+        | Refusal::LastAdmin
+        | Refusal::Oneself
+        | Refusal::AlreadyThere
+        | Refusal::AddressInUse => StatusCode::CONFLICT,
+        Refusal::Name | Refusal::Address | Refusal::Rows | Refusal::Accounts(_) => StatusCode::UNPROCESSABLE_ENTITY,
+    }
+}
+
+/// Runs a change to its end, also when whoever asked closes the connection meanwhile.
+pub(crate) async fn to_the_end<T: Send + 'static>(
+    change: impl Future<Output = notenwart_service::Result<T>> + Send + 'static,
+) -> Answer<T> {
+    Ok(tokio::spawn(change).await.map_err(Error::from)??)
+}

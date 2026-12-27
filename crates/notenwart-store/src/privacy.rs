@@ -1,247 +1,105 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
-//! The data of `notenwart_app::privacy`: its queries, one function each, checked at compile time against
-//! `.sqlx/`.
+//! What the tables hold about an account: everything for its export, and its erasure.
 
 use serde_json::Value;
-use time::OffsetDateTime;
+use sqlx::{PgExecutor, PgPool, Result};
 use uuid::Uuid;
 
-#[derive(Debug)]
-pub struct ExportRow {
-    pub display_name: String,
-    pub email: String,
-    pub created_at: OffsetDateTime,
-    pub last_login_at: Option<OffsetDateTime>,
-    pub has_password: bool,
-    pub role: String,
-    pub organization: String,
-}
+/// Every column that names an account, `<table>.<column>`. [`export`] and [`erase`] go through all of them.
+pub const ACCOUNTS: [&str; 9] = [
+    "annotations.account",
+    "ensemble_member_plays.account",
+    "ensemble_members.account",
+    "guest_links.created_by",
+    "loans.borrower",
+    "part_grants.account",
+    "part_grants.granted_by",
+    "recordings.created_by",
+    "shared_annotations.updated_by",
+];
 
-#[derive(Debug)]
-pub struct Export2Row {
-    pub name: String,
-    pub leader: bool,
-    pub created_at: OffsetDateTime,
-    pub plays: Vec<String>,
-}
-
-#[derive(Debug)]
-pub struct Export3Row {
-    pub title: String,
-    pub label: String,
-    pub created_at: OffsetDateTime,
-}
-
-#[derive(Debug)]
-pub struct Export4Row {
-    pub title: String,
-    pub label: String,
-    pub pages: Value,
-    pub updated_at: OffsetDateTime,
-}
-
-#[derive(Debug)]
-pub struct Export5Row {
-    pub title: String,
-    pub item: String,
-    pub quantity: i32,
-    pub lent_on: Option<String>,
-    pub due_on: Option<String>,
-    pub returned_on: Option<String>,
-    pub note: Option<String>,
-}
-
-#[derive(Debug)]
-pub struct Export6Row {
-    pub created_at: OffsetDateTime,
-    pub expires_at: OffsetDateTime,
-}
-
-#[derive(Debug)]
-pub struct DeleteUsersRow {
-    pub ensembles: i64,
-    pub annotations: i64,
-    pub single_parts: i64,
-    pub loans: i64,
-    pub sessions: i64,
-}
-
-#[derive(Debug)]
-pub struct DeletionRow {
-    pub user_id: Uuid,
-    pub deleted_by: Option<String>,
-    pub deleted_at: OffsetDateTime,
-    pub records: Value,
-}
-
-pub async fn export_select_users(
-    db: impl sqlx::PgExecutor<'_>,
-    user_id: Uuid,
-    organization_id: Uuid,
-) -> sqlx::Result<Option<ExportRow>> {
-    sqlx::query_as!(ExportRow, r#"SELECT u.display_name, u.email, u.created_at, u.last_login_at, u.password_hash IS NOT NULL AS "has_password!",
-                  m.role::text AS "role!", o.name AS organization
-           FROM users u JOIN memberships m ON m.user_id = u.id JOIN organizations o ON o.id = m.organization_id
-           WHERE u.id = $1 AND m.organization_id = $2"#, user_id, organization_id).fetch_optional(db).await
-}
-
-pub async fn export_select_ensemble_members(
-    db: impl sqlx::PgExecutor<'_>,
-    user_id: Uuid,
-    organization_id: Uuid,
-) -> sqlx::Result<Vec<Export2Row>> {
-    sqlx::query_as!(
-        Export2Row,
-        r#"SELECT e.name, m.leader, m.created_at,
-                  coalesce(array_agg(i.name || coalesce(' ' || p.voice, '')) FILTER (WHERE i.id IS NOT NULL), '{}')
-                      AS "plays!: Vec<String>"
-           FROM ensemble_members m JOIN ensembles e ON e.id = m.ensemble_id
-           LEFT JOIN ensemble_member_parts p ON p.ensemble_id = m.ensemble_id AND p.user_id = m.user_id
-           LEFT JOIN instruments i ON i.id = p.instrument_id
-           WHERE m.user_id = $1 AND e.organization_id = $2
-           GROUP BY e.name, m.leader, m.created_at ORDER BY e.name"#,
-        user_id,
-        organization_id
-    )
-    .fetch_all(db)
-    .await
-}
-
-pub async fn export_select_part_grants(
-    db: impl sqlx::PgExecutor<'_>,
-    user_id: Uuid,
-    organization_id: Uuid,
-) -> sqlx::Result<Vec<Export3Row>> {
-    sqlx::query_as!(
-        Export3Row,
-        "SELECT w.title, p.label, g.created_at FROM part_grants g
-         JOIN parts p ON p.id = g.part_id JOIN works w ON w.id = p.work_id
-         WHERE g.user_id = $1 AND w.organization_id = $2 ORDER BY w.title",
-        user_id,
-        organization_id
-    )
-    .fetch_all(db)
-    .await
-}
-
-pub async fn export_select_annotations(
-    db: impl sqlx::PgExecutor<'_>,
-    user_id: Uuid,
-    organization_id: Uuid,
-) -> sqlx::Result<Vec<Export4Row>> {
-    sqlx::query_as!(
-        Export4Row,
-        "SELECT w.title, p.label, a.pages, a.updated_at FROM annotations a
-         JOIN parts p ON p.id = a.part_id JOIN works w ON w.id = p.work_id
-         WHERE a.user_id = $1 AND w.organization_id = $2 ORDER BY w.title",
-        user_id,
-        organization_id
-    )
-    .fetch_all(db)
-    .await
-}
-
-pub async fn export_select_loans(
-    db: impl sqlx::PgExecutor<'_>,
-    user_id: Uuid,
-    organization_id: Uuid,
-) -> sqlx::Result<Vec<Export5Row>> {
-    sqlx::query_as!(
-        Export5Row,
-        "SELECT w.title, l.item, l.quantity, to_char(l.lent_on, 'YYYY-MM-DD') AS lent_on,
-                to_char(l.due_on, 'YYYY-MM-DD') AS due_on, to_char(l.returned_on, 'YYYY-MM-DD') AS returned_on, l.note
-         FROM loans l JOIN works w ON w.id = l.work_id
-         WHERE l.borrower_id = $1 AND l.organization_id = $2 ORDER BY l.lent_on",
-        user_id,
-        organization_id
-    )
-    .fetch_all(db)
-    .await
-}
-
-pub async fn export_select_sessions(db: impl sqlx::PgExecutor<'_>, user_id: Uuid) -> sqlx::Result<Vec<Export6Row>> {
-    sqlx::query_as!(
-        Export6Row,
-        "SELECT created_at, expires_at FROM sessions WHERE user_id = $1 ORDER BY created_at",
-        user_id
-    )
-    .fetch_all(db)
-    .await
-}
-
-pub async fn with_open_loans(
-    db: impl sqlx::PgExecutor<'_>,
-    organization_id: Uuid,
-    ids: &[Uuid],
-) -> sqlx::Result<Vec<Uuid>> {
+/// Everything about an account, as one JSON object with a list for each kind.
+pub async fn export(db: impl PgExecutor<'_>, account: Uuid) -> Result<Value> {
     sqlx::query_scalar!(
-        r#"SELECT DISTINCT borrower_id AS "id!" FROM loans
-           WHERE organization_id = $1 AND borrower_id = ANY($2) AND returned_on IS NULL"#,
-        organization_id,
-        ids
-    )
-    .fetch_all(db)
-    .await
-}
-
-pub async fn delete_users_select_ensemble_members(
-    db: impl sqlx::PgExecutor<'_>,
-    id: Uuid,
-) -> sqlx::Result<DeleteUsersRow> {
-    sqlx::query_as!(
-        DeleteUsersRow,
-        r#"SELECT (SELECT count(*) FROM ensemble_members WHERE user_id = $1) AS "ensembles!",
-                      (SELECT count(*) FROM annotations WHERE user_id = $1) AS "annotations!",
-                      (SELECT count(*) FROM part_grants WHERE user_id = $1) AS "single_parts!",
-                      (SELECT count(*) FROM loans WHERE borrower_id = $1) AS "loans!",
-                      (SELECT count(*) FROM sessions WHERE user_id = $1) AS "sessions!""#,
-        id
+        r#"SELECT jsonb_build_object(
+            'ensembles', (SELECT coalesce(jsonb_agg(jsonb_build_object('ensemble', e.name, 'leads', m.leads,
+                    'since', m.created_at, 'plays', (
+                        SELECT coalesce(jsonb_agg(jsonb_build_object('instrument', i.name, 'number', p.number)), '[]')
+                        FROM notenwart.ensemble_member_plays p JOIN notenwart.instruments i ON i.id = p.instrument
+                        WHERE p.ensemble = m.ensemble AND p.account = m.account))), '[]')
+                FROM notenwart.ensemble_members m JOIN notenwart.ensembles e ON e.id = m.ensemble
+                WHERE m.account = $1),
+            'single_parts', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,
+                    'ensemble', e.name, 'since', g.created_at)), '[]')
+                FROM notenwart.part_grants g JOIN notenwart.parts p ON p.id = g.part
+                JOIN notenwart.works w ON w.id = p.work JOIN notenwart.ensembles e ON e.id = g.ensemble
+                WHERE g.account = $1),
+            'markings', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,
+                    'pages', a.pages, 'updated_at', a.updated_at)), '[]')
+                FROM notenwart.annotations a JOIN notenwart.parts p ON p.id = a.part
+                JOIN notenwart.works w ON w.id = p.work WHERE a.account = $1),
+            'loans', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'item', l.item,
+                    'quantity', l.quantity, 'name', l.borrower_name, 'lent_on', l.lent_on, 'due_on', l.due_on,
+                    'returned_on', l.returned_on, 'note', l.note)), '[]')
+                FROM notenwart.loans l JOIN notenwart.works w ON w.id = l.work WHERE l.borrower = $1),
+            'granted', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,
+                    'ensemble', e.name, 'at', g.created_at)), '[]')
+                FROM notenwart.part_grants g JOIN notenwart.parts p ON p.id = g.part
+                JOIN notenwart.works w ON w.id = p.work JOIN notenwart.ensembles e ON e.id = g.ensemble
+                WHERE g.granted_by = $1),
+            'shared_markings', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,
+                    'ensemble', e.name, 'pages', s.pages, 'updated_at', s.updated_at)), '[]')
+                FROM notenwart.shared_annotations s JOIN notenwart.parts p ON p.id = s.part
+                JOIN notenwart.works w ON w.id = p.work JOIN notenwart.ensembles e ON e.id = s.ensemble
+                WHERE s.updated_by = $1),
+            'recordings', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'title', r.title,
+                    'added_at', r.created_at)), '[]')
+                FROM notenwart.recordings r JOIN notenwart.works w ON w.id = r.work WHERE r.created_by = $1),
+            'guest_links', (SELECT coalesce(jsonb_agg(jsonb_build_object('ensemble', e.name, 'for', g.name,
+                    'expires_on', g.expires_on, 'created_at', g.created_at)), '[]')
+                FROM notenwart.guest_links g JOIN notenwart.ensembles e ON e.id = g.ensemble
+                WHERE g.created_by = $1)
+        ) AS "export!""#,
+        account
     )
     .fetch_one(db)
     .await
 }
 
-pub async fn delete_users_insert_deletion_log(
-    db: impl sqlx::PgExecutor<'_>,
-    organization_id: Uuid,
-    id: Uuid,
-    deleted_by: Option<Uuid>,
-    p4: &Value,
-) -> sqlx::Result<sqlx::postgres::PgQueryResult> {
+/// Removes what is the account's own and its name everywhere else. Again, it finds nothing and does nothing.
+pub async fn erase(db: &PgPool, account: Uuid) -> Result<()> {
+    let mut tx = db.begin().await?;
+    // With it goes what they play and what they were granted.
+    sqlx::query!("DELETE FROM notenwart.ensemble_members WHERE account = $1", account).execute(&mut *tx).await?;
+    sqlx::query!("DELETE FROM notenwart.annotations WHERE account = $1", account).execute(&mut *tx).await?;
+    // That something was lent stays, to whom does not.
     sqlx::query!(
-        "INSERT INTO deletion_log (organization_id, user_id, deleted_by, records) VALUES ($1, $2, $3, $4)",
-        organization_id,
-        id,
-        deleted_by,
-        p4
+        "UPDATE notenwart.loans SET borrower = NULL, borrower_name = '–', note = NULL WHERE borrower = $1",
+        account
     )
-    .execute(db)
-    .await
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!("UPDATE notenwart.part_grants SET granted_by = NULL WHERE granted_by = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!("UPDATE notenwart.shared_annotations SET updated_by = NULL WHERE updated_by = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!("UPDATE notenwart.recordings SET created_by = NULL WHERE created_by = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!("UPDATE notenwart.guest_links SET created_by = NULL WHERE created_by = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await
 }
 
-pub async fn delete_users_update_loans(
-    db: impl sqlx::PgExecutor<'_>,
-    ids: &[Uuid],
-) -> sqlx::Result<sqlx::postgres::PgQueryResult> {
-    sqlx::query!("UPDATE loans SET borrower_name = '–', note = NULL WHERE borrower_id = ANY($1)", ids).execute(db).await
-}
-
-pub async fn delete_users_delete_users(
-    db: impl sqlx::PgExecutor<'_>,
-    ids: &[Uuid],
-) -> sqlx::Result<sqlx::postgres::PgQueryResult> {
-    sqlx::query!("DELETE FROM users WHERE id = ANY($1)", ids).execute(db).await
-}
-
-pub async fn deletions(db: impl sqlx::PgExecutor<'_>, organization_id: Uuid) -> sqlx::Result<Vec<DeletionRow>> {
-    sqlx::query_as!(
-        DeletionRow,
-        r#"SELECT d.user_id, u.display_name AS "deleted_by?", d.deleted_at, d.records
-               FROM deletion_log d LEFT JOIN users u ON u.id = d.deleted_by
-               WHERE d.organization_id = $1 ORDER BY d.deleted_at DESC LIMIT 1000"#,
-        organization_id
+/// How many open loans an account has.
+pub async fn open_loans(db: impl PgExecutor<'_>, account: Uuid) -> Result<i64> {
+    sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM notenwart.loans WHERE borrower = $1 AND returned_on IS NULL"#,
+        account
     )
-    .fetch_all(db)
+    .fetch_one(db)
     .await
 }

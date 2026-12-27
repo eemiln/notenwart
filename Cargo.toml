@@ -9,48 +9,40 @@ edition = "2024"
 rust-version = "1.99"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/notenwart/notenwart"
+homepage = "https://notenwart.app"
+# Until the names are taken on crates.io; then every crate is published with 0.2.0.
 publish = false
 
-# Exact versions, each the newest that is at least 14 days old (scripts/check-age.py).
+# Open ranges, so that other programs can build the crates in; Cargo.lock pins the versions, each the newest that is at
+# least 14 days old (scripts/check-age.py).
 [workspace.dependencies]
-notenwart-api = { path = "crates/notenwart-api" }
-notenwart-app = { path = "crates/notenwart-app" }
-notenwart-core = { path = "crates/notenwart-core" }
-notenwart-store = { path = "crates/notenwart-store" }
-notenwart-tui = { path = "crates/notenwart-tui" }
-anyhow = "=1.0.104"
-argon2 = "=0.6.0"
-axum = { version = "=0.8.9", features = ["multipart"] }
-axum-extra = { version = "=0.12.6", features = ["cookie"] }
-base64 = "=0.23.1"
-bytes = "=1.12.1"
-clap = { version = "=4.6.7", features = ["derive", "env"] }
-dotenvy = "=0.15.7"
-futures-util = "=0.3.34"
-getrandom = "=0.4.3"
-hex = "=0.4.3"
-http-body-util = "=0.1.5"
-lettre = { version = "=0.11.26", default-features = false, features = ["tokio1", "tokio1-rustls", "ring", "webpki-roots", "smtp-transport", "builder", "hostname"] }
-lopdf = "=0.45.0"
-mime_guess = "=2.0.5"
-object_store = { version = "=0.14.2", features = ["aws"] }
-percent-encoding = "=2.3.2"
-ratatui = "=0.30.2"
-reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "json", "form"] }
-rust-embed = "=8.13.0"
-serde = { version = "=1.0.228", features = ["derive"] }
-serde_json = "=1.0.157"
-sha2 = "=0.11.1"
-sqlx = { version = "=0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "time"] }
-thiserror = "=2.0.21"
-time = { version = "=0.3.55", features = ["formatting", "parsing", "serde", "serde-well-known"] }
-tokio = { version = "=1.53.3", features = ["full"] }
-tower = { version = "=0.5.3", features = ["util"] }
-tower-http = { version = "=0.7.1", features = ["trace", "compression-gzip", "compression-br"] }
-tracing = "=0.1.44"
-tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
-utoipa = { version = "=6.0.0", features = ["uuid", "time", "preserve_order", "preserve_path_order"] }
-uuid = { version = "=1.28.0", features = ["serde", "v4"] }
+notenwart-api = { path = "crates/notenwart-api", version = "0.1.0" }
+notenwart-core = { path = "crates/notenwart-core", version = "0.1.0" }
+notenwart-service = { path = "crates/notenwart-service", version = "0.1.0" }
+notenwart-store = { path = "crates/notenwart-store", version = "0.1.0" }
+notenwart-web = { path = "crates/notenwart-web", version = "0.1.0" }
+# The server for people and documents, which notenwart is a program on, and what it is built from.
+aktujo-server = "0.8.0"
+aktujo-service = "0.8.0"
+kernoid-accounts = "0.11.0"
+kernoid-config = "0.11.0"
+kernoid-platform = { version = "0.11.0", default-features = false }
+kernoid-runtime = "0.11.0"
+kernoid-store = "0.11.0"
+axum = "0.8.9"
+http-body-util = "0.1.5"
+lopdf = "0.45.0"
+rust-embed = { version = "8.13.0", features = ["mime-guess"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "uuid"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "signal"] }
+tokio-util = "0.7.20"
+tower = { version = "0.5.3", features = ["util"] }
+tracing = "0.1.44"
+utoipa = { version = "6.0.0", features = ["axum_extras", "uuid"] }
+uuid = { version = "1.28.0", features = ["serde", "v4"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -59,8 +51,10 @@ missing_debug_implementations = "warn"
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 
-# Password hashing is far too slow unoptimised; keep it fast in debug builds and tests.
+# Passwords, seals and hashes are far too slow unoptimised.
 [profile.dev.package.argon2]
 opt-level = 3
 [profile.dev.package.blake2]
+opt-level = 3
+[profile.dev.package.kernoid-crypt]
 opt-level = 3

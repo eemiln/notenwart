@@ -1,44 +1,64 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+//! The tables of notenwart in PostgreSQL – the schema `notenwart`, beside those of kernoid and aktujo in the same
+//! database – and every query on them: one function each, in the module of the feature that uses it, checked by sqlx when
+//! it is compiled. A function takes a connection or a transaction, so `notenwart-service` decides what happens together;
+//! it holds the rules, this crate the SQL.
 
-//! Where the data of notenwart lives: PostgreSQL (the connection and its migrations in `migrations/`) and the
-//! object store for files (S3-compatible or a local directory). Only `notenwart-app` uses it.
-//!
-//! Every query lives here, in the module of the feature that uses it (`library`, `people` …), one function each,
-//! checked by sqlx at compile time against `.sqlx/`. A function takes any executor – the pool or a transaction –
-//! so `notenwart-app` decides what happens together; it holds the rules, this crate the SQL.
-
-pub mod annotations;
-pub mod auth;
-pub mod catalogue;
 pub mod ensembles;
-pub mod guests;
-pub mod images;
-pub mod import;
-pub mod library;
-pub mod loans;
-pub mod notify;
-pub mod objects;
-pub mod organization;
-pub mod people;
+pub mod instruments;
+pub mod libraries;
 pub mod privacy;
-pub mod programs;
-pub mod recordings;
-pub mod sso;
-pub mod system;
 
-pub use sqlx::PgPool;
-use sqlx::migrate::Migrator;
-use sqlx::postgres::PgPoolOptions;
+use kernoid_config::Database;
+use sqlx::migrate::{MigrateError, Migrator};
+pub use sqlx::{Error, PgConnection, PgPool};
 
-/// The database migrations, embedded at compile time; append-only.
-pub static MIGRATOR: Migrator = sqlx::migrate!();
+/// Append-only: one that was released is never changed.
+static MIGRATOR: Migrator = sqlx::migrate!();
 
-/// Connects to PostgreSQL.
-pub async fn connect(database_url: &str) -> sqlx::Result<PgPool> {
-    PgPoolOptions::new().max_connections(10).connect(database_url).await
+/// The schema of notenwart's tables.
+const SCHEMA: &str = "notenwart";
+
+/// Why the tables could not be made or reached.
+#[derive(Debug, thiserror::Error)]
+pub enum StoreError {
+    #[error(transparent)]
+    Owner(#[from] kernoid_store::OwnerError),
+    #[error(transparent)]
+    Migrate(#[from] MigrateError),
+    #[error(transparent)]
+    Database(#[from] Error),
 }
 
-/// Whether the database answers.
-pub async fn ping(db: impl sqlx::PgExecutor<'_>) -> bool {
-    sqlx::query("SELECT 1").execute(db).await.is_ok()
+/// Brings the tables up to date as the owner of the database (`migrate_url`, else `url`), lets the role the server works
+/// as use them, and connects as that role. `config` is kernoid's.
+pub async fn open(config: &Database) -> Result<PgPool, StoreError> {
+    let config = Database { schema: Some(SCHEMA.to_owned()), ..config.clone() };
+    let owner = kernoid_store::connect_owner(&config).await?;
+    let role = kernoid_store::runtime_role(&config)?;
+    let made = make(&owner, &role).await;
+    owner.close().await;
+    made?;
+    Ok(kernoid_store::connect(&config).await?)
+}
+
+async fn make(owner: &PgPool, role: &str) -> Result<(), StoreError> {
+    // Before the migrations, whose own table is in the schema; asked first, as making one needs a right on the database
+    // even where it is there.
+    let there = sqlx::query_scalar!(r#"SELECT to_regnamespace($1) IS NOT NULL AS "there!""#, SCHEMA);
+    if !there.fetch_one(owner).await? {
+        sqlx::query!("CREATE SCHEMA IF NOT EXISTS notenwart").execute(owner).await?;
+    }
+    MIGRATOR.run(owner).await?;
+    let own = sqlx::query_scalar!(r#"SELECT current_user = $1 AS "own!""#, role).fetch_one(owner).await?;
+    if !own {
+        // The name of a role cannot be a parameter of GRANT.
+        sqlx::query!("SELECT notenwart.let_use($1)", role).execute(owner).await?;
+    }
+    Ok(())
+}
+
+/// Whether an error is that something of this name is there already.
+pub fn is_taken(error: &Error) -> bool {
+    error.as_database_error().is_some_and(|error| error.is_unique_violation())
 }

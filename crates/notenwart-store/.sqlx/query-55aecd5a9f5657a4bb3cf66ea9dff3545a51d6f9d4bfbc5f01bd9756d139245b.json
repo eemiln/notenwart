@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n            'ensembles', (SELECT coalesce(jsonb_agg(jsonb_build_object('ensemble', e.name, 'leads', m.leads,\n                    'since', m.created_at, 'plays', (\n                        SELECT coalesce(jsonb_agg(jsonb_build_object('instrument', i.name, 'number', p.number)), '[]')\n                        FROM notenwart.ensemble_member_plays p JOIN notenwart.instruments i ON i.id = p.instrument\n                        WHERE p.ensemble = m.ensemble AND p.account = m.account))), '[]')\n                FROM notenwart.ensemble_members m JOIN notenwart.ensembles e ON e.id = m.ensemble\n                WHERE m.account = $1),\n            'single_parts', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,\n                    'ensemble', e.name, 'since', g.created_at)), '[]')\n                FROM notenwart.part_grants g JOIN notenwart.parts p ON p.id = g.part\n                JOIN notenwart.works w ON w.id = p.work JOIN notenwart.ensembles e ON e.id = g.ensemble\n                WHERE g.account = $1),\n            'markings', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,\n                    'pages', a.pages, 'updated_at', a.updated_at)), '[]')\n                FROM notenwart.annotations a JOIN notenwart.parts p ON p.id = a.part\n                JOIN notenwart.works w ON w.id = p.work WHERE a.account = $1),\n            'loans', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'item', l.item,\n                    'quantity', l.quantity, 'name', l.borrower_name, 'lent_on', l.lent_on, 'due_on', l.due_on,\n                    'returned_on', l.returned_on, 'note', l.note)), '[]')\n                FROM notenwart.loans l JOIN notenwart.works w ON w.id = l.work WHERE l.borrower = $1),\n            'granted', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,\n                    'ensemble', e.name, 'at', g.created_at)), '[]')\n                FROM notenwart.part_grants g JOIN notenwart.parts p ON p.id = g.part\n                JOIN notenwart.works w ON w.id = p.work JOIN notenwart.ensembles e ON e.id = g.ensemble\n                WHERE g.granted_by = $1),\n            'shared_markings', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'part', p.label,\n                    'ensemble', e.name, 'pages', s.pages, 'updated_at', s.updated_at)), '[]')\n                FROM notenwart.shared_annotations s JOIN notenwart.parts p ON p.id = s.part\n                JOIN notenwart.works w ON w.id = p.work JOIN notenwart.ensembles e ON e.id = s.ensemble\n                WHERE s.updated_by = $1),\n            'recordings', (SELECT coalesce(jsonb_agg(jsonb_build_object('work', w.title, 'title', r.title,\n                    'added_at', r.created_at)), '[]')\n                FROM notenwart.recordings r JOIN notenwart.works w ON w.id = r.work WHERE r.created_by = $1),\n            'guest_links', (SELECT coalesce(jsonb_agg(jsonb_build_object('ensemble', e.name, 'for', g.name,\n                    'expires_on', g.expires_on, 'created_at', g.created_at)), '[]')\n                FROM notenwart.guest_links g JOIN notenwart.ensembles e ON e.id = g.ensemble\n                WHERE g.created_by = $1)\n        ) AS \"export!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "export!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "55aecd5a9f5657a4bb3cf66ea9dff3545a51d6f9d4bfbc5f01bd9756d139245b"
+}

@@ -9,7 +9,17 @@ all-features = true
 [advisories]
 # Unmaintained crates are reported, but only direct dependencies fail the build.
 unmaintained = "workspace"
-ignore = []
+# Four of rpgp 0.21's dependencies, which kernoid's accounts and server bring; aktujo's server, which notenwart is a
+# program on, accepts the same four. The server does one thing with OpenPGP: it reads the public recovery key an
+# administrator may set and checks its self-signatures. No secret key is made, read or used, and kernoid's mail is not
+# built in. Three of the four are about secret keys, the fourth is about a backend that is not built (as aktujo found
+# with kernoid 0.11.0, 2026-12-26). None has a version with the fix that rpgp takes. To be looked at again with each kernoid.
+ignore = [
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 has the AVX-512 backend only on nightly; notenwart is built with stable. What it signs with is 5.1.0" },
+  { id = "RUSTSEC-2026-0387", reason = "timing with secret numbers; crypto-bigint 0.5 comes only through rpgp, which gets public keys only" },
+  { id = "RUSTSEC-2025-0144", reason = "timing when signing; ml-dsa 0.0.4 only checks signatures here. What it signs with is 0.1.2" },
+  { id = "RUSTSEC-2023-0071", reason = "timing with a private key; the rsa crate gets public keys only" },
+]
 
 [licenses]
 confidence-threshold = 0.93
@@ -34,6 +44,9 @@ allow = [
   "Unlicense",
   "Zlib",
 ]
+# SQLCipher, which aktujo keeps its data with: SQLite's blessing (public domain) and libtomcrypt's WTFPL, both
+# permissive – for this crate only.
+exceptions = [{ crate = "sqlcipher-src", allow = ["blessing", "WTFPL"] }]
 
 [bans]
 multiple-versions = "allow"
