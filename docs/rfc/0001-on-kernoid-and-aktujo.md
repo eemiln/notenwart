@@ -2,6 +2,7 @@
 title: "0001 On kernoid and aktujo"
 parent: Design
 nav_order: 1
+permalink: /rfc/0001/
 ---
 
 # 0001 On kernoid and aktujo: notenwart keeps what is about sheet music
@@ -156,7 +157,7 @@ interface, aktujo's own too.
 
 ### What 0.1.0 had and this branch does not have yet
 
-The tables are there; the code of 0.1.0 is on `pre-aktujo` and moves over in these phases. Nothing here is given up unless
+The tables are there; the code of 0.1.0 and its tests are on `pre-aktujo` and move over in these phases. Nothing here is given up unless
 it says so.
 
 **Phase 3 – library**
@@ -206,6 +207,7 @@ it says so.
 | K1 | the sign-in page with the program's name and logo | being built for kernoid 0.12 |
 | K2 | a program that has `/` for itself; until then `/` can only lead on | being built for kernoid 0.12 |
 | K3 | embedding a web app, and a typed client for the browser | being built for kernoid 0.12; `rust-embed` and `openapi-fetch` until then |
+| K4 | asking the programs before an administrator deletes an account, as before a request to erase one | **OPEN**: until then deleting takes away the borrower of printed parts still lent, and can leave a library without an admin |
 
 ## Backup
 

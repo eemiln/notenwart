@@ -1,18 +1,18 @@
 
 # Changelog
 
-Every user-visible change gets a line under `## [Unreleased]`; a release turns
-that section into the version's.
+Every user-visible change gets a line under `## [Unreleased]
 
-## [Unreleased]
+notenwart is being rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **This state keeps no sheet music yet**
+and cannot take over the data of 0.1.0; what is missing is listed in `docs/rfc/0001-on-kernoid-and-aktujo.md`.
 
-- The web app is built with Vite and Svelte, without SvelteKit; the server is a workspace of crates (core, store,
-  app, API, terminal interface) with the API description generated from the code (`api/openapi.json`).
-- Strict Content-Security-Policy for the web app.
-- `notenwart tui`: a console in the terminal for the server's operator – server facts and setup checklist, people
-  (search, invite, role, delete), ensembles and works – with keyboard and mouse.
-- Scans with JPEG 2000 or JBIG2 images show their pages: pdf.js gets its image decoders, standard fonts and
-  character maps from the app itself (also offline).
+- One program with kernoid and aktujo in it. Settings are a file, `notenwart.toml`, instead of environment variables;
+  `notenwart set-up` makes the organisation and its administrator, `notenwart serve` runs the server.
+- Signing in is kernoid's: password, passkeys, sessions and one's own data are at `/app/`. notenwart sends no mail for
+  it; whoever adds people hands them a link, valid once and for a day.
+- The web app is at `/notenwart/`, the API at `/notenwart/api/v1` with new names; the role `librarian` is `library`.
+- People and roles, the import of people from a CSV file, and lists of instruments and ensembles work.
+- `notenwart migrate` is gone: `serve` makes and updates the tables. `notenwart tui` is not there yet.
 
 ## [0.1.0] – 2026-10-29
 
