@@ -6,8 +6,8 @@ permalink: /operations/
 
 # Running a server
 
-This version is for trying out and development: it keeps no sheet music yet, and there is no ready image, Compose file
-or backup script for it. They come with 0.2.0 ([RFC 0001]({{ '/rfc/0001/' | relative_url }})).
+This version is for trying out and development: only the library staff opens sheet music in it, and there is no ready
+image, Compose file or backup script for it. They come with 0.2.0 ([RFC 0001]({{ '/rfc/0001/' | relative_url }})).
 {: .fs-5 .fw-300 }
 
 ## What it needs
@@ -46,9 +46,9 @@ library a name and a language, and is its first admin.
 | Role | What it is for |
 |---|---|
 | `admin` | everything in the library: people and their roles too |
-| `library` | looks after the sheet music; sees the people |
-| `leader` | leads ensembles |
-| `member` | plays; sees only their own ensembles |
+| `library` | looks after works, files, parts, instruments and every ensemble; sees the people |
+| `leader` | sees every work; looks after the members and works of the ensembles they lead. Files they cannot open yet |
+| `member` | sees their own ensembles and what these play. Sheet music they do not get yet |
 
 The roles are notenwart's. Making **accounts**, and links to choose a password, takes the right to manage the accounts of
 the organisation in kernoid – an administrator has it. An admin without it can add people who have an account already.
@@ -59,6 +59,14 @@ Taking someone out of the library leaves their account in place; that one is del
 - A **request to erase** an account is refused while the person has printed parts on loan or is the library's only admin.
 - An administrator who **deletes** a deactivated account is not stopped by either. Look first: give someone else the role
   `admin`, or the library has none.
+
+## Files
+
+A PDF may have at most 200 MiB; a proxy in front has to let that through. **What is deleted stays in the storage:** when a
+work, a file or a part is deleted, its documents go into the bin of the library's space in aktujo. An admin or someone
+with the role `library` finds them there and can delete them for good, through aktujo's API.
+
+Lists are sent uncompressed: with thousands of works let the proxy compress `application/json`.
 
 ## Backup
 

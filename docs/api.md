@@ -34,7 +34,16 @@ The accounts, sessions and documents are not in it: a notenwart answers kernoid'
 | `POST /people/{account}/link` | a link to choose a password | `admin` who may manage accounts |
 | `POST /people/import` | many people from a table; `trial` only checks | `admin` |
 | `GET /instruments` | the instruments | everyone in the library |
-| `GET /ensembles` | the ensembles; members get their own | everyone in the library |
+| `POST /instruments`, `PUT` and `DELETE /instruments/{instrument}`, `POST …/merge` | adds, changes, deletes, folds one into another | `admin`, `library` |
+| `/instrument-families` | the same for the families | reading everyone, else `admin`, `library` |
+| `GET /works`, `/works/suggestions`, `/works/{work}` | search with `q`, `tag` and `limit`; what was written before; a work with files and parts | `admin`, `library`, `leader` |
+| `POST /works`, `PUT` and `DELETE /works/{work}` | adds, writes anew, deletes a work | `admin`, `library` |
+| `POST /works/{work}/sources?name=…` | uploads a PDF, which is the body | `admin`, `library` |
+| `GET /sources/{source}/file`, `…/pages/{page}`, `DELETE /sources/{source}` | the PDF, a picture of a page, deletes it with its parts | `admin`, `library` |
+| `POST /works/{work}/parts`, `PATCH` and `DELETE /parts/{part}`, `GET …/file` | cuts, changes, deletes a part; its PDF | `admin`, `library` |
+| `GET /ensembles`, `/ensembles/{ensemble}` | the ensembles with members and works; all for `admin` and `library`, else one's own | everyone in the library |
+| `POST /ensembles`, `DELETE /ensembles/{ensemble}` | adds, deletes one | `admin`, `library` |
+| `PUT /ensembles/{ensemble}`, `…/candidates`, `…/members/{account}`, `…/works` | name, people to add, members, works | `admin`, `library`, whoever leads it |
 
 Everything else is still to come ([RFC 0001]({{ '/rfc/0001/' | relative_url }})). Until 1.0 the API may change with every
 minor version; the [changelog]({{ '/changelog/' | relative_url }}) says how.

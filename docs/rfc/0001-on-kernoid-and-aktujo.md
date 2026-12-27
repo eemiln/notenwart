@@ -59,7 +59,7 @@ browser ──► notenwart (one program, AGPL)
 
 | Crate | What |
 |---|---|
-| `notenwart-core` | rules without I/O: roles, the built-in instruments, the plan of an import, PDF pages |
+| `notenwart-core` | rules without I/O: roles, the built-in instruments, the plan of an import, what is accepted about works and parts, PDF pages |
 | `notenwart-store` | the schema and every SQL query |
 | `notenwart-service` | every command and query, with the caller's role checked |
 | `notenwart-api` | the HTTP API and its description |
@@ -108,7 +108,7 @@ Everything is keyed by the organisation (`uuid` of kernoid's tenant) through its
 | `libraries` | an organisation's space, its staff group, language, whether pictures of people are shown, steps ticked off |
 | `instrument_families`, `instruments` | the organisation's catalogue, a copy of the built-in one to begin with |
 | `works` | title, composer, arranger, lyricist, publisher, instrumentation, difficulty, duration, source, notes, tags, number at the performing rights society, place in the paper archive |
-| `sources` | the PDFs uploaded for a work: document and number of pages |
+| `sources` | the PDFs uploaded for a work: document, hash of the file and number of pages |
 | `parts` | label, instrument, number, pages of a source, and the document they became |
 | `recordings` | document, full or practice, recorded or generated, and the part or voice it is of |
 | `ensembles` | name, description, symbol, colour, logo |
@@ -126,6 +126,27 @@ deletions – all kernoid's.
 
 **Accounts in the tables.** Every column that names an account is covered by notenwart's holder: the export contains it, the
 erasure removes the row or the name. A test reads the schema and fails for a column nobody covers.
+
+## Files as documents
+
+An uploaded PDF is a document of the space, and so is every part cut from one; the tables say what they are to which work.
+
+- **The same bytes are in a space once**, aktujo sees to that. The same PDF for two works is therefore one document with two
+  sources; the same file twice for one work is refused. Parts must never fall together, since each is shown to others: a
+  part's PDF carries the part's id as its own identifier.
+- A source is read by the hash of its file, a part is the newest version of its document. Other pages make a new version;
+  another label or instrument does not. The file is named after work and label as they were when it was made; downloads have
+  the names of today.
+- Deleting removes the rows at once; documents that nothing names any more go into **aktujo's bin**. OPEN: who empties it,
+  and when. Uploaded again, a file comes out of it.
+- Pictures of pages are drawn at the server, by one module that alone knows what draws them (`pictures.rs`; for now
+  `aktujo-scan`). The browser gets finished pictures and needs no PDF engine to split a file.
+- A file has at most 200 MiB. In 0.1.0 this was a setting; notenwart has no settings of its own yet.
+
+**Until phase 4a** makes the groups and audiences, everything is shown to the staff only: leaders find works and parts in
+the library, but cannot open the files, and members get no sheet music at all. OPEN: afterwards a leader sees every part of
+the works of their ensembles (below); whether they open the files of the *whole* library, as the roles above say they read
+it, is not decided.
 
 ## Who sees a part
 
@@ -150,8 +171,10 @@ interface, aktujo's own too.
 |---|---|---|
 | 1 | aktujo: faster changes, several at once, a server that can be extended, byte ranges | released with aktujo 0.8.0 |
 | 2 | the frame: one program, setting up, roles, people, import from a table, all tables | this branch |
-| 3 | the library: works, instruments, upload, splitting, import of a folder, recognition | OPEN |
-| 4 | ensembles, groups and audiences, "My music", the viewer, offline | OPEN |
+| 3a | the library: works, instruments, ensembles, upload, splitting, search | this branch |
+| 3b | recognition, "Recognise parts", import of a folder or ZIP | OPEN |
+| 4a | groups and audiences, single parts for one member, "My music", downloads for members | OPEN |
+| 4b | the viewer, offline, people in bulk, pictures | OPEN |
 | 5 | programmes, set list, markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
@@ -160,20 +183,16 @@ interface, aktujo's own too.
 The tables are there; the code of 0.1.0 and its tests are on `pre-aktujo` and move over in these phases. Nothing here is given up unless
 it says so.
 
-**Phase 3 – library**
-- works: create, change, delete, search, filter by tag, suggestions while typing, tags, bulk actions
-- instruments and families: rename, add, order, merge, delete (reading them is there)
-- upload of PDFs with progress, refusal of duplicates, a limit of size
-- the split editor with thumbnails; "Recognise parts" of a PDF with all parts
+**Phase 3b – filling the library**
 - import of a folder or ZIP (unpacked at the server with `kernoid-codec`), with the preview
 - recognition of title, composer, arranger, publisher and part, from text or OCR; the optional external AI
-- the paper archive's place of a work
+- "Recognise parts" of a PDF with all parts
+- answers are not compressed: 0.1.0 compressed lists, and had a test for it (K5)
+- the largest upload as a setting
 
 **Phase 4 – ensembles and playing**
-- ensembles: create, change, delete, members, what they play, who leads, works (the import from a table makes and fills them;
-  listing them is there)
 - single parts for one member
-- groups and audiences as above
+- groups and audiences as above; files for leaders
 - "My music"; the viewer with half-page turns, two pages, pedals, wake lock; downloads
 - parts on the device for playing offline, the service worker. A browser that used 0.1.0 at the same address still has its
   service worker at `/`: the server has to answer `/service-worker.js` with one that removes itself
@@ -209,7 +228,9 @@ it says so.
 | K3 | embedding a web app, and a typed client for the browser | being built for kernoid 0.12; `rust-embed` and `openapi-fetch` until then |
 | K4 | asking the programs before an administrator deletes an account, as before a request to erase one | **OPEN**: until then deleting takes away the borrower of printed parts still lent, and can leave a library without an admin |
 | A6 | adding many persons to a space at once, as `Workspace::change` changes many documents: one by one, each has the space folded again, and an import takes minutes | **OPEN**; until then the web app imports 20 rows at a time and shows how far it is |
-
+| K5 | compressing answers that are lists; nothing in kernoid or aktujo does | **OPEN**; until then the proxy in front can |
+| A7 | synchronising that does not grow with the space: every change wakes it, and it asks for the last record of *every* document again and compares it, while it holds the workspace – changes and reads alike wait | **OPEN**: adding documents gets slower with each one already there. Measured with `crates/notenwart/tests/size.rs` |
+| A8 | adding a document that nobody needs read: text and OCR of every part repeat those of its source | **OPEN** |
 ## Backup
 
 A backup holds PostgreSQL, the originals and **two** keys: kernoid's `encryption.main_key` and aktujo's `key_file`. Without

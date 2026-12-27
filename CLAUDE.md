@@ -50,15 +50,19 @@ of what 0.1.0 had and is still missing – read it before any work and keep it u
 ```
 Cargo.toml               workspace: open version ranges, lints; rust-toolchain.toml, rustfmt.toml, deny.toml
 dependencies.toml        why each direct dependency from outside the falkOSS stack is there
-crates/notenwart-core/   role.rs, instruments.rs (built-in ones, en/de), import.rs (the plan of an import), pdf.rs
-crates/notenwart-store/  migrations/ (schema notenwart, for all phases), libraries.rs, ensembles.rs, instruments.rs,
-                         privacy.rs (export and erasure of a person); .sqlx/
-crates/notenwart-service/ library.rs (status, setting up), people.rs, import.rs, holder.rs (kernoid asks it for a
+crates/notenwart-core/   role.rs, instruments.rs (built-in ones, en/de), import.rs (the plan of an import), works.rs (what is
+                         accepted about works and parts), pdf.rs
+crates/notenwart-store/  migrations/ (schema notenwart, for all phases), libraries.rs, works.rs (with sources and parts),
+                         ensembles.rs, instruments.rs, privacy.rs (export and erasure of a person); .sqlx/
+crates/notenwart-service/ library.rs (status, setting up), people.rs, import.rs, works.rs, catalogue.rs
+                         (instruments), ensembles.rs, documents.rs (PDFs as documents of aktujo), pictures.rs (pages
+                         as pictures: the only place that knows what draws them), holder.rs (kernoid asks it for a
                          person's data and before erasing an account), error.rs (what is refused, with codes)
-crates/notenwart-api/    lib.rs (routes), views.rs (what goes over the wire), answers.rs (refusals → HTTP)
+crates/notenwart-api/    lib.rs (routes; people), works.rs, music.rs (instruments, ensembles), views.rs (what goes over
+                         the wire), answers.rs (refusals → HTTP)
 crates/notenwart-web/    the web app's build in web/ (git-ignored), its headers
 crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), main.rs (serve, set-up, openapi),
-                         tests/ (the whole server against PostgreSQL)
+                         tests/ (the whole server against PostgreSQL; size.rs measures large libraries)
 web/                     Vite + Svelte 5; src/App.svelte (shell), src/routes.ts, src/pages/, src/lib/
   src/lib/router.svelte.ts  page, goto, at() – the app is at /notenwart/, so every own path goes through at()
   src/lib/i18n/          t('English text') and the German dictionary de.ts – add every new UI string there

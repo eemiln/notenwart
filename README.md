@@ -10,9 +10,9 @@
 Self-hosted sheet music library for choirs, orchestras, bands and music schools.
 
 > **Status: being rebuilt.** This branch puts notenwart on [kernoid](https://github.com/kernoid/kernoid) (accounts,
-> sign-in) and [aktujo](https://github.com/aktujo/aktujo) (documents). So far it has the ground only: setting up, roles,
-> people with an import from a table, and lists of instruments and ensembles. **It keeps no sheet music yet** – no
-> upload, no viewer, no programmes, no loans. What is missing and in which order it comes is in
+> sign-in) and [aktujo](https://github.com/aktujo/aktujo) (documents). So far the library staff can work with it: people,
+> works, PDFs and the parts cut from them, instruments, ensembles. **Players and leaders cannot open their sheet music
+> yet**, and there are no programmes, loans or recordings. What is missing and in which order it comes is in
 > [RFC 0001](docs/rfc/0001-on-kernoid-and-aktujo.md). To use notenwart today, take
 > [version 0.1.0](https://github.com/notenwart/notenwart/tree/v0.1.0). There is no way yet to move its data over.
 
@@ -36,7 +36,7 @@ up the library. More in [Running a server](docs/operations.md).
 
 | Path | What |
 |---|---|
-| `crates/notenwart-core/` | The domain without I/O: roles, built-in instruments, the import of people, PDF pages |
+| `crates/notenwart-core/` | The domain without I/O: roles, built-in instruments, the import of people, works and parts, PDF pages |
 | `crates/notenwart-store/` | notenwart's own tables in PostgreSQL and every SQL query on them |
 | `crates/notenwart-service/` | Every command and query, with the caller's role checked |
 | `crates/notenwart-api/` | The HTTP API under `/notenwart/api/v1` |

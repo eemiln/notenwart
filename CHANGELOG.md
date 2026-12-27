@@ -1,17 +1,26 @@
 
 # Changelog
 
-Every user-visible change gets a line under `## [Unreleased]
+Every user-visible change gets a line under `## [Unreleased]`; a release turns
+that section into the version's.
 
-notenwart is being rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **This state keeps no sheet music yet**
-and cannot take over the data of 0.1.0; what is missing is listed in `docs/rfc/0001-on-kernoid-and-aktujo.md`.
+## [Unreleased]
+
+notenwart is being rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **In this state only the library staff
+opens sheet music**, not players and leaders, and the data of 0.1.0 cannot be taken over; what is missing is listed in
+`docs/rfc/0001-on-kernoid-and-aktujo.md`.
 
 - One program with kernoid and aktujo in it. Settings are a file, `notenwart.toml`, instead of environment variables;
   `notenwart set-up` makes the organisation and its administrator, `notenwart serve` runs the server.
 - Signing in is kernoid's: password, passkeys, sessions and one's own data are at `/app/`. notenwart sends no mail for
   it; whoever adds people hands them a link, valid once and for a day.
 - The web app is at `/notenwart/`, the API at `/notenwart/api/v1` with new names; the role `librarian` is `library`.
-- People and roles, the import of people from a CSV file, and lists of instruments and ensembles work.
+- People and roles and the import of people from a CSV file work.
+- The library works for its staff: works with search, tags and suggestions, upload of PDFs, splitting them into parts,
+  instruments and their families, ensembles with members and works. Leaders look after the members and works of their
+  ensembles.
+- Pages to split are drawn at the server, no longer in the browser.
+- A PDF may have at most 200 MiB; this is no setting any more.
 - `notenwart migrate` is gone: `serve` makes and updates the tables. `notenwart tui` is not there yet.
 
 ## [0.1.0] – 2026-10-29
