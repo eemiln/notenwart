@@ -271,8 +271,8 @@ export interface paths {
         get: operations["people"];
         put?: never;
         /**
-         * Adds someone, for an admin. Without an account of this address in the organisation one is made, which takes the right
-         *     to manage its accounts; the answer then has the link where they choose their password.
+         * Adds someone, for an admin. Without an account of this address in the organisation one is made; the answer then has the
+         *     link where they choose their password.
          */
         post: operations["add_person"];
         delete?: never;
@@ -329,8 +329,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Makes a link with which someone chooses their password, once; one made before does not work any more. For an admin who
-         *     may manage the organisation's accounts and has every right they have.
+         * Makes a link with which someone chooses their password, once; one made before does not work any more. For an admin;
+         *     if they have signed in before, for one who may manage the organisation's accounts, and has every right they have.
          */
         post: operations["make_link"];
         delete?: never;
@@ -806,8 +806,6 @@ export interface components {
         StatusView: {
             account: components["schemas"]["AccountView"];
             library?: components["schemas"]["LibraryView"] | null;
-            /** @description Whether they may make accounts and links to choose a password. */
-            may_make_accounts: boolean;
             /** @description Whether they may set the library up. */
             may_set_up: boolean;
             /** @description Whether the organisation has a library. */

@@ -83,12 +83,13 @@ impl Service {
     /// What the rows refer to.
     async fn known(&self, here: &Here, rows: &[Row]) -> Result<Known> {
         let mut known = Known::default();
+        let roles = self.roles(here).await?;
         for row in rows {
             let Ok(address) = Address::parse(row.address.trim()) else { continue };
             if known.accounts.contains_key(address.as_str()) {
                 continue;
             }
-            if let Some(standing) = self.standing(here, &address).await? {
+            if let Some(standing) = self.standing(here, &roles, &address).await? {
                 known.accounts.insert(address.as_str().to_owned(), standing);
             }
         }

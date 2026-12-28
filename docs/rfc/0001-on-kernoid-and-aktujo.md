@@ -54,7 +54,7 @@ browser ──► notenwart (one program, AGPL)
   `kernoid-db` in the shared schema – rejected, it knows no joins, which programmes, set lists and the rule of visibility
   live from.
 - The web app is at `/notenwart/`, the API at `/notenwart/api/v1`. `/` leads there. The two pages that are kernoid's –
-  signing in at `/login`, one's account at `/app/` – carry kernoid's name for now.
+  signing in at `/login`, one's account at `/app/` – carry notenwart's name, logo and colour, and so does its mail.
 - One server is one process on one database, as aktujo's is.
 
 | Crate | What |
@@ -69,8 +69,8 @@ browser ──► notenwart (one program, AGPL)
 ## Organisations, people and roles
 
 An organisation is a tenant of kernoid. Its **library** is one space of aktujo, founded when its administrator sets it up;
-which one it is, notenwart keeps. Any account may found other spaces through aktujo's API: they are private to their
-members and never the library.
+which one it is, notenwart keeps. Nobody founds other spaces but an administrator of the
+organisation, through aktujo's API; they are private to their members and never the library.
 
 | Role | In the space | May |
 |---|---|---|
@@ -86,10 +86,10 @@ New documents belong to the space and are shown to the group **staff** – every
 that nothing is shown to all by accident, whichever interface it comes through.
 
 **Being an admin here is not being an administrator of kernoid.** An admin of the library gives roles in it and takes people
-out. Making accounts and links to choose a password needs kernoid's permission `accounts.manage` as well, and a link is
-only made for an account that holds nothing the asker does not hold: otherwise an admin of the library could take over the
-server. Whoever sets the library up has both. OPEN: whether the role `admin` should bring kernoid's role `user_manager`
-with it.
+out. They make accounts too: a new account has no rights, so nothing is gained by making one. They make links to choose a
+password for an account nobody has signed in to yet – a link ends after a day, and people are slow. For an account in use a
+link takes kernoid's permission `accounts.manage` as well, and it is never made for an account that holds something the
+asker does not hold: otherwise an admin of the library could take over somebody's account, or the server.
 
 An address below one of the organisation's domains is an account's own; any other is a contact address the admin vouches
 for, with which people sign in as well.
@@ -139,8 +139,9 @@ An uploaded PDF is a document of the space, and so is every part cut from one; t
   the names of today.
 - Deleting removes the rows at once; documents that nothing names any more go into **aktujo's bin**. OPEN: who empties it,
   and when. Uploaded again, a file comes out of it.
-- Pictures of pages are drawn at the server, by one module that alone knows what draws them (`pictures.rs`; for now
-  `aktujo-scan`). The browser gets finished pictures and needs no PDF engine to split a file.
+- Pictures of pages are drawn at the server, by one module that alone knows what draws them (`pictures.rs`): aktujo, each in
+  a process of its own, as it reads every uploaded file, so that a file made to break its reader breaks nothing else. The
+  browser gets finished pictures and needs no PDF engine to split a file.
 - A file has at most 200 MiB. In 0.1.0 this was a setting; notenwart has no settings of its own yet.
 
 **Until phase 4a** makes the groups and audiences, everything is shown to the staff only: leaders find works and parts in
@@ -223,11 +224,11 @@ it says so.
 
 | | What | State |
 |---|---|---|
-| K1 | the sign-in page with the program's name and logo | being built for kernoid 0.12 |
-| K2 | a program that has `/` for itself; until then `/` can only lead on | being built for kernoid 0.12 |
-| K3 | embedding a web app, and a typed client for the browser | being built for kernoid 0.12; `rust-embed` and `openapi-fetch` until then |
+| K1 | the sign-in page with the program's name and logo | done with kernoid 0.12: `Program::brand` |
+| K2 | a program that has `/` for itself | done with kernoid 0.12; `/` leads on to the web app all the same |
+| K3 | embedding a web app, and a typed client for the browser | done with kernoid 0.12: `kernoid-embed`, `@kernoid/sdk` |
 | K4 | asking the programs before an administrator deletes an account, as before a request to erase one | **OPEN**: until then deleting takes away the borrower of printed parts still lent, and can leave a library without an admin |
-| A6 | adding many persons to a space at once, as `Workspace::change` changes many documents: one by one, each has the space folded again, and an import takes minutes | **OPEN**; until then the web app imports 20 rows at a time and shows how far it is |
+| A6 | adding many persons to a space at once, as `Workspace::change` changes many documents: one by one, each has the space folded again, and an import took minutes | done with aktujo 0.9: `Organisation::add_all` |
 | K5 | compressing answers that are lists; nothing in kernoid or aktujo does | **OPEN**; until then the proxy in front can |
 | A7 | synchronising that does not grow with the space: every change wakes it, and it asks for the last record of *every* document again and compares it, while it holds the workspace – changes and reads alike wait | **OPEN**: adding documents gets slower with each one already there. Measured with `crates/notenwart/tests/size.rs` |
 | A8 | adding a document that nobody needs read: text and OCR of every part repeat those of its source | **OPEN** |

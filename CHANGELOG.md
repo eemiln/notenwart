@@ -15,11 +15,14 @@ opens sheet music**, not players and leaders, and the data of 0.1.0 cannot be ta
 - Signing in is kernoid's: password, passkeys, sessions and one's own data are at `/app/`. notenwart sends no mail for
   it; whoever adds people hands them a link, valid once and for a day.
 - The web app is at `/notenwart/`, the API at `/notenwart/api/v1` with new names; the role `librarian` is `library`.
-- People and roles and the import of people from a CSV file work.
+  The page to sign in, one's account and the mail carry notenwart's name, logo and colours.
+- People and roles and the import of people from a CSV file work. An admin makes accounts for new people without being an
+  administrator of the server.
 - The library works for its staff: works with search, tags and suggestions, upload of PDFs, splitting them into parts,
   instruments and their families, ensembles with members and works. Leaders look after the members and works of their
   ensembles.
-- Pages to split are drawn at the server, no longer in the browser.
+- Pages to split are drawn at the server, no longer in the browser. PDFs are read and drawn in processes of their own: one
+  made to break its reader breaks nothing else.
 - A PDF may have at most 200 MiB; this is no setting any more.
 - The crates are made for crates.io, from the next release on: `cargo install --locked notenwart` builds the program,
   the web app in it.

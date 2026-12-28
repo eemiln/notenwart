@@ -22,8 +22,8 @@ export const de: Record<string, string> = {
 	'Only admins may do this.': 'Das dürfen nur Admins.',
 	'Only admins and the library role may do this.': 'Das dürfen nur Admins und die Notenverwaltung.',
 	'Only an administrator of the organisation may do this.': 'Das darf nur die Administration der Organisation.',
-	'Making accounts and links takes the right to manage the accounts of the organisation.':
-		'Konten und Links anlegen darf nur, wer die Konten der Organisation verwaltet.',
+	'This person has signed in before. A new link to choose a password takes the right to manage the accounts of the organisation.':
+		'Diese Person hat sich schon angemeldet. Einen neuen Link für ein Passwort darf nur anlegen, wer die Konten der Organisation verwaltet.',
 	'This account has rights you do not have.': 'Dieses Konto hat Rechte, die du nicht hast.',
 	'The library needs an admin: give someone else the role first.':
 		'Die Bibliothek braucht einen Admin: Gib die Rolle zuerst jemand anderem.',
@@ -262,8 +262,6 @@ export const de: Record<string, string> = {
 	'They leave all ensembles here. Their account stays with the organisation.':
 		'Die Person verlässt hier alle Ensembles. Ihr Konto bleibt bei der Organisation.',
 	'Copied': 'Kopiert',
-	'You can add people who have an account. New accounts are made by whoever manages the accounts of the organisation.':
-		'Du kannst Personen aufnehmen, die schon ein Konto haben. Neue Konten legt an, wer die Konten der Organisation verwaltet.',
 	'{name} chooses a password with this link. Give it to them only: whoever has it has the account.':
 		'Mit diesem Link legt {name} das Passwort fest. Gib ihn nur dieser Person: Wer ihn hat, hat das Konto.',
 	'Copy': 'Kopieren',

@@ -1,35 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Pictures of the pages of PDFs. This module alone knows what draws them – `aktujo-scan` for now –, so that something
-//! else can: whoever uses it gives a PDF and gets a finished picture.
+//! Pictures of the pages of PDFs. This module alone knows what draws them – aktujo, in a process of its own for each
+//! page, since a PDF can be made to break what draws it –, so that something else can: whoever uses it gives a PDF and
+//! gets a finished picture.
 
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex, PoisonError},
 };
 
-use aktujo_scan::{Document, ScanError};
-use aktujo_service::Sha256Hash;
+use aktujo_service::{AppError, Sha256Hash, VersionFile, page_png};
 
-use crate::{Error, Refusal, Result};
+use crate::{Refusal, Result};
 
-/// How many PDFs are kept open: the split editor asks for every page of one, several at once.
-const OPEN: usize = 4;
+/// How many PDFs are kept at hand: the split editor asks for every page of one, several at once.
+const KEPT: usize = 4;
 
 /// How large a picture of a page is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Size {
-    /// To tell pages apart: about 300 pixels across a sheet of A4.
+    /// To tell pages apart.
     Small,
     /// To read it.
     Large,
 }
 
 impl Size {
-    /// Pixels per inch.
-    fn dpi(self) -> f32 {
+    /// How many pixels across at most: 36 and 150 for an inch of a sheet of A4.
+    fn width(self) -> u32 {
         match self {
-            Self::Small => 36.0,
-            Self::Large => 150.0,
+            Self::Small => 300,
+            Self::Large => 1240,
         }
     }
 }
@@ -41,54 +41,50 @@ pub struct Picture {
     pub bytes: Vec<u8>,
 }
 
-/// PDFs that are open, the one asked for last first.
-type Opened = VecDeque<(Sha256Hash, Arc<Document>)>;
+/// PDFs at hand, the one asked for last first.
+type Kept = VecDeque<(Sha256Hash, Arc<VersionFile>)>;
 
-/// The pictures, with a few PDFs kept open.
+/// The pictures, with a few PDFs kept at hand.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Pictures {
-    open: Arc<Mutex<Opened>>,
+    kept: Arc<Mutex<Kept>>,
 }
 
 impl Pictures {
-    /// The page `page` (from 1) of a PDF, which `read` gives if it is not open. Takes its time.
+    /// The page `page` (from 1) of a PDF with so many `pages`, which `read` gives if it is not at hand. Takes its time.
     pub(crate) fn page(
         &self,
         file: Sha256Hash,
         read: impl FnOnce() -> Result<Vec<u8>>,
-        page: u32,
+        (page, pages): (u32, i32),
         size: Size,
     ) -> Result<Picture> {
-        let document = match self.opened(&file) {
+        let index = page.checked_sub(1).filter(|index| i64::from(*index) < i64::from(pages));
+        let index = index.ok_or(Refusal::UnknownPage)?;
+        let document = match self.at_hand(&file) {
             Some(document) => document,
             None => {
-                let document = Arc::new(Document::open(&read()?, "application/pdf").map_err(broken)?);
-                let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-                open.push_front((file, document.clone()));
-                open.truncate(OPEN);
+                let document = Arc::new(VersionFile::new("", "application/pdf", read()?));
+                let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+                kept.push_front((file, document.clone()));
+                kept.truncate(KEPT);
                 document
             }
         };
-        let index = page.checked_sub(1).ok_or(Refusal::UnknownPage)?;
-        let drawn = document.page(index as usize, size.dpi()).map_err(broken)?;
-        let written = aktujo_scan::write(&[drawn], false).map_err(broken)?;
-        Ok(Picture { media_type: written.media_type, bytes: written.bytes })
+        let bytes = page_png(&document, index as usize, size.width()).map_err(|error| match error {
+            AppError::Scan(why) => Refusal::NotPdf(why).into(),
+            error => crate::Error::from(error),
+        })?;
+        Ok(Picture { media_type: "image/png", bytes })
     }
 
-    /// A PDF that is open, which becomes the last one to be closed.
-    fn opened(&self, file: &Sha256Hash) -> Option<Arc<Document>> {
-        let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-        let at = open.iter().position(|(known, _)| known == file)?;
-        let found = open.remove(at)?;
+    /// A PDF at hand, which becomes the last one to go.
+    fn at_hand(&self, file: &Sha256Hash) -> Option<Arc<VersionFile>> {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let at = kept.iter().position(|(known, _)| known == file)?;
+        let found = kept.remove(at)?;
         let document = found.1.clone();
-        open.push_front(found);
+        kept.push_front(found);
         Some(document)
-    }
-}
-
-fn broken(error: ScanError) -> Error {
-    match error {
-        ScanError::NoPage(_) => Refusal::UnknownPage.into(),
-        error => Refusal::NotPdf(error.to_string()).into(),
     }
 }

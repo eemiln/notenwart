@@ -3,7 +3,7 @@
 
 use std::{path::Path, sync::Arc};
 
-use aktujo_server::{Accounts, First, Made, Program, Server, Settings};
+use aktujo_server::{Accounts, Brand, First, Made, Program, Server, Settings};
 use axum::Router;
 use kernoid_accounts::Identity;
 use kernoid_runtime::{
@@ -40,8 +40,24 @@ pub async fn set_up(settings: &Settings, first: First) -> Result<Made> {
     Ok(aktujo_server::set_up(settings, first).await?)
 }
 
-/// Starts the server until `shutdown`, with everything it answers.
+/// How notenwart looks where people sign in and in the mail they get, in place of kernoid: copies from notenwart/brand.
+/// The logos are PNG, as mail shows no SVG.
+fn brand() -> Result<Brand> {
+    let on_light = include_bytes!("../brand/notenwart-lockup-on-light-1200.png").as_slice();
+    let on_dark = include_bytes!("../brand/notenwart-lockup-on-dark-1200.png").as_slice();
+    let icon = include_bytes!("../brand/notenwart-icon-512.png").as_slice();
+    let brand = Brand::new("notenwart").and_then(|brand| brand.logo(on_light, on_dark)?.icon(icon));
+    brand.and_then(|brand| brand.accent("#1d2b45", "#d9a441")).context("the brand")
+}
+
+/// Starts the server until `shutdown`, with everything it answers. The program called `aktujo_service::work_apart` first
+/// in its `main`.
 pub async fn start(settings: Settings, shutdown: CancellationToken) -> Result<(Server, Router)> {
+    start_with(settings, Program::new(), shutdown).await
+}
+
+/// As [`start`], on a program that says something already: a test that it does without processes of their own for PDFs.
+pub async fn start_with(settings: Settings, program: Program, shutdown: CancellationToken) -> Result<(Server, Router)> {
     let Accounts::Kernoid(config) = &settings.accounts else { bail!("the accounts are not the server's own") };
     let public_url = settings.public_url.clone();
     let db = notenwart_store::open(&config.database).await.context("notenwart's tables")?;
@@ -50,7 +66,10 @@ pub async fn start(settings: Settings, shutdown: CancellationToken) -> Result<(S
     few.max_connections = 2;
     let reading = Identity::new(EventStore::new(kernoid_store::connect(&few).await.context("the accounts")?));
     let tables = db.clone();
-    let program = Program::new()
+    let program = program
+        .brand(brand()?)
+        // The library is the one space there is; an administrator sets it up.
+        .without_own_spaces()
         .holder(move |organisations| Arc::new(Music::new(tables, reading, organisations.clone())))
         .web_app(notenwart_web::PATH);
     let server = Server::start_with(settings, program, shutdown).await?;

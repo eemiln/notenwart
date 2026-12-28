@@ -27,8 +27,6 @@ pub struct Status {
     pub library: Option<LibraryView>,
     /// Whether they may set the library up.
     pub may_set_up: bool,
-    /// Whether they may make accounts and links to choose a password.
-    pub may_make_accounts: bool,
 }
 
 impl Service {
@@ -53,7 +51,6 @@ impl Service {
             set_up,
             library,
             may_set_up: !set_up && rights.holds(Permission::TenantManage),
-            may_make_accounts: rights.holds(Permission::AccountsManage),
         })
     }
 

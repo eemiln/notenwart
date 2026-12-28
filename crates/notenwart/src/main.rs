@@ -43,10 +43,11 @@ kernoid_runtime::commands! {
     }
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
+    // First: PDFs are read and drawn in processes of their own, which are this program started again.
+    aktujo_service::work_apart();
     let cli: Cli = cli::parse("notenwart", env!("CARGO_PKG_VERSION"));
-    match run(cli.command).await {
+    match run(cli.command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("notenwart: {error:#}");
@@ -55,6 +56,7 @@ async fn main() -> ExitCode {
     }
 }
 
+#[tokio::main]
 async fn run(command: Command) -> Result<()> {
     match command {
         Command::Serve { config } => notenwart::run(notenwart::settings(&config)?).await,

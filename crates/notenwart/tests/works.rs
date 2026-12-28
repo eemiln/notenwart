@@ -126,15 +126,17 @@ async fn a_file_is_uploaded_and_cut_into_parts() {
     refused(&text, StatusCode::UNPROCESSABLE_ENTITY, "not_pdf");
     let source_id = source["id"].as_str().unwrap().to_owned();
 
-    // A picture of each page: the second is twice as wide as the first.
-    let mut widths = Vec::new();
+    // A picture of each page: the second is as high as the first, and twice as wide.
+    let mut shapes = Vec::new();
     for page in [1, 2] {
         let (status, headers, png) = running.file(&format!("/sources/{source_id}/pages/{page}"), &ada).await;
         assert_eq!((status, &headers[header::CONTENT_TYPE]), (StatusCode::OK, &"image/png".parse().unwrap()));
         assert!(headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
-        widths.push(u32::from_be_bytes(png[16..20].try_into().unwrap()));
+        let of = |at: usize| f64::from(u32::from_be_bytes(png[at..at + 4].try_into().unwrap()));
+        assert!(of(16) <= 300.0, "{}", of(16));
+        shapes.push((of(20) / of(16)).round());
     }
-    assert_eq!(widths, [50, 100]);
+    assert_eq!(shapes, [8.0, 4.0]);
     let (_, _, large) = running.file(&format!("/sources/{source_id}/pages/1?large=true"), &ada).await;
     assert!(u32::from_be_bytes(large[16..20].try_into().unwrap()) > 200);
     for page in [0, 5] {

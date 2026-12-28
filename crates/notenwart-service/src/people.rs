@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Who is in the library, with which role, and the links with which they choose a password.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap};
 
-use aktujo_server::{Account, Caller, Organisation, ServerError};
+use aktujo_server::{Account, Caller, Organisation};
 use aktujo_service::{Leaving, PersonId, SpaceId, StreamId};
 use kernoid_accounts::{
-    Address,
-    account::{AccountInfo, NewAccount},
+    Address, IdentityError,
+    account::{Account as State, AccountInfo, NewAccount},
     role::Permission,
 };
 use notenwart_core::{Role, import::Standing};
@@ -95,7 +95,7 @@ impl Service {
         let display = valid_name(&new.name)?;
         let address = Address::parse(new.address.trim()).map_err(|_| Refusal::Address)?;
         let _changing = self.changing.lock().await;
-        let (account, made) = match self.standing(&here, &address).await? {
+        let (account, made) = match self.standing(&here, &self.roles(&here).await?, &address).await? {
             Some(Standing::Elsewhere) => return Err(Refusal::AddressInUse.into()),
             Some(Standing::Member(_)) => return Err(Refusal::AlreadyThere.into()),
             Some(Standing::Account(account)) => (account, false),
@@ -159,9 +159,19 @@ impl Service {
         self.make_link(&here, account).await
     }
 
+    /// Whether someone has made the account theirs, with anything they sign in with.
+    async fn is_in_use(&self, here: &Here, account: Uuid) -> Result<bool> {
+        let instance = self.identity.tenant_instance(here.id).await?;
+        let events = self.identity.events();
+        let state = events.load::<State>(instance, &account.to_string()).await.map_err(IdentityError::Store)?.state;
+        Ok(state.has_password || !state.passkeys.is_empty() || !state.links.is_empty())
+    }
+
+    /// A link to an account nobody has used yet is an admin's to make: they made the account, and a link ends after a
+    /// day. For any other it takes kernoid's right to manage accounts, and in any case no fewer rights than it has.
     pub(crate) async fn make_link(&self, here: &Here, account: Uuid) -> Result<Link> {
         let asker = self.identity.rights(here.id, uuid(&here.caller.account.id)?).await?;
-        if !asker.holds(Permission::AccountsManage) {
+        if !asker.holds(Permission::AccountsManage) && self.is_in_use(here, account).await? {
             return Err(Refusal::NeedsAccounts.into());
         }
         // Whoever has the link has the account: it must not be more than one's own.
@@ -174,20 +184,12 @@ impl Service {
 
     /// The roles of the accounts in the library.
     pub(crate) async fn roles(&self, here: &Here) -> Result<HashMap<Uuid, Role>> {
-        let ids: Vec<Uuid> = self.accounts(here.id).await?.iter().map(|account| account.id).collect();
         let space = here.space.clone();
-        // OPEN: one question for each account; aktujo does not list the accounts of a space.
         blocking(&here.caller, move |organisation, _| {
-            let members = organisation.lock().members(&space)?;
-            let roles: BTreeMap<String, Role> = members.into_iter().map(|m| (m.person, role(&m.role))).collect();
-            let mut found = HashMap::new();
-            for id in ids {
-                let person = person_of(organisation, &space, &id.to_string())?;
-                if let Some(role) = person.and_then(|person| roles.get(&person.to_string())) {
-                    found.insert(id, *role);
-                }
-            }
-            Ok(found)
+            let members = organisation.members(&space)?.into_iter();
+            // Without an account is who came in by an invitation of aktujo's: nobody here.
+            let members = members.filter_map(|(account, member)| Some((account?, role(&member.role))));
+            members.map(|(account, role)| Ok((uuid(&account)?, role))).collect()
         })
         .await
     }
@@ -198,28 +200,29 @@ impl Service {
         Ok(accounts.into_iter().filter(is_personal).collect())
     }
 
-    /// Where the account of an address is, if there is one on the server.
-    pub(crate) async fn standing(&self, here: &Here, address: &Address) -> Result<Option<Standing>> {
+    /// Where the account of an address is, if there is one on the server; `roles` are those of the library.
+    pub(crate) async fn standing(
+        &self,
+        here: &Here,
+        roles: &HashMap<Uuid, Role>,
+        address: &Address,
+    ) -> Result<Option<Standing>> {
         let instance = self.identity.tenant_instance(here.id).await?;
         let Some(id) = self.identity.contact_holder(instance, address.as_str()).await? else { return Ok(None) };
         let account = self.identity.account(id).await?;
         if account.tenant != here.id || !is_personal(&account) {
             return Ok(Some(Standing::Elsewhere));
         }
-        let space = here.space.clone();
-        let role = blocking(&here.caller, move |organisation, _| role_of(organisation, &space, &id.to_string()));
-        Ok(Some(if role.await?.is_some() { Standing::Member(id) } else { Standing::Account(id) }))
+        Ok(Some(if roles.contains_key(&id) { Standing::Member(id) } else { Standing::Account(id) }))
     }
 
-    /// What it takes to make accounts, if whoever asks may.
+    /// What it takes to make accounts. An admin of the library may, whatever they may do with accounts that are there:
+    /// a new one has no rights, and nobody else's is touched.
     pub(crate) async fn making(&self, here: &Here) -> Result<Making> {
-        let creator = here.caller.account.id.clone();
-        if !self.identity.rights(here.id, uuid(&creator)?).await?.holds(Permission::AccountsManage) {
-            return Err(Refusal::NeedsAccounts.into());
-        }
         let domains = self.identity.tenant_domains(here.id).await?;
         let domains = domains.into_iter().filter(|domain| domain.verified).map(|domain| domain.domain).collect();
-        Ok(Making { instance: self.identity.tenant_instance(here.id).await?, tenant: here.id, domains, creator })
+        let instance = self.identity.tenant_instance(here.id).await?;
+        Ok(Making { instance, tenant: here.id, domains, creator: here.caller.account.id.clone() })
     }
 
     pub(crate) async fn make_account(&self, making: &Making, name: &str, address: &Address) -> Result<Uuid> {
@@ -243,18 +246,23 @@ impl Service {
 
     /// Lets accounts into the library with a role each; whoever is in it already keeps theirs.
     pub(crate) async fn admit(&self, here: &Here, newcomers: Vec<(Uuid, Role)>) -> Result<()> {
+        if newcomers.is_empty() {
+            return Ok(());
+        }
         let mut accounts = Vec::with_capacity(newcomers.len());
         for (id, role) in newcomers {
             let info = self.identity.account(id).await?;
-            accounts.push((Account { id: id.to_string(), name: info.display_name, address: info.address }, role));
+            let account = Account { id: id.to_string(), name: info.display_name, address: info.address };
+            accounts.push((account, role.id().to_owned()));
         }
         let (space, staff) = (here.space.clone(), here.staff.clone());
         blocking(&here.caller, move |organisation, asker| {
-            for (account, role) in accounts {
-                match organisation.add(asker, &space, &account, role.id()) {
-                    Ok(_) | Err(ServerError::Already) => {}
-                    Err(error) => return Err(error.into()),
-                }
+            // All or none: one who is there already would keep the others out.
+            let there: BTreeSet<String> =
+                organisation.members(&space)?.into_iter().filter_map(|(account, _)| account).collect();
+            accounts.retain(|(account, _)| !there.contains(&account.id));
+            if !accounts.is_empty() {
+                organisation.add_all(asker, &space, &accounts)?;
             }
             keep_staff(organisation, &space, &staff)
         })

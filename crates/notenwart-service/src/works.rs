@@ -171,10 +171,10 @@ impl Service {
         let here = self.as_staff(caller).await?;
         let source = works::source(&self.db, here.id, id).await?.ok_or(Refusal::UnknownSource)?;
         let (space, document, hash) = (here.space.clone(), parsed(&source.document)?, hash(&source)?);
-        let (caller, pictures) = (here.caller.clone(), self.pictures.clone());
+        let (caller, pictures, pages) = (here.caller.clone(), self.pictures.clone(), source.pages);
         self.heavy(move || {
             let read = || documents::read(&caller.organisation, &caller.account, &space, &document, Some(hash));
-            pictures.page(hash, read, page, size)
+            pictures.page(hash, read, (page, pages), size)
         })
         .await
     }

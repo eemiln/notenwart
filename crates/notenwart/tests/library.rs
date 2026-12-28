@@ -122,10 +122,18 @@ async fn people_come_change_and_go() {
         "oneself",
     );
 
-    // An admin of the library is no administrator of the accounts.
+    // An admin of the library makes accounts, and links to them until somebody uses them – but is no administrator of
+    // the accounts.
     assert_eq!(running.api("PATCH", &format!("/people/{bob_id}"), &ada, admin).await.0, StatusCode::NO_CONTENT);
     let new = json!({"name": "Dan", "address": "dan@one.example", "role": "member"});
-    refused(&running.api("POST", "/people", &bob, new).await, StatusCode::FORBIDDEN, "needs_accounts");
+    let (status, dan) = running.api("POST", "/people", &bob, new).await;
+    assert_eq!(status, StatusCode::CREATED, "{dan}");
+    assert!(dan["link"]["url"].as_str().unwrap().contains("/login/password#"), "{dan}");
+    let link_to_dan = format!("/people/{}/link", running.account("dan@one.example").await);
+    assert_eq!(running.api("POST", &link_to_dan, &bob, Value::Null).await.0, StatusCode::OK);
+    running.password("dan@one.example").await;
+    let link = running.api("POST", &link_to_dan, &bob, Value::Null).await;
+    refused(&link, StatusCode::FORBIDDEN, "needs_accounts");
     let link = running.api("POST", &format!("/people/{ada_id}/link"), &bob, Value::Null).await;
     refused(&link, StatusCode::FORBIDDEN, "needs_accounts");
     let (status, link) = running.api("POST", &format!("/people/{cem_id}/link"), &ada, Value::Null).await;
@@ -163,6 +171,11 @@ async fn new_documents_are_shown_to_the_staff_alone() {
     assert_eq!(status, StatusCode::OK, "{settings}");
     assert_eq!(settings["audience"]["grants"].as_array().unwrap().len(), 1, "{settings}");
     assert_eq!(settings["audience"]["grants"][0]["to"], json!("group"), "{settings}");
+    // There is the library, and nobody but an administrator founds a space beside it.
+    for token in [&bob, &cem] {
+        let another = running.send("POST", "/aktujo/api/v1/spaces", token, json!({"name": "Mine"})).await;
+        assert_eq!(another.0, StatusCode::FORBIDDEN, "{}", another.1);
+    }
     // aktujo's own interface holds the same border: a member is in the space, and adds nothing to it.
     let members = format!("/aktujo/api/v1/spaces/{space}/accounts");
     let new = json!({"address": "cem@one.example", "role": "admin"});
@@ -180,6 +193,12 @@ async fn the_web_app_is_where_people_come_to() {
     let root = running.answer("GET", "/", "", Value::Null).await;
     assert_eq!(root.headers()[header::LOCATION], "/notenwart/");
     assert_eq!(running.answer("GET", "/notenwart/people", "", Value::Null).await.status(), StatusCode::OK);
+    // One signs in to notenwart, not to kernoid.
+    let page = running.answer("GET", "/login", "", Value::Null).await;
+    let page = axum::body::to_bytes(page.into_body(), usize::MAX).await.unwrap();
+    let page = String::from_utf8(page.to_vec()).unwrap();
+    assert!(page.contains(r#"name="kernoid-brand" content="notenwart""#), "{page}");
+    assert_eq!(running.answer("GET", "/login/brand/icon", "", Value::Null).await.status(), StatusCode::OK);
     let (_, description) = running.api("GET", "/openapi.json", "", Value::Null).await;
     assert_eq!(description["info"]["license"]["identifier"], json!("MIT"));
     running.server.stop().await.unwrap();

@@ -119,8 +119,8 @@ async fn people(State(service): State<Service>, caller: Caller) -> Answer<Json<V
     Ok(Json(service.people(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
-/// Adds someone, for an admin. Without an account of this address in the organisation one is made, which takes the right
-/// to manage its accounts; the answer then has the link where they choose their password.
+/// Adds someone, for an admin. Without an account of this address in the organisation one is made; the answer then has the
+/// link where they choose their password.
 #[utoipa::path(post, path = "/notenwart/api/v1/people", tag = "people", request_body = NewPerson,
     responses((status = 201, body = AddedPerson), (status = 403, body = Problem), (status = 409, body = Problem),
         (status = 422, body = Problem)))]
@@ -164,8 +164,8 @@ async fn remove_person(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Makes a link with which someone chooses their password, once; one made before does not work any more. For an admin who
-/// may manage the organisation's accounts and has every right they have.
+/// Makes a link with which someone chooses their password, once; one made before does not work any more. For an admin;
+/// if they have signed in before, for one who may manage the organisation's accounts, and has every right they have.
 #[utoipa::path(post, path = "/notenwart/api/v1/people/{account}/link", tag = "people",
     params(("account" = Uuid, Path, description = "their account")),
     responses((status = 200, body = PasswordLink), (status = 403, body = Problem), (status = 404, body = Problem),

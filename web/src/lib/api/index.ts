@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Typed client for the API in ../api/openapi.json. Regenerate the types with `pnpm api`.
-import createClient from 'openapi-fetch';
+import { createClient } from '@kernoid/sdk/openapi';
 import type { components, paths } from './schema.js';
 import { t } from '../i18n/index.svelte.js';
 
@@ -63,7 +63,7 @@ export const refusals: Record<string, string> = {
 	needs_admin: 'Only admins may do this.',
 	needs_staff: 'Only admins and the library role may do this.',
 	needs_administrator: 'Only an administrator of the organisation may do this.',
-	needs_accounts: 'Making accounts and links takes the right to manage the accounts of the organisation.',
+	needs_accounts: 'This person has signed in before. A new link to choose a password takes the right to manage the accounts of the organisation.',
 	has_more_rights: 'This account has rights you do not have.',
 	last_admin: 'The library needs an admin: give someone else the role first.',
 	oneself: 'You cannot take yourself out of the library.',

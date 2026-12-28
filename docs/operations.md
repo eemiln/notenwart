@@ -50,8 +50,9 @@ library a name and a language, and is its first admin.
 | `leader` | sees every work; looks after the members and works of the ensembles they lead. Files they cannot open yet |
 | `member` | sees their own ensembles and what these play. Sheet music they do not get yet |
 
-The roles are notenwart's. Making **accounts**, and links to choose a password, takes the right to manage the accounts of
-the organisation in kernoid – an administrator has it. An admin without it can add people who have an account already.
+The roles are notenwart's. An admin makes **accounts** for new people, and a new link to choose a password for whoever has
+not used theirs yet. A link for someone who has signed in before takes the right to manage the accounts of the organisation
+in kernoid – an administrator has it.
 
 People are added one by one or from a CSV file. notenwart sends no mail: whoever adds people hands them their link.
 Taking someone out of the library leaves their account in place; that one is deleted in kernoid.

@@ -34,7 +34,7 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # Copies of the artwork from notenwart/brand – kept as they are, under its licence.
 [[annotations]]
 path = ["docs/assets/**", "web/public/favicon.*", "web/public/apple-touch-icon.png", "web/public/icon-*.png",
-  "web/public/notenwart-mark-*.svg"]
+  "web/public/notenwart-mark-*.svg", "crates/notenwart/brand/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "falkOSS – Falcon Lake Open Source Software gUG (haftungsbeschränkt) i. G."
 SPDX-License-Identifier = "CC-BY-ND-4.0"

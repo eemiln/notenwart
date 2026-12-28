@@ -85,8 +85,6 @@ pub(crate) struct StatusView {
     library: Option<LibraryView>,
     /// Whether they may set the library up.
     may_set_up: bool,
-    /// Whether they may make accounts and links to choose a password.
-    may_make_accounts: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -108,7 +106,7 @@ struct LibraryView {
 
 impl From<service::Status> for StatusView {
     fn from(status: service::Status) -> Self {
-        let service::Status { account, set_up, library, may_set_up, may_make_accounts } = status;
+        let service::Status { account, set_up, library, may_set_up } = status;
         Self {
             account: AccountView { id: account.id, name: account.name, address: account.address },
             set_up,
@@ -118,7 +116,6 @@ impl From<service::Status> for StatusView {
                 role: library.role.into(),
             }),
             may_set_up,
-            may_make_accounts,
         }
     }
 }

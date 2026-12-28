@@ -19,7 +19,6 @@
 	let busy = $state(false);
 
 	const admin = $derived(session.status?.library?.role === 'admin');
-	const makes = $derived(session.status?.may_make_accounts ?? false);
 	const roles = Object.keys(roleNames) as Role[];
 	const roleOptions = $derived(roles.map((r) => ({ value: r, label: t(roleNames[r]) })));
 
@@ -112,13 +111,6 @@
 		<Select bind:value={role} label={t('Role')} options={roleOptions} />
 		<button class="primary" disabled={busy}>{t('Add')}</button>
 	</form>
-	{#if !makes}
-		<p class="muted">
-			{t(
-				'You can add people who have an account. New accounts are made by whoever manages the accounts of the organisation.'
-			)}
-		</p>
-	{/if}
 {/if}
 
 {#if given}
@@ -166,15 +158,13 @@
 		{:else if column.id === 'actions'}
 			{#if admin && person.account !== session.status?.account.id}
 				<span class="row-actions">
-					{#if makes}
-						<button
-							class="icon"
-							title={t('New link to choose a password')}
-							onclick={() => makeLink(person)}
-						>
-							<Icon name="link" label={t('New link to choose a password')} />
-						</button>
-					{/if}
+					<button
+						class="icon"
+						title={t('New link to choose a password')}
+						onclick={() => makeLink(person)}
+					>
+						<Icon name="link" label={t('New link to choose a password')} />
+					</button>
 					<button class="icon danger" title={t('Remove')} onclick={() => remove(person)}>
 						<Icon name="trash" label={t('Remove')} />
 					</button>

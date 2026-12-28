@@ -22,7 +22,7 @@ pub enum Refusal {
     NeedsStaff,
     #[error("this takes an administrator of the organisation")]
     NeedsAdministrator,
-    #[error("making accounts and their links takes the right to manage the organisation's accounts")]
+    #[error("the account is in use: a link to it takes the right to manage the organisation's accounts")]
     NeedsAccounts,
     #[error("the account has rights you do not have")]
     HasMoreRights,

@@ -5,7 +5,7 @@
 
 use std::{path::PathBuf, time::Duration};
 
-use aktujo_server::{First, Server, Settings};
+use aktujo_server::{First, Program, Server, Settings};
 use axum::{
     Router,
     body::Body,
@@ -101,7 +101,9 @@ impl Place {
     }
 
     pub async fn start(&self) -> Running {
-        let (server, app) = notenwart::start(self.settings(), CancellationToken::new()).await.unwrap();
+        // The `main` of a test is not ours: PDFs are read in its own process.
+        let program = Program::new().in_process();
+        let (server, app) = notenwart::start_with(self.settings(), program, CancellationToken::new()).await.unwrap();
         Running { server, app }
     }
 

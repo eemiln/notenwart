@@ -14,6 +14,7 @@ categories = ["multimedia", "web-programming::http-server"]
 
 [dependencies]
 aktujo-server.workspace = true
+aktujo-service.workspace = true
 axum.workspace = true
 kernoid-accounts.workspace = true
 kernoid-runtime = { workspace = true, features = ["cli", "error", "logging", "serve"] }
@@ -27,7 +28,6 @@ tokio-util.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
-aktujo-service.workspace = true
 http-body-util.workspace = true
 lopdf.workspace = true
 serde_json.workspace = true

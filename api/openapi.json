@@ -1303,7 +1303,7 @@
         "tags": [
           "people"
         ],
-        "summary": "Adds someone, for an admin. Without an account of this address in the organisation one is made, which takes the right\nto manage its accounts; the answer then has the link where they choose their password.",
+        "summary": "Adds someone, for an admin. Without an account of this address in the organisation one is made; the answer then has the\nlink where they choose their password.",
         "operationId": "add_person",
         "requestBody": {
           "content": {
@@ -1518,7 +1518,7 @@
         "tags": [
           "people"
         ],
-        "summary": "Makes a link with which someone chooses their password, once; one made before does not work any more. For an admin who\nmay manage the organisation's accounts and has every right they have.",
+        "summary": "Makes a link with which someone chooses their password, once; one made before does not work any more. For an admin;\nif they have signed in before, for one who may manage the organisation's accounts, and has every right they have.",
         "operationId": "make_link",
         "parameters": [
           {
@@ -3160,8 +3160,7 @@
         "required": [
           "account",
           "set_up",
-          "may_set_up",
-          "may_make_accounts"
+          "may_set_up"
         ],
         "properties": {
           "account": {
@@ -3177,10 +3176,6 @@
                 "type": "null"
               }
             ]
-          },
-          "may_make_accounts": {
-            "type": "boolean",
-            "description": "Whether they may make accounts and links to choose a password."
           },
           "may_set_up": {
             "type": "boolean",

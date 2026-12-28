@@ -13,7 +13,6 @@ keywords = ["notenwart", "sheet-music", "library"]
 categories = ["multimedia"]
 
 [dependencies]
-aktujo-scan.workspace = true
 aktujo-server.workspace = true
 aktujo-service.workspace = true
 kernoid-accounts.workspace = true

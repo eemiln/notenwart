@@ -20,18 +20,17 @@ notenwart-service = { path = "crates/notenwart-service", version = "0.1.0" }
 notenwart-store = { path = "crates/notenwart-store", version = "0.1.0" }
 notenwart-web = { path = "crates/notenwart-web", version = "0.1.0" }
 # The server for people and documents, which notenwart is a program on, and what it is built from.
-aktujo-scan = "0.8.0"
-aktujo-server = "0.8.0"
-aktujo-service = "0.8.0"
-kernoid-accounts = "0.11.0"
-kernoid-config = "0.11.0"
-kernoid-platform = { version = "0.11.0", default-features = false }
-kernoid-runtime = "0.11.0"
-kernoid-store = "0.11.0"
+aktujo-server = "0.9.0"
+aktujo-service = "0.9.0"
+kernoid-accounts = "0.12.0"
+kernoid-config = "0.12.0"
+kernoid-embed = "0.12.0"
+kernoid-platform = { version = "0.12.0", default-features = false }
+kernoid-runtime = "0.12.0"
+kernoid-store = "0.12.0"
 axum = "0.8.9"
 http-body-util = "0.1.5"
 lopdf = "0.45.0"
-rust-embed = { version = "8.13.0", features = ["mime-guess"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "uuid"] }
