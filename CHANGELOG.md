@@ -36,6 +36,10 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
   A pen writes while the hand rests on the screen, and one writes zoomed in. "Print / PDF" has the markings on it.
 - Loans of printed parts are back: the staff write down who has what until when. Whoever has an account here is told the day
   before, and once more when it is late – in the app, as push or by mail, as they chose for their account.
+- Guest links are back: whoever leads an ensemble, or the staff, give someone without an account chosen parts of its works until
+  a day, in the viewer and as PDF. A link shows a part only as long as the ensemble plays its work, can be stopped at any time, and
+  whoever made it is told the day before it ends. Its secret stays out of addresses and logs, and an address that tries
+  links that do not work is stopped for a while.
 - Recordings are back: whoever sees a part of a work hears them, in the viewer while playing or on the page of the work, slower or
   faster at the same pitch, with a passage repeated from A to B. The staff and whoever leads an ensemble that plays the work add
   them.

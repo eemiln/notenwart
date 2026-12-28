@@ -5,6 +5,7 @@
 //! it holds the rules, this crate the SQL.
 
 pub mod ensembles;
+pub mod guests;
 pub mod instruments;
 pub mod libraries;
 pub mod loans;

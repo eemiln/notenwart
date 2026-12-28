@@ -339,7 +339,7 @@ pub(crate) async fn part_file(
     Ok(pdf(service.part_file(&caller, part).await?, download))
 }
 
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Default, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct Download {
     /// To save it, not to show it.

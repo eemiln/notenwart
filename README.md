@@ -11,7 +11,7 @@ Self-hosted sheet music library for choirs, orchestras, bands and music schools.
 
 > **Status: being rebuilt.** This branch puts notenwart on [kernoid](https://github.com/kernoid/kernoid) (accounts,
 > sign-in) and [aktujo](https://github.com/aktujo/aktujo) (documents). The library, its people and ensembles, playing from the
-> screen with one's own markings, programmes, recordings and loans are there; guest links, the system page and the container image
+> screen with one's own markings, programmes, recordings, loans and guest links are there; the system page and the container image
 > are not yet. What is missing and in which order it comes is in
 > [RFC 0001](docs/rfc/0001-on-kernoid-and-aktujo.md). To use notenwart today, take
 > [version 0.1.0](https://github.com/notenwart/notenwart/tree/v0.1.0). There is no way yet to move its data over.

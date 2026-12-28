@@ -99,6 +99,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/ensembles/{ensemble}/guest-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The links to parts of an ensemble for people without an account, for the roles admin and library and whoever leads it. */
+        get: operations["guest_links"];
+        put?: never;
+        /** Makes a link to parts of works the ensemble plays. The answer has the link, which nobody can see again. */
+        post: operations["add_guest_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/ensembles/{ensemble}/logo": {
         parameters: {
             query?: never;
@@ -207,6 +225,60 @@ export interface paths {
         post?: never;
         /** Takes a work from an ensemble; it stays in the library. */
         delete: operations["take_work"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a link shows, for whoever has it. One that ended or was stopped is as unknown as one that never was, and too many
+         *     of those stop an address for a while.
+         */
+        get: operations["guest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/guest-links/{link}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stops a link at once, for whoever may make one. */
+        delete: operations["revoke_guest_link"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/guest/parts/{part}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The PDF of a part a link names. */
+        get: operations["guest_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1049,6 +1121,47 @@ export interface components {
             /** Format: uuid */
             work: string;
         };
+        /** @description A link for someone without an account. */
+        GuestLinkView: {
+            expired: boolean;
+            /**
+             * Format: date
+             * @description The last day it works.
+             */
+            expires_on: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            last_used_on?: string | null;
+            /** @description Whom it is for. */
+            name: string;
+            /**
+             * Format: int64
+             * @description How many parts it shows.
+             */
+            parts: number;
+            revoked: boolean;
+        };
+        GuestPart: {
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: int32 */
+            pages: number;
+            title: string;
+        };
+        /** @description What a guest sees. */
+        GuestView: {
+            ensemble: string;
+            /** Format: date */
+            expires_on: string;
+            /** @description Whom the link is for. */
+            name: string;
+            /** @description By work. */
+            parts: components["schemas"]["GuestPart"][];
+        };
         /** @description What an import did, or would do. */
         ImportResult: {
             done: boolean;
@@ -1240,6 +1353,24 @@ export interface components {
              * @description If it is missing it stays where it is, and a new one comes last.
              */
             sort?: number | null;
+        };
+        /** @description A link to make. */
+        NewGuestLink: {
+            /**
+             * Format: date
+             * @description The last day it works, at most 366 days from now.
+             */
+            expires_on: string;
+            /** @description Whom it is for: 1 to 120 characters. */
+            name: string;
+            /** @description 1 to 200 parts of works the ensemble plays. */
+            parts: string[];
+        };
+        NewGuestLinkView: {
+            /** Format: date */
+            expires_on: string;
+            /** @description To pass on: whoever has it sees the parts. */
+            url: string;
         };
         NewInstrument: {
             aliases?: string[];
@@ -2087,6 +2218,94 @@ export interface operations {
             };
         };
     };
+    guest_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestLinkView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_guest_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGuestLink"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewGuestLinkView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     ensemble_logo: {
         parameters: {
             query?: {
@@ -2477,6 +2696,129 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description what is behind the `#` of the link */
+                "notenwart-guest-link": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestView"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revoke_guest_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the link */
+                link: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guest_file: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description what is behind the `#` of the link */
+                "notenwart-guest-link": string;
+            };
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

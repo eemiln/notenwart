@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.guest_links\n         WHERE expires_on < current_date - $1::integer OR revoked_at < now() - make_interval(days => $1::integer)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b5837c23f460e7224a485ab1416a4f1286f469f96bebc6c075fc79473540b0d5"
+}

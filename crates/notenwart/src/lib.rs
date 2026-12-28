@@ -71,14 +71,14 @@ pub async fn start_with(
         .web_app(notenwart_web::PATH);
     let server = Server::start_with(settings, program, shutdown).await?;
     let kernoid = server.kernoid().context("the server has no accounts of its own")?;
-    let queue = kernoid.queue().clone();
-    Upkeep::schedule(&queue).await.context("the jobs")?;
+    Upkeep::schedule(kernoid.queue()).await.context("the jobs")?;
     if let Some(notify) = kernoid.notify() {
         let home = format!("{public_url}{}", notenwart_web::PATH);
         let schema = few.schema.clone().unwrap_or_else(|| "public".into());
         notices.begin(notify.clone(), schema, home).await.context("the kinds of notices")?;
     }
-    let service = Service::new(db, kernoid.state().identity.clone(), queue, filing, &public_url, reader, choices);
+    let service = Service::new(db, &server, filing, &public_url, reader, choices)
+        .context("the server has no accounts of its own")?;
     let (quick, transfers) = notenwart_api::routes(service.clone());
     let quick = quick.merge(notenwart_web::routes()).merge(gate::routes(service));
     let app = gate::before(server.router_with(quick, transfers));

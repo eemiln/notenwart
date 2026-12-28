@@ -500,6 +500,126 @@
         }
       }
     },
+    "/notenwart/api/v1/ensembles/{ensemble}/guest-links": {
+      "get": {
+        "tags": [
+          "guests"
+        ],
+        "summary": "The links to parts of an ensemble for people without an account, for the roles admin and library and whoever leads it.",
+        "operationId": "guest_links",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GuestLinkView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "guests"
+        ],
+        "summary": "Makes a link to parts of works the ensemble plays. The answer has the link, which nobody can see again.",
+        "operationId": "add_guest_link",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGuestLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewGuestLinkView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/ensembles/{ensemble}/logo": {
       "get": {
         "tags": [
@@ -1028,6 +1148,170 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/guest": {
+      "get": {
+        "tags": [
+          "guests"
+        ],
+        "summary": "What a link shows, for whoever has it. One that ended or was stopped is as unknown as one that never was, and too many\nof those stop an address for a while.",
+        "operationId": "guest",
+        "parameters": [
+          {
+            "name": "notenwart-guest-link",
+            "in": "header",
+            "description": "what is behind the `#` of the link",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestView"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/guest-links/{link}": {
+      "delete": {
+        "tags": [
+          "guests"
+        ],
+        "summary": "Stops a link at once, for whoever may make one.",
+        "operationId": "revoke_guest_link",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "description": "the link",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/guest/parts/{part}/file": {
+      "get": {
+        "tags": [
+          "guests"
+        ],
+        "summary": "The PDF of a part a link names.",
+        "operationId": "guest_file",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "path",
+            "description": "the part",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "notenwart-guest-link",
+            "in": "header",
+            "description": "what is behind the `#` of the link",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4798,6 +5082,118 @@
           }
         }
       },
+      "GuestLinkView": {
+        "type": "object",
+        "description": "A link for someone without an account.",
+        "required": [
+          "id",
+          "name",
+          "parts",
+          "expires_on",
+          "expired",
+          "revoked"
+        ],
+        "properties": {
+          "expired": {
+            "type": "boolean"
+          },
+          "expires_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day it works."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_used_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "name": {
+            "type": "string",
+            "description": "Whom it is for."
+          },
+          "parts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many parts it shows."
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GuestPart": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "title",
+          "pages"
+        ],
+        "properties": {
+          "arranger": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "composer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "GuestView": {
+        "type": "object",
+        "description": "What a guest sees.",
+        "required": [
+          "name",
+          "ensemble",
+          "expires_on",
+          "parts"
+        ],
+        "properties": {
+          "ensemble": {
+            "type": "string"
+          },
+          "expires_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "name": {
+            "type": "string",
+            "description": "Whom the link is for."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestPart"
+            },
+            "description": "By work."
+          }
+        }
+      },
       "ImportResult": {
         "type": "object",
         "description": "What an import did, or would do.",
@@ -5332,6 +5728,51 @@
             ],
             "format": "int32",
             "description": "If it is missing it stays where it is, and a new one comes last."
+          }
+        }
+      },
+      "NewGuestLink": {
+        "type": "object",
+        "description": "A link to make.",
+        "required": [
+          "name",
+          "parts",
+          "expires_on"
+        ],
+        "properties": {
+          "expires_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day it works, at most 366 days from now."
+          },
+          "name": {
+            "type": "string",
+            "description": "Whom it is for: 1 to 120 characters."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "1 to 200 parts of works the ensemble plays."
+          }
+        }
+      },
+      "NewGuestLinkView": {
+        "type": "object",
+        "required": [
+          "url",
+          "expires_on"
+        ],
+        "properties": {
+          "expires_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "url": {
+            "type": "string",
+            "description": "To pass on: whoever has it sees the parts."
           }
         }
       },
@@ -6891,6 +7332,10 @@
     {
       "name": "recordings",
       "description": "Recordings of works, to listen to and to practise with"
+    },
+    {
+      "name": "guests",
+      "description": "Links to parts for people without an account"
     },
     {
       "name": "loans",

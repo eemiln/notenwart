@@ -79,7 +79,7 @@ pub fn reminder(language: Language, work: &str, item: &str, due_on: &str, overdu
 }
 
 /// A day as `2027-04-05`, as people write it.
-fn day(written: &str, language: Language) -> String {
+pub(crate) fn day(written: &str, language: Language) -> String {
     const MONTHS: [&str; 12] = [
         "January",
         "February",

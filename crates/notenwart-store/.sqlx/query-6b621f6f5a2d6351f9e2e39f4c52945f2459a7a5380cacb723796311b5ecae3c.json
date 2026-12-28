@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.document, p.label, w.title, w.composer, w.arranger, cardinality(p.pages) AS \"pages!\"\n           FROM notenwart.guest_links g JOIN notenwart.guest_link_parts l ON l.link = g.id\n           JOIN notenwart.parts p ON p.id = l.part JOIN notenwart.works w ON w.id = p.work\n           JOIN notenwart.ensemble_works e ON e.ensemble = g.ensemble AND e.work = p.work\n           WHERE g.id = $1 ORDER BY lower(w.title), w.id, p.number NULLS LAST, lower(p.label)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "document",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "document"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "composer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "composer"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "arranger",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "arranger"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "pages!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "6b621f6f5a2d6351f9e2e39f4c52945f2459a7a5380cacb723796311b5ecae3c"
+}

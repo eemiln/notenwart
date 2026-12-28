@@ -3,7 +3,7 @@
 use aktujo_server::ServerError;
 use aktujo_service::AppError;
 use kernoid_accounts::IdentityError;
-use notenwart_core::{loans, pdf::PdfError, programmes, works::Wrong};
+use notenwart_core::{guests, loans, pdf::PdfError, programmes, works::Wrong};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -121,6 +121,15 @@ pub enum Refusal {
     Borrower,
     #[error("printed parts of the work are lent: take them back first")]
     Lent,
+    #[error("there is no such guest link")]
+    UnknownGuestLink,
+    #[error("a guest link has 1 to 200 parts of works the ensemble plays, and ends within a year")]
+    GuestParts,
+    #[error("this link does not work, or not any more")]
+    NoSuchLink,
+    /// Seconds.
+    #[error("too many links that do not work: try again in {0} seconds")]
+    Wait(u64),
     #[error("there is no such programme")]
     UnknownProgramme,
     #[error("a date is written as 2027-04-25")]
@@ -210,6 +219,10 @@ impl Refusal {
             Self::Loan => "loan",
             Self::Borrower => "borrower",
             Self::Lent => "lent",
+            Self::UnknownGuestLink => "unknown_guest_link",
+            Self::GuestParts => "guest_parts",
+            Self::NoSuchLink => "no_such_link",
+            Self::Wait(_) => "wait",
             Self::UnknownProgramme => "unknown_programme",
             Self::Date => "date",
             Self::Time => "time",
@@ -242,6 +255,8 @@ pub enum Error {
     Jobs(String),
     #[error("telling people: {0}")]
     Notify(#[from] kernoid_platform::notify::NotifyError),
+    #[error("the limits: {0}")]
+    Limits(#[from] kernoid_platform::limits::LimitError),
     #[error("the server is still starting")]
     NotYet,
     #[error("the server is stopping")]
@@ -291,6 +306,17 @@ impl From<loans::Wrong> for Error {
             loans::Wrong::Item => Refusal::Loan,
             loans::Wrong::Borrower => Refusal::Borrower,
             loans::Wrong::Date => Refusal::Date,
+        };
+        refusal.into()
+    }
+}
+
+impl From<guests::Wrong> for Error {
+    fn from(wrong: guests::Wrong) -> Self {
+        let refusal = match wrong {
+            guests::Wrong::Name => Refusal::Name,
+            guests::Wrong::Parts => Refusal::GuestParts,
+            guests::Wrong::Date => Refusal::Date,
         };
         refusal.into()
     }

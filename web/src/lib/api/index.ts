@@ -58,6 +58,8 @@ export type ProgrammeItem = Schemas['ItemView'];
 export type NewItem = Schemas['NewItem'];
 export type Layer = Schemas['LayerView'];
 export type Stroke = Schemas['Stroke'];
+export type GuestLink = Schemas['GuestLinkView'];
+export type GuestView = Schemas['GuestView'];
 export type Loan = Schemas['LoanView'];
 export type Recording = Schemas['RecordingView'];
 export type AboutRecording = Schemas['AboutRecording'];
@@ -76,6 +78,10 @@ export type Proposal = Schemas['ProposalView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
+	unknown_guest_link: 'There is no such link any more.',
+	guest_parts: 'A link has 1 to 200 parts of works the ensemble plays, and ends within a year.',
+	no_such_link: 'This link does not work, or not any more. Ask whoever gave it to you.',
+	wait: 'Too many links that do not work were tried from here. Wait a while and try again.',
 	unknown_loan: 'There is no such loan.',
 	loan: 'Say what is lent, 1 to 999 copies of it, and at most 300 characters as a note.',
 	borrower: 'Say who borrows it: someone in the library, or a name.',

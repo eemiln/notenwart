@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.guest_link_parts (link, part)\n         SELECT $1, p.id FROM notenwart.parts p JOIN notenwart.ensemble_works e ON e.work = p.work\n         WHERE e.ensemble = $2 AND p.id = ANY ($3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0030b1af8bfc0c99f6df26cccff04d4268e663c6f07901daa4692f2452e4e4dc"
+}

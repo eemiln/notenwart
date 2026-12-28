@@ -330,7 +330,7 @@ pub(crate) fn hash(source: &Source) -> Result<Sha256Hash> {
     source.sha256.as_slice().try_into().map(Sha256Hash).map_err(|_| Error::Broken)
 }
 
-fn part_name(title: &str, label: &str) -> String {
+pub(crate) fn part_name(title: &str, label: &str) -> String {
     let safe = format!("{title} – {label}").replace(['/', '\\'], "-");
     file_name(&format!("{}.pdf", safe.chars().take(250).collect::<String>()))
 }

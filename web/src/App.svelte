@@ -13,7 +13,11 @@
 
 	start(routes);
 
+	/** Whoever comes with a guest link has no account: nothing is asked about one, and nothing leads to signing in. */
+	const guest = $derived(page.url.pathname === at('/guest'));
+
 	$effect(() => {
+		if (guest) return;
 		loadSession();
 		return watchNetwork();
 	});
@@ -29,6 +33,7 @@
 	// Before anything else, the library is set up.
 	$effect(() => {
 		const setup = page.url.pathname === at('/setup');
+		if (guest) return;
 		if (status?.may_set_up && !setup) goto(at('/setup'), { replaceState: true });
 		else if (status && !status.may_set_up && setup) goto(at('/'), { replaceState: true });
 	});
@@ -59,7 +64,7 @@
 </svelte:head>
 
 <header class="site">
-	<a class="brand" href={at('/')}>
+	<svelte:element this={guest ? 'span' : 'a'} class="brand" href={guest ? undefined : at('/')}>
 		<!-- Both marks are loaded; the colour scheme (system or chosen) shows one. -->
 		{#if libraryLogo(status?.library) && status?.library}
 			<Look name={status.library.name} url={libraryLogo(status.library)} size={28} square />
@@ -69,8 +74,8 @@
 			<img class="mark-dark" src={at('/notenwart-mark-on-dark.svg')} alt="" width="28" height="28" />
 			notenwart
 		{/if}
-	</a>
-	{#if status}
+	</svelte:element>
+	{#if status && !guest}
 		<button
 			class="icon menu"
 			aria-expanded={menu}
@@ -119,7 +124,7 @@
 
 <Dialogs />
 
-{#if session.offline}
+{#if session.offline && !guest}
 	<p class="offline" role="status">
 		{t('Without a connection. The parts kept on this device can be opened.')}
 		<button class="link" onclick={loadSession}>{t('Try again')}</button>
@@ -127,7 +132,9 @@
 {/if}
 
 <main>
-	{#if session.error}
+	{#if guest && view.component}
+		<view.component />
+	{:else if session.error}
 		<p class="error">{session.error}</p>
 		<button onclick={loadSession}>{t('Try again')}</button>
 	{:else if !status}

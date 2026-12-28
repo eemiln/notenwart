@@ -11,6 +11,7 @@ mod catalogue;
 mod documents;
 mod ensembles;
 mod error;
+mod guests;
 mod holder;
 mod import;
 mod library;
@@ -28,10 +29,10 @@ mod works;
 
 use std::sync::Arc;
 
-use aktujo_server::{Account, Caller, Organisation};
+use aktujo_server::{Account, Caller, Organisation, Organisations, Server};
 use aktujo_service::{PersonId, Reader, SpaceId, StreamId};
 use kernoid_accounts::Identity;
-use kernoid_platform::jobs::Queue;
+use kernoid_platform::{jobs::Queue, limits::Limits};
 use notenwart_core::{Language, Role, import::name};
 use notenwart_store::{PgPool, libraries};
 use tokio::sync::{Mutex, Semaphore};
@@ -44,6 +45,7 @@ pub use aktujo_service::Method;
 pub use documents::File;
 pub use ensembles::{Candidate, EnsembleDetail, EnsembleMember, EnsembleView, GrantView, MyEnsemble, MyPart, MyWork};
 pub use error::{Error, Refusal, Result};
+pub use guests::{GuestView, NewLink};
 pub use holder::Music;
 pub use import::Imported;
 pub use library::{LibraryView, Status};
@@ -52,6 +54,7 @@ pub use notenwart_core as core;
 pub use notenwart_core::programmes::{Details as ConcertDetails, Entry};
 pub use notenwart_store::{
     ensembles::{Ensemble, Played, Plays},
+    guests::{Link as GuestLink, Shown as GuestPart},
     instruments::{Instrument, InstrumentFamily, Written},
     loans::Loan,
     logos::Logo,
@@ -77,6 +80,8 @@ const DRAWING: usize = 2;
 pub struct Service {
     db: PgPool,
     identity: Identity,
+    organisations: Arc<Organisations>,
+    limits: Limits,
     /// The page where a password is chosen is below it.
     public_url: Arc<str>,
     /// Changes to who is in a library go one after the other: they read, decide and write in several stores.
@@ -134,29 +139,32 @@ impl Known {
 }
 
 impl Service {
-    /// `filing` is the one of the [`Upkeep`], whose jobs `queue` takes.
+    /// `filing` is the one of the [`Upkeep`], whose jobs `server` runs. None if the accounts are not the server's own.
     pub fn new(
         db: PgPool,
-        identity: Identity,
-        queue: Queue,
+        server: &Server,
         filing: Filing,
         public_url: &str,
         reader: Arc<Reader>,
         choices: Choices,
-    ) -> Self {
-        Self {
+    ) -> Option<Self> {
+        let kernoid = server.kernoid()?;
+        let organisations = server.organisations().clone();
+        Some(Self {
             db,
-            identity,
+            identity: kernoid.state().identity.clone(),
+            limits: Limits::new(organisations.db().clone()),
+            organisations,
             public_url: public_url.into(),
             changing: Arc::default(),
             filing,
-            queue,
+            queue: kernoid.queue().clone(),
             drawing: Arc::new(Semaphore::new(DRAWING)),
             pictures: Pictures::default(),
             reader,
             ai: choices.ai.map(Arc::new),
             largest_upload: choices.largest_upload,
-        }
+        })
     }
 
     /// The largest PDF that is taken, in bytes.

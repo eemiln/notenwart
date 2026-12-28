@@ -4,6 +4,7 @@
 //! this code.
 
 mod answers;
+mod guests;
 mod loans;
 mod logos;
 mod markings;
@@ -63,13 +64,15 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         programmes::remove_programme, programmes::set_items, markings::markings, markings::write,
         markings::write_shared, markings::marked, recordings::recordings, recordings::add_recording,
         recordings::change_recording, recordings::remove_recording, recordings::recording_file, loans::loans, loans::work_loans, loans::borrowed, loans::lend, loans::change_loan,
-        loans::remove_loan
+        loans::remove_loan, guests::guest_links, guests::add_guest_link, guests::revoke_guest_link, guests::guest,
+        guests::guest_file
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),
         (name = "people", description = "Who is in the library"),
         (name = "works", description = "Works, their files and the parts cut from them"),
         (name = "recordings", description = "Recordings of works, to listen to and to practise with"),
+        (name = "guests", description = "Links to parts for people without an account"),
         (name = "loans", description = "Printed parts lent from the archive"),
         (name = "instruments", description = "The instruments and their families"),
         (name = "ensembles", description = "Ensembles, who is in them and what they play")
@@ -103,10 +106,12 @@ pub fn routes(service: Service) -> (Router, Router) {
         .merge(programmes::quick())
         .merge(markings::quick())
         .merge(loans::quick())
+        .merge(guests::quick())
         .with_state(service.clone());
     let transfers = Router::new()
         .route(&at("/people/import"), post(import_people).layer(DefaultBodyLimit::max(TABLE)))
         .merge(works::transfers(largest_upload))
+        .merge(guests::transfers())
         .merge(recordings::transfers(largest_upload))
         .with_state(service);
     (quick, transfers)

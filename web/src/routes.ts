@@ -14,6 +14,7 @@ export const routes: Route[] = [
 	{ pattern: at('/programmes/[id]/set-list'), load: () => import('./pages/SetList.svelte') },
 	{ pattern: at('/instruments'), load: () => import('./pages/Instruments.svelte') },
 	{ pattern: at('/view/[id]'), load: () => import('./pages/View.svelte') },
+	{ pattern: at('/guest'), load: () => import('./pages/Guest.svelte') },
 	{ pattern: at('/people'), load: () => import('./pages/People.svelte') },
 	{ pattern: at('/settings'), load: () => import('./pages/Settings.svelte') },
 	{ pattern: at('/setup'), load: () => import('./pages/Setup.svelte') }

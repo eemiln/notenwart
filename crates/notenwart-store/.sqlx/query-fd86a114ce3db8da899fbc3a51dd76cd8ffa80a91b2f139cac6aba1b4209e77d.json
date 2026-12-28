@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.guest_links SET revoked_at = coalesce(revoked_at, now()) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fd86a114ce3db8da899fbc3a51dd76cd8ffa80a91b2f139cac6aba1b4209e77d"
+}

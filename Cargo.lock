@@ -3922,6 +3922,7 @@ version = "0.1.0"
 dependencies = [
  "aktujo-server",
  "axum",
+ "kernoid-runtime",
  "notenwart-service",
  "serde",
  "serde_json",
@@ -3947,6 +3948,7 @@ version = "0.1.0"
 dependencies = [
  "aktujo-server",
  "aktujo-service",
+ "jiff",
  "kernoid-accounts",
  "kernoid-codec",
  "kernoid-http",

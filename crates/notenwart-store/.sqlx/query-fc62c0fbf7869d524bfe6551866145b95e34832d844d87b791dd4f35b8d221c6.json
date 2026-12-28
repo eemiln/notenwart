@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.guest_links (ensemble, name, token_hash, expires_on, created_by)\n         SELECT $1, $2, $3, $4::text::date, $5\n         WHERE $4::text::date BETWEEN current_date AND current_date + $6::integer RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.guest_links",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bytea",
+        "Text",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "fc62c0fbf7869d524bfe6551866145b95e34832d844d87b791dd4f35b8d221c6"
+}

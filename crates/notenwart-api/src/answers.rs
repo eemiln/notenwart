@@ -62,6 +62,8 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::NoLogo
         | Refusal::UnknownProgramme
         | Refusal::UnknownRecording
+        | Refusal::UnknownGuestLink
+        | Refusal::NoSuchLink
         | Refusal::UnknownLoan
         | Refusal::UnknownInstrument
         | Refusal::UnknownFamily
@@ -80,6 +82,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Changed
         | Refusal::Lent
         | Refusal::UploadedAlready(_) => StatusCode::CONFLICT,
+        Refusal::Wait(_) => StatusCode::TOO_MANY_REQUESTS,
         Refusal::Beyond => StatusCode::RANGE_NOT_SATISFIABLE,
         Refusal::MembersDoNotLead
         | Refusal::NoSuchSource
@@ -99,6 +102,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Items
         | Refusal::Markings
         | Refusal::NotAudio
+        | Refusal::GuestParts
         | Refusal::Loan
         | Refusal::Borrower
         | Refusal::Title

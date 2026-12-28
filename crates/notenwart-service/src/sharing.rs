@@ -20,7 +20,7 @@ use kernoid_platform::jobs::{
 };
 use notenwart_core::{Language, NAME, sharing::gets};
 use notenwart_store::{
-    PgPool, libraries,
+    PgPool, guests, libraries,
     sharing::{self, Key, Shown, Wanted},
 };
 use serde_json::{Value, json};
@@ -157,6 +157,7 @@ impl Upkeep {
 
     /// Deletes for good what has been in the bins long enough.
     async fn empty_bins(&self, job: &JobContext) -> Result<()> {
+        guests::forget(&self.db, DAYS).await?;
         for id in libraries::organisations(&self.db).await? {
             let Some(library) = libraries::find(&self.db, id).await? else { continue };
             let old = sharing::long_binned(&self.db, id, DAYS).await?;

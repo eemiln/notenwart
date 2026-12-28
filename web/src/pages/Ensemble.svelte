@@ -12,6 +12,7 @@
 	} from '#lib/api/index.js';
 	import { ensembleLogo } from '#lib/looks.js';
 	import EnsembleLook from '#lib/components/EnsembleLook.svelte';
+	import GuestLinks from '#lib/components/GuestLinks.svelte';
 	import Look from '#lib/components/Look.svelte';
 	import MemberRow from '#lib/components/MemberRow.svelte';
 	import ProgrammeCard from '#lib/components/ProgrammeCard.svelte';
@@ -311,6 +312,7 @@
 			</form>
 		</section>
 		<SingleParts {detail} />
+		<GuestLinks {detail} />
 	{/if}
 {:else if !error}
 	<p class="muted">{t('Loading…')}</p>

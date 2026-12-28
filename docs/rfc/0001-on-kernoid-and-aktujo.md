@@ -250,6 +250,14 @@ notenwart declares its kinds there, each person chooses in their account how the
 writes down that it went, so nobody is told twice or not at all. Someone without an account is not told. Whoever chose no
 language is told in the organisation's, which becomes the library's when a library is set up and there is none.
 
+**Guest links.** A link belongs to an ensemble; the staff and its leaders make, see and stop it, also after whoever made it left. It
+names parts, and shows those of them whose work the ensemble still plays – the tables say so with every request, for the list as
+for each file. A guest is nobody in aktujo's space: the server reads the file for them, and the secret opens nothing else,
+neither here nor in aktujo or kernoid. It has 244 random bits, is shown once, kept as a hash, and comes behind the `#` of the
+address and in a header of the requests, so that no log has it. Unknown, ended and stopped look the same. Twenty links that do
+not work stop an address (IPv6: its /64) with kernoid's limits, for a quarter of an hour, then twice as long each time. A guest gets
+no recordings, no markings and nothing to keep offline but the PDF they save. Links are forgotten 30 days after their end.
+
 A service worker below `/notenwart/` keeps the files of the app, nothing the API answers. The one 0.1.0 left at `/` is
 replaced by one that removes its caches, its database and itself, and leads on to the app.
 
@@ -267,7 +275,8 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 5b | markings, one's own and shared, offline and on paper | this branch |
 | 5c | recordings with a player, speed and A–B repeat | this branch |
 | 5d | loans with reminders | this branch |
-| 5 | guest links, notifications, export per person, terminal interface | OPEN |
+| 5e | guest links with the viewer | this branch |
+| 5 | notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
 ### What 0.1.0 had and this branch does not have yet
@@ -282,8 +291,7 @@ it says so.
 
 **Phase 5 – around it**
 - who plays a part is not told yet when a leader has written on it (with the notifications)
-- guest links with the viewer; wrong attempts are limited by kernoid
-- notifications: new parts, programmes, shared markings, guest links that end
+- notifications: new parts, programmes, shared markings
 - the system page with the checklist and a test mail
 - the terminal interface for the operator
 - links in one's own export to what is behind the ids

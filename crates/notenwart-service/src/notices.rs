@@ -8,8 +8,8 @@ use kernoid_platform::{
     jobs::worker::JobContext,
     notify::{Cadence, Channel, KindSpec, NewContent, NewNotice, Notify, NotifyError, Texts, Urgency},
 };
-use notenwart_core::{Language, loans::reminder};
-use notenwart_store::{PgConnection, PgPool, begin_with, loans};
+use notenwart_core::{Language, guests::ending, loans::reminder};
+use notenwart_store::{PgConnection, PgPool, begin_with, guests, loans};
 use uuid::Uuid;
 
 use crate::{Error, Result};
@@ -17,6 +17,7 @@ use crate::{Error, Result};
 /// The program the notices are from.
 const PROGRAM: &str = "notenwart";
 const LOAN_DUE: &str = "loan.due";
+const LINK_ENDING: &str = "guest_link.ending";
 
 /// The way to people. Jobs have it before the server runs, and wait for [`Notices::begin`].
 #[derive(Debug, Clone, Default)]
@@ -39,7 +40,7 @@ impl Notices {
         Ok(())
     }
 
-    /// Tells everyone whose loan is due.
+    /// Tells everyone whose loan is due or whose guest link ends.
     pub(crate) async fn remind(&self, db: &PgPool, job: &JobContext) -> Result<()> {
         let way = self.0.get().ok_or(Error::NotYet)?;
         while !job.is_cancelled() {
@@ -49,7 +50,18 @@ impl Notices {
                 let (title, text) = reminder(language, &due.title, &due.item, &due.due_on, due.overdue);
                 Texts { title: shortened(title), text, actions: vec![] }
             };
-            way.tell(&mut tx, due.borrower, LOAN_DUE, format!("loan:{}", due.id), texts).await?;
+            way.tell(&mut tx, due.borrower, LOAN_DUE, format!("loan:{}", due.id), "", texts).await?;
+            tx.commit().await?;
+        }
+        while !job.is_cancelled() {
+            let mut tx = begin_with(db, &way.schema).await?;
+            let Some(link) = guests::next_ending(&mut tx).await? else { break };
+            let texts = |language| {
+                let (title, text) = ending(language, &link.name, &link.expires_on);
+                Texts { title: shortened(title), text, actions: vec![] }
+            };
+            let page = format!("ensembles/{}", link.ensemble);
+            way.tell(&mut tx, link.by, LINK_ENDING, format!("guest-link:{}", link.id), &page, texts).await?;
             tx.commit().await?;
         }
         Ok(())
@@ -65,6 +77,7 @@ impl Way {
         account: Uuid,
         kind: &str,
         subject: String,
+        page: &str,
         texts: impl Fn(Language) -> Texts,
     ) -> Result<()> {
         let texts = Language::ALL.map(|language| (language.code().to_owned(), texts(language))).into();
@@ -74,7 +87,7 @@ impl Way {
             kind: kind.into(),
             subject,
             urgency: None,
-            content: NewContent::Texts { texts, link: Some(self.home.clone()) },
+            content: NewContent::Texts { texts, link: Some(format!("{}{page}", self.home)) },
             expires: None,
         };
         match self.notify.send(tx, notice).await {
@@ -88,18 +101,30 @@ impl Way {
     }
 }
 
-fn kinds() -> [KindSpec; 1] {
+fn kinds() -> [KindSpec; 2] {
     let both = |en: &str, de: &str| [("en".to_owned(), en.to_owned()), ("de".to_owned(), de.to_owned())].into();
-    [KindSpec {
-        name: LOAN_DUE.into(),
-        title: both("Printed parts to give back", "Geliehene Noten, die zurückgehen"),
+    let kind = |name: &str, title, group| KindSpec {
+        name: name.into(),
+        title,
         channels: [Channel::Push, Channel::Mail].into(),
         delivery: Cadence::Now,
         urgency: Urgency::Normal,
         may_be_mandatory: false,
         security: false,
-        group: both("{n} reminders of borrowed parts", "{n} Erinnerungen an geliehene Noten"),
-    }]
+        group,
+    };
+    [
+        kind(
+            LOAN_DUE,
+            both("Printed parts to give back", "Geliehene Noten, die zurückgehen"),
+            both("{n} reminders of borrowed parts", "{n} Erinnerungen an geliehene Noten"),
+        ),
+        kind(
+            LINK_ENDING,
+            both("Guest links of yours that end", "Eigene Gastlinks, die enden"),
+            both("{n} guest links that end", "{n} Gastlinks, die enden"),
+        ),
+    ]
 }
 
 /// As long as a title may be: kernoid counts bytes.

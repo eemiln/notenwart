@@ -3,6 +3,7 @@
 //! people from a table does, what is accepted about works and parts, what a PDF says about itself, and what is done to PDFs
 //! (counting and extracting pages, drawing markings).
 
+pub mod guests;
 pub mod import;
 pub mod instruments;
 pub mod loans;

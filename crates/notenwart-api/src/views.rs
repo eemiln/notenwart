@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use notenwart_service as service;
-use notenwart_service::core::{self, import, loans, markings, recordings, works::Details};
+use notenwart_service::core::{self, guests, import, loans, markings, recordings, works::Details};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -1377,5 +1377,98 @@ impl From<NewLoan> for loans::Details {
     fn from(new: NewLoan) -> Self {
         let NewLoan { item, quantity, borrower, borrower_name, lent_on, due_on, returned_on, note } = new;
         Self { item, quantity, borrower, borrower_name, lent_on, due_on, returned_on, note }
+    }
+}
+
+/// A link for someone without an account.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct GuestLinkView {
+    id: Uuid,
+    /// Whom it is for.
+    name: String,
+    /// How many parts it shows.
+    parts: i64,
+    /// The last day it works.
+    #[schema(format = "date")]
+    expires_on: String,
+    expired: bool,
+    revoked: bool,
+    #[schema(format = "date")]
+    last_used_on: Option<String>,
+}
+
+impl From<service::GuestLink> for GuestLinkView {
+    fn from(link: service::GuestLink) -> Self {
+        let service::GuestLink { id, name, parts, expires_on, expired, revoked, last_used_on, .. } = link;
+        Self { id, name, parts, expires_on, expired, revoked, last_used_on }
+    }
+}
+
+/// A link to make.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewGuestLink {
+    /// Whom it is for: 1 to 120 characters.
+    name: String,
+    /// 1 to 200 parts of works the ensemble plays.
+    parts: Vec<Uuid>,
+    /// The last day it works, at most 366 days from now.
+    #[schema(format = "date")]
+    expires_on: String,
+}
+
+impl From<NewGuestLink> for guests::Details {
+    fn from(NewGuestLink { name, parts, expires_on }: NewGuestLink) -> Self {
+        Self { name, parts, expires_on }
+    }
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct NewGuestLinkView {
+    /// To pass on: whoever has it sees the parts.
+    url: String,
+    #[schema(format = "date")]
+    expires_on: String,
+}
+
+impl From<service::NewLink> for NewGuestLinkView {
+    fn from(service::NewLink { url, expires_on }: service::NewLink) -> Self {
+        Self { url, expires_on }
+    }
+}
+
+/// What a guest sees.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct GuestView {
+    /// Whom the link is for.
+    name: String,
+    ensemble: String,
+    #[schema(format = "date")]
+    expires_on: String,
+    /// By work.
+    parts: Vec<GuestPart>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+struct GuestPart {
+    id: Uuid,
+    label: String,
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    pages: i32,
+}
+
+impl From<service::GuestView> for GuestView {
+    fn from(service::GuestView { link, parts }: service::GuestView) -> Self {
+        let part = |part: service::GuestPart| {
+            let service::GuestPart { id, label, title, composer, arranger, pages, .. } = part;
+            GuestPart { id, label, title, composer, arranger, pages }
+        };
+        Self {
+            name: link.name,
+            ensemble: link.ensemble,
+            expires_on: link.expires_on,
+            parts: parts.into_iter().map(part).collect(),
+        }
     }
 }

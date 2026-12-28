@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.guest_links SET expiring_notified_at = now() WHERE id = (\n               SELECT id FROM notenwart.guest_links\n               WHERE revoked_at IS NULL AND expiring_notified_at IS NULL AND created_by IS NOT NULL\n                 AND expires_on BETWEEN current_date AND current_date + 1\n                 -- One made for a day or two is not news.\n                 AND created_at < current_date\n               ORDER BY expires_on, id LIMIT 1 FOR UPDATE SKIP LOCKED)\n           RETURNING id, created_by AS \"by!\", ensemble, name, to_char(expires_on, 'YYYY-MM-DD') AS \"expires_on!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.guest_links",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "by!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.guest_links",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ensemble",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.guest_links",
+            "name": "ensemble"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.guest_links",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "expires_on!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "5c04b11cae484cc506c575e194683a38e9fbc26a2154a9a03303e583187b25be"
+}
