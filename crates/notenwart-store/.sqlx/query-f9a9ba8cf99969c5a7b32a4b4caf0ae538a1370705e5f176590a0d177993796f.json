@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.programme_items WHERE programme = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f9a9ba8cf99969c5a7b32a4b4caf0ae538a1370705e5f176590a0d177993796f"
+}

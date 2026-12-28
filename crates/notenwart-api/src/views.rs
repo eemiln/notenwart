@@ -790,11 +790,17 @@ pub(crate) struct MyEnsemble {
     ensemble: EnsembleView,
     /// By title.
     works: Vec<MyWork>,
+    /// By date, those without one last.
+    programmes: Vec<ProgrammeView>,
 }
 
 impl From<service::MyEnsemble> for MyEnsemble {
     fn from(mine: service::MyEnsemble) -> Self {
-        Self { ensemble: mine.view.into(), works: mine.works.into_iter().map(Into::into).collect() }
+        Self {
+            ensemble: mine.view.into(),
+            works: mine.works.into_iter().map(Into::into).collect(),
+            programmes: mine.programmes.into_iter().map(Into::into).collect(),
+        }
     }
 }
 
@@ -861,6 +867,8 @@ pub(crate) struct EnsembleDetail {
     members: Vec<MemberView>,
     /// By title.
     works: Vec<PlayedWork>,
+    /// By date, those without one last.
+    programmes: Vec<ProgrammeView>,
 }
 
 impl From<service::EnsembleDetail> for EnsembleDetail {
@@ -869,6 +877,7 @@ impl From<service::EnsembleDetail> for EnsembleDetail {
             ensemble: detail.view.into(),
             members: detail.members.into_iter().map(Into::into).collect(),
             works: detail.works.into_iter().map(Into::into).collect(),
+            programmes: detail.programmes.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -933,6 +942,114 @@ impl From<service::Played> for PlayedWork {
     fn from(work: service::Played) -> Self {
         let service::Played { id, title, composer, arranger, duration_seconds } = work;
         Self { id, title, composer, arranger, duration_seconds }
+    }
+}
+
+/// A concert of an ensemble.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct ProgrammeView {
+    id: Uuid,
+    ensemble: Uuid,
+    name: String,
+    #[schema(format = "date")]
+    date: Option<String>,
+    /// As `19:30`.
+    start_time: Option<String>,
+    venue: Option<String>,
+    notes: Option<String>,
+    /// Works and breaks in the order they are played.
+    items: Vec<ItemView>,
+}
+
+/// A work, or without one a break with a label.
+#[derive(Debug, Serialize, ToSchema)]
+struct ItemView {
+    work: Option<ItemWork>,
+    label: Option<String>,
+    /// Of the work or the break.
+    duration_seconds: Option<i32>,
+    note: Option<String>,
+}
+
+/// What a performing rights society wants to know of a work.
+#[derive(Debug, Serialize, ToSchema)]
+struct ItemWork {
+    id: Uuid,
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    lyricist: Option<String>,
+    publisher: Option<String>,
+    society_number: Option<String>,
+}
+
+impl From<service::ProgrammeView> for ProgrammeView {
+    fn from(view: service::ProgrammeView) -> Self {
+        let service::Programme { id, ensemble, details } = view.programme;
+        let service::ConcertDetails { name, date, start_time, venue, notes } = details;
+        let items = view.items.into_iter().map(Into::into).collect();
+        Self { id, ensemble, name, date, start_time, venue, notes, items }
+    }
+}
+
+impl From<service::Item> for ItemView {
+    fn from(item: service::Item) -> Self {
+        let work = item.work.map(|id| ItemWork {
+            id,
+            title: item.title.unwrap_or_default(),
+            composer: item.composer,
+            arranger: item.arranger,
+            lyricist: item.lyricist,
+            publisher: item.publisher,
+            society_number: item.society_number,
+        });
+        Self { work, label: item.label, duration_seconds: item.duration_seconds, note: item.note }
+    }
+}
+
+/// What is known about a concert; what is missing is cleared.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewProgramme {
+    #[schema(min_length = 1, max_length = 120)]
+    name: String,
+    #[schema(format = "date")]
+    date: Option<String>,
+    /// As `19:30`.
+    start_time: Option<String>,
+    #[schema(max_length = 200)]
+    venue: Option<String>,
+    notes: Option<String>,
+}
+
+impl From<NewProgramme> for service::ConcertDetails {
+    fn from(new: NewProgramme) -> Self {
+        let NewProgramme { name, date, start_time, venue, notes } = new;
+        Self { name, date, start_time, venue, notes }
+    }
+}
+
+/// Everything played at a concert, in its order.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewOrder {
+    #[schema(max_items = 200)]
+    pub(crate) items: Vec<NewItem>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub(crate) enum NewItem {
+    /// A work; one the ensemble does not have yet becomes its own.
+    Work { work: Uuid, note: Option<String> },
+    /// An interval or a speech.
+    Break { label: String, duration_seconds: Option<i32>, note: Option<String> },
+}
+
+impl From<NewItem> for service::Entry {
+    fn from(item: NewItem) -> Self {
+        match item {
+            NewItem::Work { work, note } => Self::Work { work, note },
+            NewItem::Break { label, duration_seconds, note } => Self::Break { label, duration_seconds, note },
+        }
     }
 }
 

@@ -53,6 +53,9 @@ export type EnsembleDetail = Schemas['EnsembleDetail'];
 export type EnsembleMember = Schemas['MemberView'];
 export type Plays = Schemas['PlaysView'];
 export type MyEnsemble = Schemas['MyEnsemble'];
+export type Programme = Schemas['ProgrammeView'];
+export type ProgrammeItem = Schemas['ItemView'];
+export type NewItem = Schemas['NewItem'];
 export type Grant = Schemas['GrantView'];
 export type Candidate = Schemas['CandidateView'];
 export type Work = Schemas['WorkView'];
@@ -116,6 +119,14 @@ export const refusals: Record<string, string> = {
 	plays_twice: 'They play this already.',
 	uploaded_already: 'The work has this file already.',
 	not_pdf: 'This is no PDF that can be read.',
+	no_logo: 'There is no logo any more.',
+	no_picture: 'A logo is a PNG, JPEG or WebP of at most 1 MiB.',
+	look: 'A symbol is an emoji, a colour like #1d2b45.',
+	unknown_programme: 'There is no such programme, or you are not in its ensemble.',
+	date: 'This is no day of the calendar.',
+	time: 'This is no time of day.',
+	venue: 'A venue has at most 200 characters.',
+	items: 'A programme has at most 200 works and breaks: no work twice, breaks of at most a day, notes of at most 300 characters.',
 	too_large: 'The file is larger than this server allows.'
 };
 

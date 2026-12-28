@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.ensemble FROM notenwart.programmes p JOIN notenwart.ensembles e ON e.id = p.ensemble\n         WHERE e.organisation = $1 AND p.id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ensemble",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programmes",
+            "name": "ensemble"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e27317670097a581aa014c17d955bbb569cd8e1c0aefba15532aa551a68a1db8"
+}

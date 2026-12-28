@@ -866,6 +866,75 @@
         }
       }
     },
+    "/notenwart/api/v1/ensembles/{ensemble}/programmes": {
+      "post": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Adds a concert to an ensemble, for the roles admin and library and whoever leads it.",
+        "operationId": "add_programme",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProgramme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/ensembles/{ensemble}/works": {
       "post": {
         "tags": [
@@ -2276,6 +2345,232 @@
         }
       }
     },
+    "/notenwart/api/v1/programmes/{programme}": {
+      "get": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "A concert, for the roles admin and library and whoever is in the ensemble.",
+        "operationId": "programme",
+        "parameters": [
+          {
+            "name": "programme",
+            "in": "path",
+            "description": "the programme",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Changes what is known about a concert; what is played stays.",
+        "operationId": "change_programme",
+        "parameters": [
+          {
+            "name": "programme",
+            "in": "path",
+            "description": "the programme",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProgramme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Deletes a concert; its works stay with the ensemble.",
+        "operationId": "remove_programme",
+        "parameters": [
+          {
+            "name": "programme",
+            "in": "path",
+            "description": "the programme",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/programmes/{programme}/items": {
+      "put": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Sets everything that is played, in its order. Whoever leads the ensemble adds works of the ensembles they lead, the\nroles admin and library any.",
+        "operationId": "set_items",
+        "parameters": [
+          {
+            "name": "programme",
+            "in": "path",
+            "description": "the programme",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/recognition": {
       "post": {
         "tags": [
@@ -3233,7 +3528,8 @@
         "required": [
           "ensemble",
           "members",
-          "works"
+          "works",
+          "programmes"
         ],
         "properties": {
           "ensemble": {
@@ -3245,6 +3541,13 @@
               "$ref": "#/components/schemas/MemberView"
             },
             "description": "Those who lead it first, then by name; for whoever does not look after it, themselves alone."
+          },
+          "programmes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgrammeView"
+            },
+            "description": "By date, those without one last."
           },
           "works": {
             "type": "array",
@@ -3499,6 +3802,89 @@
           }
         }
       },
+      "ItemView": {
+        "type": "object",
+        "description": "A work, or without one a break with a label.",
+        "properties": {
+          "duration_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Of the work or the break."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "work": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ItemWork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ItemWork": {
+        "type": "object",
+        "description": "What a performing rights society wants to know of a work.",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "arranger": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "composer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lyricist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publisher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "society_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "Language": {
         "type": "string",
         "description": "The language of the library: of its instruments, roles and groups.",
@@ -3595,11 +3981,19 @@
         "description": "An ensemble whoever asks is in, with the works they have parts of there.",
         "required": [
           "ensemble",
-          "works"
+          "works",
+          "programmes"
         ],
         "properties": {
           "ensemble": {
             "$ref": "#/components/schemas/EnsembleView"
+          },
+          "programmes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgrammeView"
+            },
+            "description": "By date, those without one last."
           },
           "works": {
             "type": "array",
@@ -3755,6 +4149,68 @@
           }
         }
       },
+      "NewItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A work; one the ensemble does not have yet becomes its own.",
+            "required": [
+              "work",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "work"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "work": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An interval or a speech.",
+            "required": [
+              "label",
+              "kind"
+            ],
+            "properties": {
+              "duration_seconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "break"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        ]
+      },
       "NewLibrary": {
         "type": "object",
         "description": "A library to set up.",
@@ -3805,6 +4261,22 @@
             "items": {
               "$ref": "#/components/schemas/PlaysView"
             }
+          }
+        }
+      },
+      "NewOrder": {
+        "type": "object",
+        "description": "Everything played at a concert, in its order.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewItem"
+            },
+            "maxItems": 200
           }
         }
       },
@@ -3873,6 +4345,47 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "NewProgramme": {
+        "type": "object",
+        "description": "What is known about a concert; what is missing is cleared.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As `19:30`."
+          },
+          "venue": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
           }
         }
       },
@@ -4306,6 +4819,62 @@
           "error": {
             "type": "string",
             "description": "In words."
+          }
+        }
+      },
+      "ProgrammeView": {
+        "type": "object",
+        "description": "A concert of an ensemble.",
+        "required": [
+          "id",
+          "ensemble",
+          "name",
+          "items"
+        ],
+        "properties": {
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "ensemble": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemView"
+            },
+            "description": "Works and breaks in the order they are played."
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As `19:30`."
+          },
+          "venue": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

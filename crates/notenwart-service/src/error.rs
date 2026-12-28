@@ -3,7 +3,7 @@
 use aktujo_server::ServerError;
 use aktujo_service::AppError;
 use kernoid_accounts::IdentityError;
-use notenwart_core::{pdf::PdfError, works::Wrong};
+use notenwart_core::{pdf::PdfError, programmes, works::Wrong};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -103,6 +103,18 @@ pub enum Refusal {
     Unreadable,
     #[error("the ensemble plays no work with this part, or they are not in it")]
     NotGrantable,
+    #[error("there is no such programme")]
+    UnknownProgramme,
+    #[error("a date is written as 2027-04-25")]
+    Date,
+    #[error("a time is written as 19:30")]
+    Time,
+    #[error("a venue has at most 200 characters")]
+    Venue,
+    #[error(
+        "a programme has at most 200 works and breaks: no work twice, every break with a label and at most a day long, notes of at most 300 characters"
+    )]
+    Items,
     #[error("there is no such single part")]
     UnknownGrant,
     #[error("a key has at most 10 characters")]
@@ -171,6 +183,11 @@ impl Refusal {
             Self::NotRead => "not_read",
             Self::Unreadable => "unreadable",
             Self::NotGrantable => "not_grantable",
+            Self::UnknownProgramme => "unknown_programme",
+            Self::Date => "date",
+            Self::Time => "time",
+            Self::Venue => "venue",
+            Self::Items => "items",
             Self::UnknownGrant => "unknown_grant",
             Self::Key => "key",
             Self::Aliases => "aliases",
@@ -219,6 +236,19 @@ impl From<Wrong> for Error {
             Wrong::Label => Refusal::Label,
             Wrong::Number => Refusal::Number,
             Wrong::Pages => Refusal::Pages,
+        };
+        refusal.into()
+    }
+}
+
+impl From<programmes::Wrong> for Error {
+    fn from(wrong: programmes::Wrong) -> Self {
+        let refusal = match wrong {
+            programmes::Wrong::Name => Refusal::Name,
+            programmes::Wrong::Date => Refusal::Date,
+            programmes::Wrong::Time => Refusal::Time,
+            programmes::Wrong::Venue => Refusal::Venue,
+            programmes::Wrong::Items => Refusal::Items,
         };
         refusal.into()
     }

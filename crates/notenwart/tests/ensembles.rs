@@ -219,3 +219,102 @@ async fn whoever_leads_an_ensemble_looks_after_it() {
     running.server.stop().await.unwrap();
     place.remove().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn programmes_keep_their_order_and_bring_their_works() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let lea = running.person(&ada, "lea@one.example", "leader").await;
+    let mia = running.person(&ada, "mia@one.example", "member").await;
+    let noa = running.person(&ada, "noa@one.example", "member").await;
+    running.organisation("Two", "two.example", "eve@two.example").await;
+    let eve = running.sign_in("eve@two.example").await;
+    let titled =
+        async |title: &str| running.add("/works", &ada, json!({"title": title, "duration_seconds": 240})).await;
+    let (march, waltz, secret) = (titled("March").await, titled("Waltz").await, titled("Secret").await);
+    let band = running.add("/ensembles", &ada, json!({"name": "Band"})).await;
+    let choir = running.add("/ensembles", &ada, json!({"name": "Choir"})).await;
+    for (ensemble, address, leads) in [
+        (&band, "lea@one.example", true),
+        (&choir, "lea@one.example", true),
+        (&band, "mia@one.example", false),
+        (&choir, "noa@one.example", false),
+    ] {
+        let path = format!("/ensembles/{ensemble}/members/{}", running.account(address).await);
+        assert_eq!(running.api("PUT", &path, &ada, json!({"leads": leads})).await.0, StatusCode::OK);
+    }
+    for (ensemble, work) in [(&band, &march), (&choir, &waltz)] {
+        let given = running.api("POST", &format!("/ensembles/{ensemble}/works"), &ada, json!({"works": [work]})).await;
+        assert_eq!(given.0, StatusCode::NO_CONTENT);
+    }
+
+    let new = format!("/ensembles/{band}/programmes");
+    let spring = json!({"name": "Spring", "date": "2027-04-25", "start_time": "19:30", "venue": " Town hall "});
+    let (status, programme) = running.api("POST", &new, &lea, spring.clone()).await;
+    assert_eq!((status, &programme["venue"]), (StatusCode::CREATED, &json!("Town hall")), "{programme}");
+    for (wrong, code) in [
+        (json!({"name": " "}), "name"),
+        (json!({"name": "A", "date": "2027-02-30"}), "date"),
+        (json!({"name": "A", "start_time": "25:00"}), "time"),
+        (json!({"name": "A", "venue": "a".repeat(201)}), "venue"),
+    ] {
+        refused(&running.api("POST", &new, &lea, wrong).await, StatusCode::UNPROCESSABLE_ENTITY, code);
+    }
+    let at = format!("/programmes/{}", programme["id"].as_str().unwrap());
+    let items = format!("{at}/items");
+
+    // A work of another ensemble they lead comes along; one they do not know does not, and then nothing changes.
+    let work = |id: &str| json!({"kind": "work", "work": id});
+    let pause = json!({"kind": "break", "label": "Interval", "duration_seconds": 900, "note": " Bar "});
+    let order = json!({"items": [work(&waltz), pause, work(&march)]});
+    let (status, ordered) = running.api("PUT", &items, &lea, order).await;
+    assert_eq!(status, StatusCode::OK, "{ordered}");
+    assert_eq!(
+        (&ordered["items"][0]["work"]["title"], &ordered["items"][0]["duration_seconds"]),
+        (&json!("Waltz"), &json!(240))
+    );
+    assert_eq!(ordered["items"][1], json!({"work": null, "label": "Interval", "duration_seconds": 900, "note": "Bar"}));
+    let unknown = json!({"items": [work(&secret)]});
+    refused(&running.api("PUT", &items, &lea, unknown).await, StatusCode::NOT_FOUND, "unknown_work");
+    for wrong in [json!([work(&march), work(&march)]), json!([{"kind": "break", "label": ""}])] {
+        let answer = running.api("PUT", &items, &lea, json!({"items": wrong})).await;
+        refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "items");
+    }
+    assert_eq!(running.api("GET", &at, &lea, Value::Null).await.1, ordered);
+
+    // Who is in the ensemble reads it, nobody else knows of it.
+    assert_eq!(running.api("GET", &at, &mia, Value::Null).await.1, ordered);
+    let (_, music) = running.api("GET", "/music", &mia, Value::Null).await;
+    assert_eq!(music[0]["programmes"][0], ordered);
+    assert_eq!(running.api("GET", &format!("/ensembles/{band}"), &mia, Value::Null).await.1["programmes"][0], ordered);
+    assert_eq!(running.api("GET", "/music", &noa, Value::Null).await.1[0]["programmes"], json!([]));
+    for (method, path, body) in [
+        ("GET", &at, Value::Null),
+        ("PUT", &at, spring.clone()),
+        ("PUT", &items, json!({"items": []})),
+        ("DELETE", &at, Value::Null),
+    ] {
+        refused(&running.api(method, path, &noa, body.clone()).await, StatusCode::NOT_FOUND, "unknown_programme");
+        assert_eq!(running.api(method, path, &eve, body.clone()).await.0, StatusCode::CONFLICT);
+        if method != "GET" {
+            refused(&running.api(method, path, &mia, body).await, StatusCode::FORBIDDEN, "needs_leading");
+        }
+    }
+    refused(&running.api("POST", &new, &mia, spring).await, StatusCode::FORBIDDEN, "needs_leading");
+
+    // A work the ensemble does not play any more leaves its programmes; whoever leaves reads none.
+    let taken = format!("/ensembles/{band}/works/{waltz}");
+    assert_eq!(running.api("DELETE", &taken, &lea, Value::Null).await.0, StatusCode::NO_CONTENT);
+    let (_, left) = running.api("GET", &at, &lea, Value::Null).await;
+    assert_eq!(left["items"].as_array().unwrap().len(), 2, "{left}");
+    let gone = format!("/ensembles/{band}/members/{}", running.account("mia@one.example").await);
+    assert_eq!(running.api("DELETE", &gone, &lea, Value::Null).await.0, StatusCode::NO_CONTENT);
+    refused(&running.api("GET", &at, &mia, Value::Null).await, StatusCode::NOT_FOUND, "unknown_programme");
+    let (_, renamed) = running.api("PUT", &at, &lea, json!({"name": "Summer"})).await;
+    assert_eq!((&renamed["date"], renamed["items"].as_array().unwrap().len()), (&Value::Null, 2));
+    assert_eq!(running.api("DELETE", &at, &lea, Value::Null).await.0, StatusCode::NO_CONTENT);
+    refused(&running.api("GET", &at, &lea, Value::Null).await, StatusCode::NOT_FOUND, "unknown_programme");
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}

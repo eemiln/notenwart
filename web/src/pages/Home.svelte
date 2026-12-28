@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- The music of whoever is signed in: their ensembles with the parts they play from. -->
 <script lang="ts">
-	import { api, API, message, type Ensemble, type MyEnsemble } from '#lib/api/index.js';
+	import { api, API, message, type Ensemble, type MyEnsemble, type Programme } from '#lib/api/index.js';
+	import { formatDate, today } from '#lib/dates.js';
+	import { played } from '#lib/programmes.js';
 	import { ensembleLogo } from '#lib/looks.js';
 	import Look from '#lib/components/Look.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -39,6 +41,15 @@
 		}
 	}
 
+	/** The concerts to come someone plays at, with what they play there. */
+	function upcoming(programmes: Programme[], works: MyEnsemble['works']) {
+		const now = today();
+		return programmes
+			.filter(({ date }) => !date || date >= now)
+			.map((programme) => ({ programme, played: played(programme, works) }))
+			.filter(({ played }) => played.length);
+	}
+
 	/** The parts on this device: without a connection only they open. */
 	let here = $state.raw(new Set<string>());
 	let busy = $state(false);
@@ -69,7 +80,7 @@
 		{:else if offline.failed && !session.offline}
 			<p class="error">{t('Not every part could be fetched yet. The rest comes the next time you open notenwart.')}</p>
 		{/if}
-		{#each music as { ensemble, works } (ensemble.id)}
+		{#each music as { ensemble, works, programmes } (ensemble.id)}
 			<section>
 				<h2>
 					<a class="named" href={at(`/ensembles/${ensemble.id}`)}>
@@ -95,43 +106,23 @@
 						{t('Keep on this device, to play without a connection')}
 					</label>
 				{/if}
-				{#each works as work (work.id)}
-					<article>
-						<h3>
-							{work.title}
-							{#if by(work)}<span class="muted">{by(work)}</span>{/if}
-						</h3>
-						<ul class="parts">
-							{#each work.parts as part (part.id)}
-								<li>
-									{#if session.offline && !here.has(part.id)}
-										<span class="away" title={t('Not kept on this device')}>{part.label}</span>
-									{:else}
-										<a href="{at(`/view/${part.id}`)}?ensemble={ensemble.id}">
-											{part.label}
-											<span class="muted">{plural(part.pages, '{n} page', '{n} pages')}</span>
-										</a>
-									{/if}
-									{#if !session.offline}
-										<a
-											class="save"
-											href="{API}/parts/{part.id}/file?download=true"
-											aria-label={t('Download {name}', { name: `${work.title} – ${part.label}` })}
-										>
-											<Icon name="download" />
-										</a>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					</article>
+				{#each upcoming(programmes, works) as { programme, played } (programme.id)}
+					<h3 class="programme">
+						{programme.name}
+						{#if programme.date}<span class="muted">{formatDate(programme.date)}</span>{/if}
+					</h3>
+					{@render list(ensemble.id, played, programme.id)}
+				{/each}
+				{#if works.length}
+					{#if upcoming(programmes, works).length}<h3 class="programme">{t('All works')}</h3>{/if}
+					{@render list(ensemble.id, works, null)}
 				{:else}
 					<p class="muted">
 						{ensemble.works
 							? t('None of its works has a part for you yet. Who leads the ensemble says what you play.')
 							: t('No works yet.')}
 					</p>
-				{/each}
+				{/if}
 			</section>
 		{:else}
 			<p class="muted">{t('You are not in an ensemble yet.')}</p>
@@ -158,6 +149,40 @@
 	<h1>{t('Welcome')}</h1>
 	<p>{t('Your organisation has no library yet. One of its administrators sets it up by signing in here.')}</p>
 {/if}
+
+{#snippet list(ensemble: string, works: MyEnsemble['works'], programme: string | null)}
+	{#each works as work (work.id)}
+		<article>
+			<h3>
+				{work.title}
+				{#if by(work)}<span class="muted">{by(work)}</span>{/if}
+			</h3>
+			<ul class="parts">
+				{#each work.parts as part (part.id)}
+					<li>
+						{#if session.offline && !here.has(part.id)}
+							<span class="away" title={t('Not kept on this device')}>{part.label}</span>
+						{:else}
+							<a href="{at(`/view/${part.id}`)}?ensemble={ensemble}{programme ? `&programme=${programme}` : ''}">
+								{part.label}
+								<span class="muted">{plural(part.pages, '{n} page', '{n} pages')}</span>
+							</a>
+						{/if}
+						{#if !session.offline}
+							<a
+								class="save"
+								href="{API}/parts/{part.id}/file?download=true"
+								aria-label={t('Download {name}', { name: `${work.title} – ${part.label}` })}
+							>
+								<Icon name="download" />
+							</a>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</article>
+	{/each}
+{/snippet}
 
 <style>
 	.named {
@@ -186,6 +211,10 @@
 	h3 {
 		margin: 0 0 0.4rem;
 		font-size: 1rem;
+	}
+	h3.programme {
+		margin: 1.25rem 0 0.25rem;
+		font-size: 1.1rem;
 	}
 	h3 .muted {
 		font-weight: normal;

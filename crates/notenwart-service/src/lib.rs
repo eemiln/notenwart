@@ -17,6 +17,7 @@ mod library;
 mod logos;
 mod people;
 mod pictures;
+mod programmes;
 mod recognition;
 mod sharing;
 mod works;
@@ -43,15 +44,18 @@ pub use holder::Music;
 pub use import::Imported;
 pub use library::{LibraryView, Status};
 pub use notenwart_core as core;
+pub use notenwart_core::programmes::{Details as ConcertDetails, Entry};
 pub use notenwart_store::{
     ensembles::{Ensemble, Played, Plays},
     instruments::{Instrument, InstrumentFamily, Written},
     logos::Logo,
+    programmes::{Item, Programme},
     sharing::Granted,
     works::{Cut, Listed, Part, Source, Work},
 };
 pub use people::{Added, Change, Link, NewPerson, Person};
 pub use pictures::{Picture, Size};
+pub use programmes::ProgrammeView;
 pub use recognition::Recognition;
 pub use sharing::{Filing, Upkeep};
 pub use works::{Filter, Suggestions, WorkView};

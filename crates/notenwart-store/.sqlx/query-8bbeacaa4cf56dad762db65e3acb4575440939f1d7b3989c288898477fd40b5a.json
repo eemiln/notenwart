@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.programmes\n         SET name = $2, date = $3::text::date, start_time = $4::text::time, venue = $5, notes = $6 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8bbeacaa4cf56dad762db65e3acb4575440939f1d7b3989c288898477fd40b5a"
+}

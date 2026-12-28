@@ -1,0 +1,143 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.programme, i.work, w.title AS \"title?\", w.composer, w.arranger, w.lyricist, w.publisher, w.society_number,\n                  i.label, coalesce(w.duration_seconds, i.duration_seconds) AS duration_seconds, i.note\n           FROM notenwart.programme_items i LEFT JOIN notenwart.works w ON w.id = i.work\n           WHERE i.programme = ANY ($1) ORDER BY i.programme, i.position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "programme",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "programme"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "work"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "composer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "composer"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "arranger",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "arranger"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "lyricist",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "lyricist"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "publisher",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "publisher"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "society_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "society_number"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "duration_seconds",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      true
+    ]
+  },
+  "hash": "d42e6ce9febc6727257902fd15d2bb883e35fb154a4e8bb7a4a335156bf1aea9"
+}

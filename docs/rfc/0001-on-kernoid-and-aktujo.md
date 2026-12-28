@@ -242,7 +242,8 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 3b | recognition, "Recognise parts", import of a folder or ZIP | this branch |
 | 4a | groups and audiences, single parts for one member, "My music", downloads for members; the bin is emptied | this branch |
 | 4b | the viewer, offline, people in bulk, pictures | this branch |
-| 5 | programmes, set list, markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
+| 5a | programmes with their running order, the set list for a performing rights society | this branch |
+| 5 | markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
 ### What 0.1.0 had and this branch does not have yet
@@ -256,7 +257,6 @@ it says so.
 **Phase 4 – ensembles and playing**
 
 **Phase 5 – around it**
-- programmes with breaks, times and running order; the set list for a performing rights society, as print and CSV
 - markings of one's own and shared ones, offline edits, printing with markings
 - recordings with a player, speed and A–B repeat
 - loans with due dates and reminders

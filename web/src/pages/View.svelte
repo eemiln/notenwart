@@ -7,6 +7,7 @@
 	import * as kept from '#lib/kept.js';
 	import { by, forget } from '#lib/offline.svelte.js';
 	import { Pdf } from '#lib/pdf.js';
+	import { played } from '#lib/programmes.js';
 	import { at, goto, page } from '#lib/router.svelte.js';
 
 	interface Opened {
@@ -17,6 +18,7 @@
 
 	const id = $derived(page.params.id ?? '');
 	const ensemble = $derived(page.url.searchParams.get('ensemble'));
+	const programme = $derived(page.url.searchParams.get('programme'));
 	let opened = $state.raw<Opened | null>(null);
 	let error = $state('');
 
@@ -76,7 +78,7 @@
 		return { pdf: await Pdf.open(file), title, subtitle: about.filter(Boolean).join(' · ') };
 	}
 
-	// Coming from an ensemble, its next piece follows the last page.
+	// Coming from an ensemble, its next piece follows the last page; from a concert, the next played there.
 	interface Entry {
 		id: string;
 		label: string;
@@ -85,12 +87,14 @@
 	}
 	let order = $state.raw<Entry[]>([]);
 	$effect(() => {
-		const wanted = ensemble;
+		const [wanted, concert] = [ensemble, programme];
 		if (!wanted) return;
 		let over = false;
 		const list = (music: MyEnsemble[] | undefined) => {
 			if (over) return;
-			const works = music?.find((one) => one.ensemble.id === wanted)?.works ?? [];
+			const mine = music?.find((one) => one.ensemble.id === wanted);
+			const at = mine?.programmes.find((one) => one.id === concert);
+			const works = (mine && at ? played(at, mine.works) : mine?.works) ?? [];
 			order = works.flatMap((work) =>
 				work.parts.map(({ id, label }) => ({ id, label, work: work.id, title: work.title }))
 			);
@@ -107,7 +111,7 @@
 	function neighbour(away: 1 | -1) {
 		const [here, there] = [order[position], order[position + away]];
 		if (!here || !there) return null;
-		const query = `?ensemble=${ensemble}${away < 0 ? '&end' : ''}`;
+		const query = `?ensemble=${ensemble}${programme ? `&programme=${programme}` : ''}${away < 0 ? '&end' : ''}`;
 		return {
 			label: there.work === here.work ? there.label : there.title,
 			go: () => void goto(at(`/view/${there.id}`) + query, { replaceState: true })

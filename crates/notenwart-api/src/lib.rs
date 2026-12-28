@@ -6,6 +6,7 @@
 mod answers;
 mod logos;
 mod music;
+mod programmes;
 mod views;
 mod works;
 
@@ -55,7 +56,8 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         music::remove_member, music::give_works, music::take_work, music::music, music::grants, music::grant,
         music::take_back, logos::change_library, logos::library_logo, logos::set_library_logo,
         logos::remove_library_logo, logos::ensemble_logo, logos::set_ensemble_logo, logos::remove_ensemble_logo,
-        logos::set_look
+        logos::set_look, programmes::programme, programmes::add_programme, programmes::change_programme,
+        programmes::remove_programme, programmes::set_items
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),
@@ -90,6 +92,7 @@ pub fn routes(service: Service) -> (Router, Router) {
         .merge(works::quick())
         .merge(music::quick())
         .merge(logos::quick())
+        .merge(programmes::quick())
         .with_state(service.clone());
     let transfers = Router::new()
         .route(&at("/people/import"), post(import_people).layer(DefaultBodyLimit::max(TABLE)))

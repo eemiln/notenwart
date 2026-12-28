@@ -14,6 +14,7 @@
 	import EnsembleLook from '#lib/components/EnsembleLook.svelte';
 	import Look from '#lib/components/Look.svelte';
 	import MemberRow from '#lib/components/MemberRow.svelte';
+	import ProgrammeCard from '#lib/components/ProgrammeCard.svelte';
 	import SingleParts from '#lib/components/SingleParts.svelte';
 	import { isStaff, readsLibrary, session } from '#lib/session.svelte.js';
 	import { plural, t } from '#lib/i18n/index.svelte.js';
@@ -156,6 +157,19 @@
 		await load();
 	}
 
+	let programmeName = $state('');
+	let programmeDate = $state('');
+	async function addProgramme(event: SubmitEvent) {
+		event.preventDefault();
+		const { error: failure } = await api.POST('/notenwart/api/v1/ensembles/{ensemble}/programmes', {
+			params: { path: { ensemble: id } },
+			body: { name: programmeName, date: programmeDate }
+		});
+		if (failure) error = message(failure);
+		else programmeName = programmeDate = '';
+		await load();
+	}
+
 	function instrumentLabel(part: Plays) {
 		const name = instruments.find((i) => i.id === part.instrument)?.name ?? '?';
 		return part.number ? `${name} ${part.number}` : name;
@@ -243,6 +257,27 @@
 					</ul>
 				{/if}
 			</div>
+		{/if}
+	</section>
+
+	<section>
+		<h2>{t('Programmes')}</h2>
+		{#each detail.programmes as programme (programme.id)}
+			<ProgrammeCard {programme} {detail} onchange={load} />
+		{:else}
+			<p class="muted">{t('No programmes yet.')}</p>
+		{/each}
+		{#if ensemble.manages}
+			<form class="row add" onsubmit={addProgramme}>
+				<input
+					bind:value={programmeName}
+					maxlength="120"
+					placeholder={t('New programme, e.g. Spring concert')}
+					aria-label={t('Name of the programme')}
+				/>
+				<input type="date" bind:value={programmeDate} aria-label={t('Date')} />
+				<button disabled={!programmeName.trim()}>{t('Create')}</button>
+			</form>
 		{/if}
 	</section>
 

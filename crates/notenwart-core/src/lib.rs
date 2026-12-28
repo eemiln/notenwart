@@ -7,6 +7,7 @@ pub mod import;
 pub mod instruments;
 pub mod looks;
 pub mod pdf;
+pub mod programmes;
 pub mod recognition;
 mod role;
 pub mod sharing;

@@ -142,4 +142,23 @@
 	.actions {
 		text-align: right;
 	}
+	/* On a phone what they play has a line of its own. */
+	@media (max-width: 600px) {
+		tr {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			border-bottom: 1px solid var(--line);
+		}
+		td {
+			border: none;
+		}
+		td:first-child {
+			flex: 1 1 8rem;
+		}
+		td:nth-child(3) {
+			order: 1;
+			flex: 1 1 100%;
+		}
+	}
 </style>

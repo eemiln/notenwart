@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { i18n } from './i18n/index.svelte.js';
+
+/** "25 April 2027" or "25. April 2027" for a day as 2027-04-25, whatever the time zone. */
+export function formatDate(day: string): string {
+	return new Intl.DateTimeFormat(i18n.locale === 'de' ? 'de-DE' : 'en-GB', {
+		dateStyle: 'long',
+		timeZone: 'UTC'
+	}).format(new Date(`${day}T00:00:00Z`));
+}
+
+/** Today where the device is, as 2027-04-25. */
+export function today(now = new Date()): string {
+	const two = (n: number) => String(n).padStart(2, '0');
+	return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}

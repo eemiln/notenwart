@@ -7,13 +7,14 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use aktujo_server::Caller;
 use notenwart_core::{Role, works::check_number, works::text};
 use notenwart_store::{
+    PgConnection,
     ensembles::{self, Ensemble, Played, Plays},
     instruments, is_taken,
     sharing::{self, Granted},
 };
 use uuid::Uuid;
 
-use crate::{Error, Here, Refusal, Result, Service, blocking, role_of, uuid, valid_name};
+use crate::{Error, Here, ProgrammeView, Refusal, Result, Service, blocking, role_of, uuid, valid_name};
 
 /// An ensemble, and whether whoever asks looks after it.
 #[derive(Debug, Clone)]
@@ -36,6 +37,8 @@ pub struct EnsembleDetail {
     /// For whoever does not look after it, themselves alone.
     pub members: Vec<EnsembleMember>,
     pub works: Vec<Played>,
+    /// By date.
+    pub programmes: Vec<ProgrammeView>,
 }
 
 /// One more part for one member.
@@ -51,6 +54,8 @@ pub struct GrantView {
 pub struct MyEnsemble {
     pub view: EnsembleView,
     pub works: Vec<MyWork>,
+    /// By date.
+    pub programmes: Vec<ProgrammeView>,
 }
 
 #[derive(Debug, Clone)]
@@ -106,7 +111,8 @@ impl Service {
             })
             .collect();
         members.sort_by_cached_key(|member| (!member.leads, member.name.to_lowercase()));
-        Ok(EnsembleDetail { view, members, works: ensembles::works(&self.db, id).await? })
+        let works = ensembles::works(&self.db, id).await?;
+        Ok(EnsembleDetail { view, members, works, programmes: self.programmes(&[id]).await? })
     }
 
     pub async fn add_ensemble(&self, caller: &Caller, name: &str, about: Option<String>) -> Result<EnsembleView> {
@@ -220,19 +226,24 @@ impl Service {
     /// they lead. All others are the staff's to give.
     pub async fn give_works(&self, caller: &Caller, id: Uuid, works: &[Uuid]) -> Result<()> {
         let here = self.managing(caller, id).await?;
+        let mut tx = self.db.begin().await?;
+        self.give(&mut tx, &here, id, works).await?;
+        tx.commit().await?;
+        self.share(&here).await;
+        Ok(())
+    }
+
+    pub(crate) async fn give(&self, db: &mut PgConnection, here: &Here, id: Uuid, works: &[Uuid]) -> Result<()> {
         let wanted: BTreeSet<Uuid> = works.iter().copied().collect();
         if !here.role.is_staff() {
-            let asker = uuid(&caller.account.id)?;
-            if sharing::led_works(&self.db, asker, works).await?.len() != wanted.len() {
+            let asker = uuid(&here.caller.account.id)?;
+            if sharing::led_works(&mut *db, asker, works).await?.len() != wanted.len() {
                 return Err(Refusal::UnknownWork.into());
             }
         }
-        let mut tx = self.db.begin().await?;
-        if ensembles::add_works(&mut tx, here.id, id, works).await? != wanted.len() as i64 {
+        if ensembles::add_works(db, here.id, id, works).await? != wanted.len() as i64 {
             return Err(Refusal::UnknownWork.into());
         }
-        tx.commit().await?;
-        self.share(&here).await;
         Ok(())
     }
 
@@ -286,8 +297,15 @@ impl Service {
         let mut mine: Vec<MyEnsemble> = all
             .into_iter()
             .filter(|ensemble| ensemble.is_in)
-            .map(|ensemble| MyEnsemble { view: view(&here, ensemble), works: Vec::new() })
+            .map(|ensemble| MyEnsemble { view: view(&here, ensemble), works: Vec::new(), programmes: Vec::new() })
             .collect();
+        let ids: Vec<Uuid> = mine.iter().map(|mine| mine.view.ensemble.id).collect();
+        for programme in self.programmes(&ids).await? {
+            let ensemble = programme.programme.ensemble;
+            if let Some(ensemble) = mine.iter_mut().find(|mine| mine.view.ensemble.id == ensemble) {
+                ensemble.programmes.push(programme);
+            }
+        }
         for seen in sharing::visible(&self.db, here.id, me, here.role.can_lead()).await? {
             let Some(ensemble) = mine.iter_mut().find(|mine| mine.view.ensemble.id == seen.ensemble) else { continue };
             let part = MyPart { id: seen.part, label: seen.label, pages: seen.pages, updated_at: seen.updated_at };

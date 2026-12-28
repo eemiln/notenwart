@@ -60,6 +60,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::UnknownPart
         | Refusal::UnknownGrant
         | Refusal::NoLogo
+        | Refusal::UnknownProgramme
         | Refusal::UnknownInstrument
         | Refusal::UnknownFamily
         | Refusal::UnknownEnsemble => StatusCode::NOT_FOUND,
@@ -87,6 +88,10 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::People
         | Refusal::NoPicture
         | Refusal::Look
+        | Refusal::Date
+        | Refusal::Time
+        | Refusal::Venue
+        | Refusal::Items
         | Refusal::Title
         | Refusal::Difficulty
         | Refusal::Duration

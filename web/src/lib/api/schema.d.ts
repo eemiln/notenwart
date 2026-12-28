@@ -158,6 +158,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/ensembles/{ensemble}/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds a concert to an ensemble, for the roles admin and library and whoever leads it. */
+        post: operations["add_programme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/ensembles/{ensemble}/works": {
         parameters: {
             query?: never;
@@ -475,6 +492,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/programmes/{programme}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A concert, for the roles admin and library and whoever is in the ensemble. */
+        get: operations["programme"];
+        /** Changes what is known about a concert; what is played stays. */
+        put: operations["change_programme"];
+        post?: never;
+        /** Deletes a concert; its works stay with the ensemble. */
+        delete: operations["remove_programme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/programmes/{programme}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sets everything that is played, in its order. Whoever leads the ensemble adds works of the ensembles they lead, the
+         *     roles admin and library any.
+         */
+        put: operations["set_items"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/recognition": {
         parameters: {
             query?: never;
@@ -725,6 +781,8 @@ export interface components {
             ensemble: components["schemas"]["EnsembleView"];
             /** @description Those who lead it first, then by name; for whoever does not look after it, themselves alone. */
             members: components["schemas"]["MemberView"][];
+            /** @description By date, those without one last. */
+            programmes: components["schemas"]["ProgrammeView"][];
             /** @description By title. */
             works: components["schemas"]["PlayedWork"][];
         };
@@ -820,6 +878,28 @@ export interface components {
              */
             uses: number;
         };
+        /** @description A work, or without one a break with a label. */
+        ItemView: {
+            /**
+             * Format: int32
+             * @description Of the work or the break.
+             */
+            duration_seconds?: number | null;
+            label?: string | null;
+            note?: string | null;
+            work?: components["schemas"]["ItemWork"] | null;
+        };
+        /** @description What a performing rights society wants to know of a work. */
+        ItemWork: {
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: uuid */
+            id: string;
+            lyricist?: string | null;
+            publisher?: string | null;
+            society_number?: string | null;
+            title: string;
+        };
         /**
          * @description The language of the library: of its instruments, roles and groups.
          * @enum {string}
@@ -859,6 +939,8 @@ export interface components {
         /** @description An ensemble whoever asks is in, with the works they have parts of there. */
         MyEnsemble: {
             ensemble: components["schemas"]["EnsembleView"];
+            /** @description By date, those without one last. */
+            programmes: components["schemas"]["ProgrammeView"][];
             /** @description By title. */
             works: components["schemas"]["MyWork"][];
         };
@@ -911,6 +993,20 @@ export interface components {
             sort?: number | null;
             transposition?: string | null;
         };
+        NewItem: {
+            /** @enum {string} */
+            kind: "work";
+            note?: string | null;
+            /** Format: uuid */
+            work: string;
+        } | {
+            /** Format: int32 */
+            duration_seconds?: number | null;
+            /** @enum {string} */
+            kind: "break";
+            label: string;
+            note?: string | null;
+        };
         /** @description A library to set up. */
         NewLibrary: {
             language: components["schemas"]["Language"];
@@ -927,6 +1023,10 @@ export interface components {
         NewMember: {
             leads?: boolean;
             plays?: components["schemas"]["PlaysView"][];
+        };
+        /** @description Everything played at a concert, in its order. */
+        NewOrder: {
+            items: components["schemas"]["NewItem"][];
         };
         /** @description A part as it is to be cut. */
         NewPart: {
@@ -951,6 +1051,16 @@ export interface components {
             address: string;
             name: string;
             role: components["schemas"]["Role"];
+        };
+        /** @description What is known about a concert; what is missing is cleared. */
+        NewProgramme: {
+            /** Format: date */
+            date?: string | null;
+            name: string;
+            notes?: string | null;
+            /** @description As `19:30`. */
+            start_time?: string | null;
+            venue?: string | null;
         };
         NewRole: {
             role: components["schemas"]["Role"];
@@ -1084,6 +1194,22 @@ export interface components {
             code: string;
             /** @description In words. */
             error: string;
+        };
+        /** @description A concert of an ensemble. */
+        ProgrammeView: {
+            /** Format: date */
+            date?: string | null;
+            /** Format: uuid */
+            ensemble: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Works and breaks in the order they are played. */
+            items: components["schemas"]["ItemView"][];
+            name: string;
+            notes?: string | null;
+            /** @description As `19:30`. */
+            start_time?: string | null;
+            venue?: string | null;
         };
         /** @description Pages of a file that seem to be one part. */
         ProposalView: {
@@ -1895,6 +2021,56 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProgramme"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3032,6 +3208,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasswordLink"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the programme */
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the programme */
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProgramme"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the programme */
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the programme */
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewOrder"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeView"];
                 };
             };
             403: {
