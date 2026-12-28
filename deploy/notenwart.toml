@@ -7,6 +7,10 @@ public_url = "http://notenwart.localhost:18080"
 # aktujo's key, made on the first start. Belongs in every backup.
 key_file = "/var/lib/notenwart/aktujo.key"
 
+# notenwart's own, with what they are if left out.
+# [notenwart]
+# largest_upload = 200  # MiB
+
 [kernoid.http]
 listen = "127.0.0.1:18080"
 public_scheme = "http"

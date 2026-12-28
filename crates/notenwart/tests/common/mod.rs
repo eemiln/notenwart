@@ -5,7 +5,8 @@
 
 use std::{path::PathBuf, time::Duration};
 
-use aktujo_server::{First, Program, Server, Settings};
+use aktujo_server::{First, Program, Server};
+use aktujo_service::Reader;
 use axum::{
     Router,
     body::Body,
@@ -14,6 +15,7 @@ use axum::{
 };
 use kernoid_accounts::{Address, Identity};
 use lopdf::{Document, Object, Stream, dictionary};
+use notenwart::Config;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use tokio_util::sync::CancellationToken;
@@ -63,7 +65,12 @@ impl Place {
         PgConnection::connect(&format!("{server}/{}", self.database)).await.unwrap()
     }
 
-    pub fn settings(&self) -> Settings {
+    pub fn settings(&self) -> Config {
+        self.settings_with("")
+    }
+
+    /// Settings with `own` after them, sections of notenwart's own.
+    pub fn settings_with(&self, own: &str) -> Config {
         let (server, _) = self.postgres.rsplit_once('/').unwrap();
         let host = server.rsplit(['@', '/']).next().unwrap();
         let toml = format!(
@@ -81,19 +88,20 @@ impl Place {
             path = '{folder}/originals'
             [kernoid.encryption]
             main_key = "{main}"
+            {own}
             "#,
             folder = self.folder.display(),
             database = self.database,
             main = "11".repeat(32),
         );
-        notenwart::ready(Settings::read(&toml, vec![]).unwrap()).unwrap()
+        Config::read(&toml, vec![]).unwrap()
     }
 
     /// A server with its first organisation, whose administrator is `ada@one.example`, without a library.
     pub async fn server(&self) -> Running {
         let first =
             First { organisation: "One".into(), administrator: "ada@one.example".into(), name: Some("Ada".into()) };
-        let made = notenwart::set_up(&self.settings(), first).await.unwrap();
+        let made = notenwart::set_up(&self.settings().server, first).await.unwrap();
         assert!(made.created && made.link.is_some());
         let running = self.start().await;
         running.password("ada@one.example").await;
@@ -101,9 +109,14 @@ impl Place {
     }
 
     pub async fn start(&self) -> Running {
+        self.start_with(self.settings()).await
+    }
+
+    pub async fn start_with(&self, config: Config) -> Running {
         // The `main` of a test is not ours: PDFs are read in its own process.
         let program = Program::new().in_process();
-        let (server, app) = notenwart::start_with(self.settings(), program, CancellationToken::new()).await.unwrap();
+        let (server, app) =
+            notenwart::start_with(config, program, Reader::text_layer(), CancellationToken::new()).await.unwrap();
         Running { server, app }
     }
 
@@ -269,4 +282,36 @@ pub async fn until(what: &str, mut done: impl AsyncFnMut() -> bool) {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     panic!("{what} did not happen in time");
+}
+
+/// A PDF with one A4 page for each entry, with its lines of text at (x, y from the top, size) in points.
+pub fn pages_with_text(pages: &[&[(f32, f32, f32, &str)]]) -> Vec<u8> {
+    let mut document = Document::with_version("1.7");
+    let root = document.new_object_id();
+    let font = document.add_object(dictionary! {
+        "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica", "Encoding" => "WinAnsiEncoding",
+    });
+    let mut kids = Vec::new();
+    for lines in pages {
+        let mut content = Vec::new();
+        for (x, y, size, text) in *lines {
+            content.extend(format!("BT /F1 {size} Tf {x} {} Td (", 842.0 - y).bytes());
+            // WinAnsi agrees with Latin-1 for the letters used here.
+            content.extend(text.chars().map(|c| u8::try_from(c).unwrap()));
+            content.extend(b") Tj ET\n");
+        }
+        let content = document.add_object(Stream::new(dictionary! {}, content));
+        kids.push(Object::Reference(document.add_object(dictionary! {
+            "Type" => "Page", "Parent" => root, "Contents" => content,
+            "Resources" => dictionary! { "Font" => dictionary! { "F1" => font } },
+            "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()],
+        })));
+    }
+    let count = i64::try_from(kids.len()).unwrap();
+    document.objects.insert(root, dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => count }.into());
+    let catalog = document.add_object(dictionary! { "Type" => "Catalog", "Pages" => root });
+    document.trailer.set("Root", catalog);
+    let mut out = Vec::new();
+    document.save_to(&mut out).unwrap();
+    out
 }

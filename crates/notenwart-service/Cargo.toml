@@ -14,11 +14,15 @@ categories = ["multimedia"]
 
 [dependencies]
 aktujo-server.workspace = true
-aktujo-service.workspace = true
+# With what reads scans, which aktujo-server leaves to the program.
+aktujo-service = { workspace = true, features = ["ocr"] }
 kernoid-accounts.workspace = true
+kernoid-codec = { workspace = true, features = ["base64"] }
+kernoid-http = { workspace = true, features = ["json"] }
 kernoid-platform = { workspace = true, features = ["jobs", "privacy"] }
 notenwart-core.workspace = true
 notenwart-store.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["sync"] }

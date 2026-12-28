@@ -40,6 +40,9 @@ The accounts, sessions and documents are not in it: a notenwart answers kernoid'
 | `GET /works/suggestions` | what was written about works before | `admin`, `library` |
 | `POST /works`, `PUT` and `DELETE /works/{work}` | adds, writes anew, deletes a work | `admin`, `library` |
 | `POST /works/{work}/sources?name=…` | uploads a PDF, which is the body | `admin`, `library` |
+| `POST /recognition` | what the first page of a PDF says, which is the body; nothing is kept | `admin`, `library` |
+| `GET /sources/{source}/recognition` | the same for an uploaded file | `admin`, `library` |
+| `GET /sources/{source}/proposals` | the parts in it, by the tops of its pages; 409 `not_read` while it is being read | `admin`, `library` |
 | `GET /sources/{source}/file`, `…/pages/{page}` | the PDF, a picture of a page | whoever sees its work |
 | `DELETE /sources/{source}` | deletes it with its parts | `admin`, `library` |
 | `POST /works/{work}/parts`, `PATCH` and `DELETE /parts/{part}` | cuts, changes, deletes a part | `admin`, `library` |

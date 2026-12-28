@@ -1,9 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
 	import { at, goto, page } from '#lib/router.svelte.js';
-	import { api, API, message, type Instrument, type Part, type WorkDetail } from '#lib/api/index.js';
+	import { api, API, message, type Instrument, type Part, type Recognition, type WorkDetail } from '#lib/api/index.js';
 	import { formatDuration } from '#lib/durations.js';
 	import { formatPages } from '#lib/pages.js';
+	import { workInput } from '#lib/works.js';
 	import { uploadSource } from '#lib/upload.js';
 	import SourceSplitter from '#lib/components/SourceSplitter.svelte';
 	import WorkForm from '#lib/components/WorkForm.svelte';
@@ -26,6 +27,19 @@
 	let showDetails = $state(false);
 	let editing = $state<Part | null>(null);
 
+	// What the first page of a file says about the work, offered field by field.
+	type Detail = 'title' | 'composer' | 'arranger' | 'lyricist' | 'publisher';
+	const details: Detail[] = ['title', 'composer', 'arranger', 'lyricist', 'publisher'];
+	let found = $state<{ field: Detail; value: string; take: boolean }[] | null>(null);
+	let reading = $state(false);
+	const detailNames = $derived<Record<Detail, string>>({
+		title: t('Title'),
+		composer: t('Composer'),
+		arranger: t('Arranger'),
+		lyricist: t('Lyricist'),
+		publisher: t('Publisher')
+	});
+
 	const work = $derived(detail?.work);
 	const staff = $derived(isStaff());
 
@@ -46,6 +60,37 @@
 		api.GET('/notenwart/api/v1/instruments').then(({ data }) => (instruments = data ?? []));
 	});
 
+	async function readDetails(source: string, quiet = false) {
+		reading = true;
+		const { data, error: failure } = await api.GET('/notenwart/api/v1/sources/{source}/recognition', {
+			params: { path: { source } }
+		});
+		reading = false;
+		const current = work;
+		if (!current) return;
+		if (failure) return quiet ? undefined : notify(message(failure), 'error');
+		const offers = details
+			.map((field) => ({ field, value: (data as Recognition)[field] ?? '' }))
+			.filter(({ field, value }) => value && value !== (current[field] ?? ''))
+			// Empty fields are filled; what is there already only if someone ticks it.
+			.map((offer) => ({ ...offer, take: !current[offer.field] }));
+		if (offers.length) found = offers;
+		else if (!quiet) notify(t('The first page says nothing new about this work.'));
+	}
+
+	async function takeDetails() {
+		if (!work || !found) return;
+		const changes = Object.fromEntries(found.filter((f) => f.take).map((f) => [f.field, f.value]));
+		const { data, error: failure } = await api.PUT('/notenwart/api/v1/works/{work}', {
+			params: { path: { work: id } },
+			body: workInput(work, changes)
+		});
+		if (failure) return notify(message(failure), 'error');
+		if (data && detail) detail.work = data;
+		found = null;
+		notify(t('Saved.'));
+	}
+
 	async function upload(files: FileList | File[]) {
 		const chosen = [...files].filter(
 			(f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
@@ -59,8 +104,11 @@
 			const file = chosen[i];
 			if (!file) continue;
 			try {
-				await uploadSource(id, file, (progress) => (entry.progress = progress));
+				const source = await uploadSource(id, file, (progress) => (entry.progress = progress));
 				uploads = uploads.filter((u) => u !== entry);
+				// The first file of a work nothing is known about: see what its first page says.
+				if (!found && work && !work.composer && !work.arranger && !work.publisher)
+					readDetails(source.id, true);
 			} catch (e) {
 				entry.error = e instanceof Error ? e.message : String(e);
 			}
@@ -168,6 +216,30 @@
 		</section>
 	{/if}
 
+	{#if found}
+		<section class="card found">
+			<p><strong>{t('Found on the first page')}</strong></p>
+			{#each found as offer (offer.field)}
+				<label>
+					<input type="checkbox" bind:checked={offer.take} />
+					<span class="field">{detailNames[offer.field]}</span>
+					<span>{offer.value}</span>
+					{#if work[offer.field]}
+						<span class="muted"
+							>{t('instead of “{value}”', { value: work[offer.field] ?? '' })}</span
+						>
+					{/if}
+				</label>
+			{/each}
+			<p class="buttons">
+				<button class="primary" disabled={!found.some((f) => f.take)} onclick={takeDetails}
+					>{t('Take over')}</button
+				>
+				<button onclick={() => (found = null)}>{t('Discard')}</button>
+			</p>
+		</section>
+	{/if}
+
 	<section>
 		<h2>{t('Parts')}</h2>
 		{#if detail.parts.length === 0}
@@ -259,6 +331,9 @@
 					<a href="{API}/sources/{source.id}/file" target="_blank" rel="noopener">
 						{t('Open original')}
 					</a>
+					<button disabled={reading} onclick={() => readDetails(source.id)}>
+						{reading ? t('Reading …') : t('Read details')}
+					</button>
 					<button
 						class="danger"
 						onclick={() => deleteSource(source.id, source.file_name, parts.length)}
@@ -366,5 +441,27 @@
 		align-items: center;
 		gap: 0.75rem;
 		margin-bottom: 0.25rem;
+	}
+	.found {
+		margin-top: 1rem;
+	}
+	.found p {
+		margin: 0 0 0.5rem;
+	}
+	.found label {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.5rem;
+		padding: 0.2rem 0;
+	}
+	.found .field {
+		min-width: 7rem;
+		color: var(--muted);
+	}
+	.found .buttons {
+		display: flex;
+		gap: 0.5rem;
+		margin: 0.6rem 0 0;
 	}
 </style>

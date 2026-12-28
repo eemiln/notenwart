@@ -27,8 +27,15 @@ CREATE DATABASE notenwart OWNER notenwart;
 
 One file, `notenwart.toml` in the current folder or where `--config` or `NOTENWART_CONFIG` says.
 [`deploy/notenwart.toml`](https://github.com/notenwart/notenwart/blob/main/deploy/notenwart.toml) is one to start from.
-They are aktujo's settings, with kernoid's under `[kernoid]`; notenwart has none of its own yet. The tables of aktujo are
+They are aktujo's settings, with kernoid's under `[kernoid]` and notenwart's own under `[notenwart]`. The tables of aktujo are
 in the schema `aktujo`, kernoid's in `kernoid`, notenwart's in `notenwart`.
+
+| notenwart's own | What | Without it |
+|---|---|---|
+| `notenwart.largest_upload` | the largest PDF in MiB, at most 256 | 200 |
+| `notenwart.ai` | an AI that looks at first pages, see [below](#an-ai-for-first-pages) | none |
+
+Variables of the environment win over the file: `NOTENWART__LARGEST_UPLOAD=50`.
 
 ## Setting up
 
@@ -63,7 +70,7 @@ Taking someone out of the library leaves their account in place; that one is del
 
 ## Files
 
-A PDF may have at most 200 MiB; a proxy in front has to let that through. **What is deleted stays for
+A PDF may have at most 200 MiB, or what `notenwart.largest_upload` says; a proxy in front has to let that through. **What is deleted stays for
 30 days:** when a work, a file or a part is deleted, its documents go into the bin of the library's space in aktujo, and a
 night after the 30 days they are gone for good. An admin or someone with the role `library` finds them there, and can take
 them out or delete them at once, through aktujo's API.
@@ -72,6 +79,31 @@ them out or delete them at once, through aktujo's API.
 out of step for longer, the log says "the sharing of a library is not in step" and why.
 
 Lists are sent uncompressed: with thousands of works let the proxy compress `application/json`.
+
+## Recognition
+
+The server reads the text of every PDF, and of scans the picture of each page – in the background, in processes of their
+own. That takes a processor for some seconds a page: after a large import of scans, hours. "Recognise parts" waits until its
+file was read.
+
+### An AI for first pages
+
+An AI can look at first pages as well; it also reads clef, key and time signature. It is off unless the settings
+name one:
+
+```toml
+[notenwart.ai]
+provider = "anthropic"    # or "openai": anyone with chat completions as OpenAI has them, also on your own computer
+key = "…"                 # better in the environment: NOTENWART__AI__KEY
+# url = "http://localhost:11434/v1"
+# model = "…"             # needed for "openai"
+# pictures = false        # only the text of the page, not its picture
+```
+
+**The text and the picture of first pages then leave your server** for whom you chose, whenever the staff has one
+recognised or uploads the first file of a work. Whether you may send them there – sheet music is under copyright, and names
+may be on it – is for you to settle. Anthropic keeps what is sent to the model that is asked by default for 30 days; take
+another with `model` if that is too long.
 
 ## Backup
 

@@ -26,9 +26,13 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
 - Who sees a part is enforced a second time by aktujo, also in its own interface: leaving an ensemble, playing something
   else or a work leaving the repertoire takes it away there as well.
 - What is deleted stays in the bin for 30 days and is then gone for good.
+- A folder or a ZIP of sheet music is imported again, with everything to check before anything is uploaded. ZIPs of any size
+  work: only the file being uploaded is unpacked.
+- "Recognise from contents" and "Recognise parts" are back, for scans too and without programs to install beside
+  notenwart. The optional AI is in the settings under `[notenwart.ai]`.
 - Pages to split are drawn at the server, no longer in the browser. PDFs are read and drawn in processes of their own: one
   made to break its reader breaks nothing else.
-- A PDF may have at most 200 MiB; this is no setting any more.
+- A PDF may have at most 200 MiB, or what `notenwart.largest_upload` in the settings says, up to 256.
 - The crates are made for crates.io, from the next release on: `cargo install --locked notenwart` builds the program,
   the web app in it.
 - `notenwart migrate` is gone: `serve` makes and updates the tables. `notenwart tui` is not there yet.

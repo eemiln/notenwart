@@ -89,6 +89,10 @@ pub enum Refusal {
     /// The rule says they see it, the space not yet.
     #[error("this is being prepared for you: try again in a moment")]
     NotReady,
+    #[error("the file is still being read: try again in a while")]
+    NotRead,
+    #[error("the text of the file cannot be read")]
+    Unreadable,
     #[error("the ensemble plays no work with this part, or they are not in it")]
     NotGrantable,
     #[error("there is no such single part")]
@@ -152,6 +156,8 @@ impl Refusal {
             Self::Number => "number",
             Self::Pages => "pages",
             Self::NotReady => "not_ready",
+            Self::NotRead => "not_read",
+            Self::Unreadable => "unreadable",
             Self::NotGrantable => "not_grantable",
             Self::UnknownGrant => "unknown_grant",
             Self::Key => "key",

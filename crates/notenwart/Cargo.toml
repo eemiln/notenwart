@@ -23,8 +23,10 @@ notenwart-api.workspace = true
 notenwart-service.workspace = true
 notenwart-store.workspace = true
 notenwart-web.workspace = true
+serde.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
+toml.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

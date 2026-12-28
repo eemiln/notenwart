@@ -27,6 +27,10 @@ pub struct Status {
     pub library: Option<LibraryView>,
     /// Whether they may set the library up.
     pub may_set_up: bool,
+    /// The largest PDF that is taken, in bytes.
+    pub largest_upload: usize,
+    /// Whether an AI elsewhere looks at first pages.
+    pub ai: bool,
 }
 
 impl Service {
@@ -51,6 +55,8 @@ impl Service {
             set_up,
             library,
             may_set_up: !set_up && rights.holds(Permission::TenantManage),
+            largest_upload: self.largest_upload,
+            ai: self.ai.is_some(),
         })
     }
 

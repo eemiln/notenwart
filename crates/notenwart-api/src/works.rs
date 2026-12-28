@@ -19,11 +19,11 @@ use crate::{
     Body,
     answers::{Answer, Refused, to_the_end},
     at,
-    views::{NewPart, NewWork, PartView, Problem, SourceView, SuggestionsView, WorkDetail, WorkEntry, WorkView},
+    views::{
+        NewPart, NewWork, PartView, Problem, ProposalView, RecognitionView, SourceView, SuggestionsView, WorkDetail,
+        WorkEntry, WorkView,
+    },
 };
-
-/// The largest PDF, 200 MiB: the scanned parts of a long work for a large orchestra.
-pub(crate) const UPLOAD: usize = 200 * 1024 * 1024;
 
 pub(crate) fn quick() -> Router<Service> {
     Router::new()
@@ -34,9 +34,13 @@ pub(crate) fn quick() -> Router<Service> {
 }
 
 /// What reads, cuts, draws or sends whole PDFs.
-pub(crate) fn transfers() -> Router<Service> {
+pub(crate) fn transfers(largest_upload: usize) -> Router<Service> {
+    let largest = || DefaultBodyLimit::max(largest_upload);
     Router::new()
-        .route(&at("/works/{work}/sources"), post(upload).layer(DefaultBodyLimit::max(UPLOAD)))
+        .route(&at("/recognition"), post(recognise).layer(largest()))
+        .route(&at("/sources/{source}/recognition"), get(recognise_source))
+        .route(&at("/sources/{source}/proposals"), get(proposals))
+        .route(&at("/works/{work}/sources"), post(upload).layer(largest()))
         .route(&at("/works/{work}/parts"), post(add_part))
         .route(&at("/sources/{source}/file"), get(source_file))
         .route(&at("/sources/{source}/pages/{page}"), get(source_page))
@@ -137,7 +141,7 @@ pub(crate) struct Upload {
 /// Adds a PDF to a work, for the roles admin and library: the body is the file. The same file a second time is refused.
 #[utoipa::path(post, path = "/notenwart/api/v1/works/{work}/sources", tag = "works",
     params(("work" = Uuid, Path, description = "the work"), Upload),
-    request_body(content = Vec<u8>, content_type = "application/pdf", description = "at most 200 MiB"),
+    request_body(content = Vec<u8>, content_type = "application/pdf", description = "at most `largest_upload` of the status"),
     responses((status = 201, body = SourceView), (status = 403, body = Problem), (status = 404, body = Problem),
         (status = 409, body = Problem), (status = 413, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn upload(
@@ -148,14 +152,63 @@ pub(crate) async fn upload(
     request: Request,
 ) -> Answer<(StatusCode, Json<SourceView>)> {
     service.may_upload(&caller, work).await?;
-    let bytes = Bytes::from_request(request, &()).await.map_err(|rejection| match rejection.status() {
-        status @ StatusCode::PAYLOAD_TOO_LARGE => {
-            Refused::new(status, "too_large", "the file is larger than 200 MiB".into())
-        }
-        status => Refused::new(status, "request", rejection.body_text()),
-    })?;
+    let bytes = whole(request, &service).await?;
     let source = to_the_end(async move { service.upload(&caller, work, &file.name, bytes.into()).await }).await?;
     Ok((StatusCode::CREATED, Json(source.into())))
+}
+
+/// The file that is the body of a request.
+async fn whole(request: Request, service: &Service) -> Answer<Bytes> {
+    Bytes::from_request(request, &()).await.map_err(|rejection| match rejection.status() {
+        status @ StatusCode::PAYLOAD_TOO_LARGE => {
+            let largest = service.largest_upload() / (1024 * 1024);
+            Refused::new(status, "too_large", format!("the file is larger than {largest} MiB"))
+        }
+        status => Refused::new(status, "request", rejection.body_text()),
+    })
+}
+
+/// Reads the first page of a PDF that is in no work yet, for the roles admin and library: the body is the file. What it
+/// says is for a person to check; nothing is kept.
+#[utoipa::path(post, path = "/notenwart/api/v1/recognition", tag = "works",
+    request_body(content = Vec<u8>, content_type = "application/pdf", description = "at most `largest_upload` of the status"),
+    responses((status = 200, body = RecognitionView), (status = 403, body = Problem), (status = 413, body = Problem),
+        (status = 422, body = Problem)))]
+pub(crate) async fn recognise(
+    State(service): State<Service>,
+    caller: Caller,
+    request: Request,
+) -> Answer<Json<RecognitionView>> {
+    service.may_recognise(&caller).await?;
+    let bytes = whole(request, &service).await?;
+    Ok(Json(service.recognise(&caller, bytes.into()).await?.into()))
+}
+
+/// Reads the first page of an uploaded file, for the roles admin and library.
+#[utoipa::path(get, path = "/notenwart/api/v1/sources/{source}/recognition", tag = "works",
+    params(("source" = Uuid, Path, description = "the file")),
+    responses((status = 200, body = RecognitionView), (status = 403, body = Problem), (status = 404, body = Problem),
+        (status = 422, body = Problem)))]
+pub(crate) async fn recognise_source(
+    State(service): State<Service>,
+    caller: Caller,
+    Path(source): Path<Uuid>,
+) -> Answer<Json<RecognitionView>> {
+    Ok(Json(service.recognise_source(&caller, source).await?.into()))
+}
+
+/// The parts in a file with several, by what is at the top of its pages, for the roles admin and library: to check and then
+/// cut. While the file is still being read – scans take seconds a page – the answer is 409 `not_read`.
+#[utoipa::path(get, path = "/notenwart/api/v1/sources/{source}/proposals", tag = "works",
+    params(("source" = Uuid, Path, description = "the file")),
+    responses((status = 200, body = Vec<ProposalView>), (status = 403, body = Problem), (status = 404, body = Problem),
+        (status = 409, body = Problem)))]
+pub(crate) async fn proposals(
+    State(service): State<Service>,
+    caller: Caller,
+    Path(source): Path<Uuid>,
+) -> Answer<Json<Vec<ProposalView>>> {
+    Ok(Json(service.proposals(&caller, source).await?.into_iter().map(Into::into).collect()))
 }
 
 /// Deletes a file with the parts cut from it, for the roles admin and library.

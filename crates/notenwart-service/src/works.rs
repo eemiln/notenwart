@@ -293,7 +293,10 @@ impl Service {
     }
 
     /// Does what takes a processor and much memory, where one may wait and not too much of it at once.
-    async fn heavy<T: Send + 'static>(&self, work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    pub(crate) async fn heavy<T: Send + 'static>(
+        &self,
+        work: impl FnOnce() -> Result<T> + Send + 'static,
+    ) -> Result<T> {
         let _permit = self.drawing.acquire().await.map_err(|_| Error::Broken)?;
         tokio::task::spawn_blocking(work).await?
     }
@@ -307,7 +310,7 @@ fn not_ready(error: Error) -> Error {
     }
 }
 
-fn hash(source: &Source) -> Result<Sha256Hash> {
+pub(crate) fn hash(source: &Source) -> Result<Sha256Hash> {
     source.sha256.as_slice().try_into().map(Sha256Hash).map_err(|_| Error::Broken)
 }
 

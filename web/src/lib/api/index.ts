@@ -56,6 +56,8 @@ export type NewWork = Schemas['NewWork'];
 export type Suggestions = Schemas['SuggestionsView'];
 export type Source = Schemas['SourceView'];
 export type Part = Schemas['PartView'];
+export type Recognition = Schemas['RecognitionView'];
+export type Proposal = Schemas['ProposalView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
@@ -98,6 +100,8 @@ export const refusals: Record<string, string> = {
 	number: 'Part numbers start at 1.',
 	pages: 'A part has at least one page of its file, and none twice.',
 	not_ready: 'This is being prepared for you. Try again in a moment.',
+	not_read: 'The file is still being read. Try again in a while.',
+	unreadable: 'The text of this file cannot be read.',
 	not_grantable: 'The ensemble does not play this work, or this person is not in it.',
 	unknown_grant: 'This part was taken back already.',
 	key: 'A key has at most 10 characters.',
@@ -105,7 +109,7 @@ export const refusals: Record<string, string> = {
 	plays_twice: 'They play this already.',
 	uploaded_already: 'The work has this file already.',
 	not_pdf: 'This is no PDF that can be read.',
-	too_large: 'A file has at most 200 MB.'
+	too_large: 'The file is larger than this server allows.'
 };
 
 /** What is wrong with a row of an imported table. */

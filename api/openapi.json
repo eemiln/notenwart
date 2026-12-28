@@ -1788,6 +1788,69 @@
         }
       }
     },
+    "/notenwart/api/v1/recognition": {
+      "post": {
+        "tags": [
+          "works"
+        ],
+        "summary": "Reads the first page of a PDF that is in no work yet, for the roles admin and library: the body is the file. What it\nsays is for a person to check; nothing is kept.",
+        "operationId": "recognise",
+        "requestBody": {
+          "description": "at most `largest_upload` of the status",
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognitionView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/sources/{source}": {
       "delete": {
         "tags": [
@@ -1958,6 +2021,127 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/sources/{source}/proposals": {
+      "get": {
+        "tags": [
+          "works"
+        ],
+        "summary": "The parts in a file with several, by what is at the top of its pages, for the roles admin and library: to check and then\ncut. While the file is still being read – scans take seconds a page – the answer is 409 `not_read`.",
+        "operationId": "proposals",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "description": "the file",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/sources/{source}/recognition": {
+      "get": {
+        "tags": [
+          "works"
+        ],
+        "summary": "Reads the first page of an uploaded file, for the roles admin and library.",
+        "operationId": "recognise_source",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "description": "the file",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognitionView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2383,7 +2567,7 @@
           }
         ],
         "requestBody": {
-          "description": "at most 200 MiB",
+          "description": "at most `largest_upload` of the status",
           "content": {
             "application/pdf": {
               "schema": {
@@ -2839,6 +3023,15 @@
             "description": "The instrument that stays."
           }
         }
+      },
+      "Method": {
+        "type": "string",
+        "description": "Where the text of a page came from.",
+        "enum": [
+          "text_layer",
+          "ocr",
+          "none"
+        ]
       },
       "MyEnsemble": {
         "type": "object",
@@ -3395,6 +3588,144 @@
           }
         }
       },
+      "ProposalView": {
+        "type": "object",
+        "description": "Pages of a file that seem to be one part.",
+        "required": [
+          "score",
+          "pages"
+        ],
+        "properties": {
+          "instrument": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "From 1."
+          },
+          "printed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What is at the top of its first page; null for pages before the first that names a part."
+          },
+          "score": {
+            "type": "boolean",
+            "description": "A score, not one instrument."
+          }
+        }
+      },
+      "RecognitionView": {
+        "type": "object",
+        "description": "What the first page of a PDF says, for a person to check.",
+        "required": [
+          "method",
+          "ai"
+        ],
+        "properties": {
+          "ai": {
+            "type": "boolean",
+            "description": "Whether an AI looked at the page as well."
+          },
+          "arranger": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only an AI reads the first staff."
+          },
+          "composer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instrument": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The instrument of the library it is for."
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lyricist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "part": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The part as printed."
+          },
+          "publisher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time_signature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "Role": {
         "type": "string",
         "description": "What someone may do in the library; each includes what the ones after it may.",
@@ -3497,11 +3828,22 @@
         "required": [
           "account",
           "set_up",
-          "may_set_up"
+          "may_set_up",
+          "largest_upload",
+          "ai"
         ],
         "properties": {
           "account": {
             "$ref": "#/components/schemas/AccountView"
+          },
+          "ai": {
+            "type": "boolean",
+            "description": "Whether first pages also go to an AI the operator connected."
+          },
+          "largest_upload": {
+            "type": "integer",
+            "description": "The largest PDF that is taken, in bytes.",
+            "minimum": 0
           },
           "library": {
             "oneOf": [

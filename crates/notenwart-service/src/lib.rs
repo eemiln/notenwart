@@ -6,6 +6,7 @@
 //!
 //! What changes something consists of several steps in several stores: run it to its end, also when whoever asked has gone.
 
+mod ai;
 mod catalogue;
 mod documents;
 mod ensembles;
@@ -15,13 +16,14 @@ mod import;
 mod library;
 mod people;
 mod pictures;
+mod recognition;
 mod sharing;
 mod works;
 
 use std::sync::Arc;
 
 use aktujo_server::{Account, Caller, Organisation};
-use aktujo_service::{PersonId, SpaceId, StreamId};
+use aktujo_service::{PersonId, Reader, SpaceId, StreamId};
 use kernoid_accounts::Identity;
 use kernoid_platform::jobs::Queue;
 use notenwart_core::{Language, Role, import::name};
@@ -31,6 +33,8 @@ use uuid::Uuid;
 
 use pictures::Pictures;
 
+pub use ai::{Ai, AiSettings, Provider};
+pub use aktujo_service::Method;
 pub use documents::File;
 pub use ensembles::{Candidate, EnsembleDetail, EnsembleMember, EnsembleView, GrantView, MyEnsemble, MyPart, MyWork};
 pub use error::{Error, Refusal, Result};
@@ -46,6 +50,7 @@ pub use notenwart_store::{
 };
 pub use people::{Added, Link, NewPerson, Person};
 pub use pictures::{Picture, Size};
+pub use recognition::Recognition;
 pub use sharing::{Filing, Upkeep};
 pub use works::{Filter, Suggestions, WorkView};
 
@@ -66,6 +71,19 @@ pub struct Service {
     queue: Queue,
     drawing: Arc<Semaphore>,
     pictures: Pictures,
+    /// aktujo's: what reads the documents reads what is none yet, too.
+    reader: Arc<Reader>,
+    ai: Option<Arc<Ai>>,
+    largest_upload: usize,
+}
+
+/// What the operator decides.
+#[derive(Debug)]
+pub struct Choices {
+    /// The largest PDF, in bytes.
+    pub largest_upload: usize,
+    /// What looks at first pages besides the rules.
+    pub ai: Option<Ai>,
 }
 
 /// The library of whoever asks, and who they are in it.
@@ -81,7 +99,15 @@ pub(crate) struct Here {
 
 impl Service {
     /// `filing` is the one of the [`Upkeep`], whose jobs `queue` takes.
-    pub fn new(db: PgPool, identity: Identity, queue: Queue, filing: Filing, public_url: &str) -> Self {
+    pub fn new(
+        db: PgPool,
+        identity: Identity,
+        queue: Queue,
+        filing: Filing,
+        public_url: &str,
+        reader: Arc<Reader>,
+        choices: Choices,
+    ) -> Self {
         Self {
             db,
             identity,
@@ -91,7 +117,15 @@ impl Service {
             queue,
             drawing: Arc::new(Semaphore::new(DRAWING)),
             pictures: Pictures::default(),
+            reader,
+            ai: choices.ai.map(Arc::new),
+            largest_upload: choices.largest_upload,
         }
+    }
+
+    /// The largest PDF that is taken, in bytes.
+    pub fn largest_upload(&self) -> usize {
+        self.largest_upload
     }
 
     /// The library whoever asks is in.

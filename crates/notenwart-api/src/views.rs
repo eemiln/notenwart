@@ -85,6 +85,10 @@ pub(crate) struct StatusView {
     library: Option<LibraryView>,
     /// Whether they may set the library up.
     may_set_up: bool,
+    /// The largest PDF that is taken, in bytes.
+    largest_upload: usize,
+    /// Whether first pages also go to an AI the operator connected.
+    ai: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -106,7 +110,7 @@ struct LibraryView {
 
 impl From<service::Status> for StatusView {
     fn from(status: service::Status) -> Self {
-        let service::Status { account, set_up, library, may_set_up } = status;
+        let service::Status { account, set_up, library, may_set_up, largest_upload, ai } = status;
         Self {
             account: AccountView { id: account.id, name: account.name, address: account.address },
             set_up,
@@ -116,6 +120,8 @@ impl From<service::Status> for StatusView {
                 role: library.role.into(),
             }),
             may_set_up,
+            largest_upload,
+            ai,
         }
     }
 }
@@ -852,4 +858,85 @@ impl From<service::Candidate> for CandidateView {
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct GivenWorks {
     pub(crate) works: Vec<Uuid>,
+}
+
+/// Where the text of a page came from.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+enum Method {
+    /// The PDF's own text.
+    TextLayer,
+    /// The page is a picture that was read.
+    Ocr,
+    /// There is none.
+    None,
+}
+
+/// What the first page of a PDF says, for a person to check.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct RecognitionView {
+    method: Method,
+    /// Whether an AI looked at the page as well.
+    ai: bool,
+    title: Option<String>,
+    subtitle: Option<String>,
+    composer: Option<String>,
+    arranger: Option<String>,
+    lyricist: Option<String>,
+    publisher: Option<String>,
+    /// The part as printed.
+    part: Option<String>,
+    /// The instrument of the library it is for.
+    instrument: Option<Uuid>,
+    number: Option<i16>,
+    /// Only an AI reads the first staff.
+    clef: Option<String>,
+    key: Option<String>,
+    time_signature: Option<String>,
+}
+
+impl From<service::Recognition> for RecognitionView {
+    fn from(read: service::Recognition) -> Self {
+        let fields = read.fields;
+        Self {
+            method: match read.method {
+                service::Method::TextLayer => Method::TextLayer,
+                service::Method::Ocr => Method::Ocr,
+                service::Method::None => Method::None,
+            },
+            ai: read.ai,
+            title: fields.title,
+            subtitle: fields.subtitle,
+            composer: fields.composer,
+            arranger: fields.arranger,
+            lyricist: fields.lyricist,
+            publisher: fields.publisher,
+            part: fields.part,
+            instrument: fields.instrument,
+            number: fields.number,
+            clef: fields.clef,
+            key: fields.key,
+            time_signature: fields.time_signature,
+        }
+    }
+}
+
+/// Pages of a file that seem to be one part.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct ProposalView {
+    /// What is at the top of its first page; null for pages before the first that names a part.
+    printed: Option<String>,
+    instrument: Option<Uuid>,
+    number: Option<i16>,
+    /// A score, not one instrument.
+    score: bool,
+    /// From 1.
+    pages: Vec<u32>,
+}
+
+impl From<core::recognition::Proposal> for ProposalView {
+    fn from(proposal: core::recognition::Proposal) -> Self {
+        let core::recognition::Proposal { printed, instrument, number, score, pages } = proposal;
+        Self { printed, instrument, number, score, pages }
+    }
 }

@@ -150,6 +150,7 @@
 			suggestions={composers}
 		/>
 		<button class="primary" disabled={busy || !title.trim()}>{t('Add work')}</button>
+		<a class="button" href={at('/works/import')}>{t('Import a folder')}</a>
 	</form>
 {/if}
 

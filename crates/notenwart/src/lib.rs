@@ -1,39 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! notenwart put together: aktujo's server with kernoid built in, notenwart's tables, API and web app on it.
 
-use std::{path::Path, sync::Arc};
+mod settings;
+
+use std::sync::Arc;
 
 use aktujo_server::{Accounts, Brand, First, Made, Program, Server, Settings};
+use aktujo_service::Reader;
 use axum::Router;
 use kernoid_accounts::Identity;
 use kernoid_runtime::{
-    bail, ensure,
+    bail,
     error::{Context, Result},
 };
 use kernoid_store::events::EventStore;
 use notenwart_service::{Filing, Music, Service, Upkeep};
 use tokio_util::sync::CancellationToken;
 
-/// The schema aktujo has its tables and kernoid's in unless the settings say otherwise, and the one they are in here.
-const SCHEMAS: (&str, &str) = ("aktujo", "kernoid");
-
-/// Reads the settings: aktujo's, whose accounts are the server's own.
-pub fn settings(path: &Path) -> Result<Settings> {
-    ready(Settings::load(path).with_context(|| format!("the settings in {}", path.display()))?)
-}
-
-/// Settings as notenwart runs with them.
-pub fn ready(mut settings: Settings) -> Result<Settings> {
-    let Accounts::Kernoid(config) = &mut settings.accounts else {
-        bail!("notenwart keeps its accounts itself: [kernoid], not [provider]");
-    };
-    let schema = &mut config.database.schema;
-    if schema.as_deref() == Some(SCHEMAS.0) {
-        *schema = Some(SCHEMAS.1.into());
-    }
-    ensure!(schema.as_deref() != Some("notenwart"), "kernoid.database.schema: notenwart's own tables are in notenwart");
-    Ok(settings)
-}
+pub use settings::Config;
 
 /// Sets up an empty server: its first organisation and the administrator.
 pub async fn set_up(settings: &Settings, first: First) -> Result<Made> {
@@ -52,12 +36,20 @@ fn brand() -> Result<Brand> {
 
 /// Starts the server until `shutdown`, with everything it answers. The program called `aktujo_service::work_apart` first
 /// in its `main`.
-pub async fn start(settings: Settings, shutdown: CancellationToken) -> Result<(Server, Router)> {
-    start_with(settings, Program::new(), shutdown).await
+pub async fn start(config: Config, shutdown: CancellationToken) -> Result<(Server, Router)> {
+    start_with(config, Program::new(), Reader::builtin()?, shutdown).await
 }
 
-/// As [`start`], on a program that says something already: a test that it does without processes of their own for PDFs.
-pub async fn start_with(settings: Settings, program: Program, shutdown: CancellationToken) -> Result<(Server, Router)> {
+/// As [`start`], on a program that says something already and with a reader of one's own: a test that it does without
+/// processes of their own for PDFs, and without reading pictures.
+pub async fn start_with(
+    config: Config,
+    program: Program,
+    reader: Reader,
+    shutdown: CancellationToken,
+) -> Result<(Server, Router)> {
+    let Config { server: settings, choices } = config;
+    let reader = Arc::new(reader);
     let Accounts::Kernoid(config) = &settings.accounts else { bail!("the accounts are not the server's own") };
     let public_url = settings.public_url.clone();
     let db = notenwart_store::open(&config.database).await.context("notenwart's tables")?;
@@ -69,6 +61,7 @@ pub async fn start_with(settings: Settings, program: Program, shutdown: Cancella
     let held = filing.clone();
     let program = program
         .brand(brand()?)
+        .reader(reader.clone())
         // The library is the one space there is; an administrator sets it up.
         .without_own_spaces()
         .holder(move |organisations| Arc::new(Music::new(tables, reading, organisations.clone())))
@@ -78,14 +71,15 @@ pub async fn start_with(settings: Settings, program: Program, shutdown: Cancella
     let kernoid = server.kernoid().context("the server has no accounts of its own")?;
     let queue = kernoid.queue().clone();
     Upkeep::schedule(&queue).await.context("the jobs")?;
-    let service = Service::new(db, kernoid.state().identity.clone(), queue, filing, &public_url);
+    let service = Service::new(db, kernoid.state().identity.clone(), queue, filing, &public_url, reader, choices);
     let (quick, transfers) = notenwart_api::routes(service);
     let app = server.router_with(quick.merge(notenwart_web::routes()), transfers);
     Ok((server, app))
 }
 
 /// Runs the server until the process is told to stop.
-pub async fn run(settings: Settings) -> Result<()> {
+pub async fn run(config: Config) -> Result<()> {
+    let settings = &config.server;
     if let Accounts::Kernoid(config) = &settings.accounts {
         let filter = kernoid_runtime::logging::Filter::from_setting_or_env(config.log.filter.as_deref())?;
         kernoid_runtime::logging::init(filter, config.log.format, None::<()>)?;
@@ -97,7 +91,7 @@ pub async fn run(settings: Settings) -> Result<()> {
         told.cancel();
     });
     let url = format!("{}{}", settings.public_url, notenwart_web::PATH);
-    let (server, app) = start(settings, shutdown).await?;
+    let (server, app) = start(config, shutdown).await?;
     tracing::info!(url, "notenwart is ready");
     Ok(server.serve_app(app).await?)
 }

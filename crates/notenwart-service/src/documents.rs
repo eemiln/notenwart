@@ -23,7 +23,7 @@ pub struct File {
 }
 
 /// Gives the workspace as an account sees it, each time anew: nobody holds it while a file goes to where it is kept.
-fn seen<'a>(
+pub(crate) fn seen<'a>(
     organisation: &'a Organisation,
     account: &Account,
 ) -> Result<impl Fn() -> Acting<MutexGuard<'a, Workspace>> + use<'a>> {

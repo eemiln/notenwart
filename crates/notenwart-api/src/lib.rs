@@ -46,7 +46,7 @@ type Body<T> = Result<Json<T>, JsonRejection>;
     paths(
         status, set_up, people, add_person, change_person, remove_person, make_link, import_people,
         works::works, works::suggestions, works::add_work, works::work, works::change_work, works::remove_work,
-        works::upload, works::remove_source, works::source_file, works::source_page, works::add_part,
+        works::upload, works::recognise, works::recognise_source, works::proposals, works::remove_source, works::source_file, works::source_page, works::add_part,
         works::change_part, works::remove_part, works::part_file, music::instruments, music::add_instrument,
         music::change_instrument, music::remove_instrument, music::merge_instrument, music::families,
         music::add_family, music::change_family, music::remove_family, music::ensembles, music::add_ensemble,
@@ -75,6 +75,7 @@ pub fn openapi() -> String {
 
 /// The routes as [`aktujo_server::Server::router_with`] takes them: those answered soon, and those that take their time.
 pub fn routes(service: Service) -> (Router, Router) {
+    let largest_upload = service.largest_upload();
     let quick = Router::new()
         .route(&at("/openapi.json"), get(async || ([("content-type", "application/json")], openapi())))
         .route(&at("/status"), get(status))
@@ -87,7 +88,7 @@ pub fn routes(service: Service) -> (Router, Router) {
         .with_state(service.clone());
     let transfers = Router::new()
         .route(&at("/people/import"), post(import_people).layer(DefaultBodyLimit::max(TABLE)))
-        .merge(works::transfers())
+        .merge(works::transfers(largest_upload))
         .with_state(service);
     (quick, transfers)
 }

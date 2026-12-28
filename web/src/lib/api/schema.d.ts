@@ -397,6 +397,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/recognition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reads the first page of a PDF that is in no work yet, for the roles admin and library: the body is the file. What it
+         *     says is for a person to check; nothing is kept.
+         */
+        post: operations["recognise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/sources/{source}": {
         parameters: {
             query?: never;
@@ -440,6 +460,43 @@ export interface paths {
         };
         /** A picture of a page of an uploaded PDF, for the roles admin and library. */
         get: operations["source_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/sources/{source}/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The parts in a file with several, by what is at the top of its pages, for the roles admin and library: to check and then
+         *     cut. While the file is still being read – scans take seconds a page – the answer is 409 `not_read`.
+         */
+        get: operations["proposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/sources/{source}/recognition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads the first page of an uploaded file, for the roles admin and library. */
+        get: operations["recognise_source"];
         put?: never;
         post?: never;
         delete?: never;
@@ -695,6 +752,11 @@ export interface components {
              */
             into: string;
         };
+        /**
+         * @description Where the text of a page came from.
+         * @enum {string}
+         */
+        Method: "text_layer" | "ocr" | "none";
         /** @description An ensemble whoever asks is in, with the works they have parts of there. */
         MyEnsemble: {
             ensemble: components["schemas"]["EnsembleView"];
@@ -874,6 +936,44 @@ export interface components {
             /** @description In words. */
             error: string;
         };
+        /** @description Pages of a file that seem to be one part. */
+        ProposalView: {
+            /** Format: uuid */
+            instrument?: string | null;
+            /** Format: int32 */
+            number?: number | null;
+            /** @description From 1. */
+            pages: number[];
+            /** @description What is at the top of its first page; null for pages before the first that names a part. */
+            printed?: string | null;
+            /** @description A score, not one instrument. */
+            score: boolean;
+        };
+        /** @description What the first page of a PDF says, for a person to check. */
+        RecognitionView: {
+            /** @description Whether an AI looked at the page as well. */
+            ai: boolean;
+            arranger?: string | null;
+            /** @description Only an AI reads the first staff. */
+            clef?: string | null;
+            composer?: string | null;
+            /**
+             * Format: uuid
+             * @description The instrument of the library it is for.
+             */
+            instrument?: string | null;
+            key?: string | null;
+            lyricist?: string | null;
+            method: components["schemas"]["Method"];
+            /** Format: int32 */
+            number?: number | null;
+            /** @description The part as printed. */
+            part?: string | null;
+            publisher?: string | null;
+            subtitle?: string | null;
+            time_signature?: string | null;
+            title?: string | null;
+        };
         /**
          * @description What someone may do in the library; each includes what the ones after it may.
          * @enum {string}
@@ -907,6 +1007,10 @@ export interface components {
         /** @description Where whoever asks stands. */
         StatusView: {
             account: components["schemas"]["AccountView"];
+            /** @description Whether first pages also go to an AI the operator connected. */
+            ai: boolean;
+            /** @description The largest PDF that is taken, in bytes. */
+            largest_upload: number;
             library?: components["schemas"]["LibraryView"] | null;
             /** @description Whether they may set the library up. */
             may_set_up: boolean;
@@ -2400,6 +2504,54 @@ export interface operations {
             };
         };
     };
+    recognise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description at most `largest_upload` of the status */
+        requestBody: {
+            content: {
+                "application/pdf": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     remove_source: {
         parameters: {
             query?: never;
@@ -2511,6 +2663,98 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    proposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the file */
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recognise_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the file */
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2832,7 +3076,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description at most 200 MiB */
+        /** @description at most `largest_upload` of the status */
         requestBody: {
             content: {
                 "application/pdf": number[];

@@ -147,7 +147,7 @@ An uploaded PDF is a document of the space, and so is every part cut from one; t
 - Pictures of pages are drawn at the server, by one module that alone knows what draws them (`pictures.rs`): aktujo, each in
   a process of its own, as it reads every uploaded file, so that a file made to break its reader breaks nothing else. The
   browser gets finished pictures and needs no PDF engine to split a file.
-- A file has at most 200 MiB. In 0.1.0 this was a setting; notenwart has no settings of its own yet.
+- A file has at most 200 MiB or what `notenwart.largest_upload` says, up to the 256 MiB aktujo takes.
 
 ## Who sees a part
 
@@ -176,6 +176,18 @@ persons out of groups, then audiences – and gives afterwards. Between a change
 be told that their part is being prepared (`not_ready`), and someone who left may still read in aktujo what they read
 before.
 
+**Recognition.** aktujo reads every document by itself, scans too. notenwart gives its server the reader with OCR and takes the
+lines with their places from it; the rules that make a title, names and a part of them are in `notenwart-core`. "Recognise
+parts" goes by what aktujo has read, so a scan just uploaded has to wait: `not_read`. First pages are read on their own,
+also of files that are in no work yet, so that an import can be checked before anything is uploaded. What was read is
+only ever a suggestion. An AI elsewhere is asked besides if the settings name one, for first pages alone. OPEN: it was
+tried with a stand-in in the tests, not yet with a real provider.
+
+**Import of a folder or ZIP.** The browser reads the ZIP, not the server, other than first planned here: a library is
+gigabytes, of which the browser reads the list and then one PDF after the other, while the server would have to take
+and keep all of it before there is anything to check. Browsers unpack `deflate` themselves, so this takes no library, and what
+arrives at the server is what an upload by hand is, with the same bounds.
+
 ## Phases
 
 | Phase | Result | State |
@@ -183,7 +195,7 @@ before.
 | 1 | aktujo: faster changes, several at once, a server that can be extended, byte ranges | released with aktujo 0.8.0 |
 | 2 | the frame: one program, setting up, roles, people, import from a table, all tables | this branch |
 | 3a | the library: works, instruments, ensembles, upload, splitting, search | this branch |
-| 3b | recognition, "Recognise parts", import of a folder or ZIP | OPEN |
+| 3b | recognition, "Recognise parts", import of a folder or ZIP | this branch |
 | 4a | groups and audiences, single parts for one member, "My music", downloads for members; the bin is emptied | this branch |
 | 4b | the viewer, offline, people in bulk, pictures | OPEN |
 | 5 | programmes, set list, markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
@@ -195,11 +207,7 @@ The tables are there; the code of 0.1.0 and its tests are on `pre-aktujo` and mo
 it says so.
 
 **Phase 3b – filling the library**
-- import of a folder or ZIP (unpacked at the server with `kernoid-codec`), with the preview
-- recognition of title, composer, arranger, publisher and part, from text or OCR; the optional external AI
-- "Recognise parts" of a PDF with all parts
 - answers are not compressed: 0.1.0 compressed lists, and had a test for it (K5)
-- the largest upload as a setting
 
 **Phase 4 – ensembles and playing**
 - the viewer with half-page turns, two pages, pedals, wake lock
@@ -226,7 +234,9 @@ it says so.
 - signing in with a link by mail: a password, a passkey or single sign-on instead; invitations are links to choose a
   password
 - `NOTENWART_*` settings, `STORAGE`, `SMTP_URL`: kernoid's and aktujo's settings instead
-- poppler and Tesseract: aktujo reads in Rust. OPEN: whether it reads scans of sheet music as well
+- poppler and Tesseract: aktujo reads in Rust. It reads the headings and part names of scans drawn for a test: a first
+  page in 1.5 s, five pages in 13 s on a developer's computer. OPEN: how well it reads real scans of sheet music, compared
+  to Tesseract
 
 ## What is needed from kernoid and aktujo
 
@@ -238,10 +248,11 @@ it says so.
 | K4 | asking the programs before an administrator deletes an account, as before a request to erase one | **OPEN**: until then deleting takes away the borrower of printed parts still lent, and can leave a library without an admin |
 | A6 | adding many persons to a space at once, as `Workspace::change` changes many documents: one by one, each has the space folded again, and an import took minutes | done with aktujo 0.9: `Organisation::add_all` |
 | K5 | compressing answers that are lists; nothing in kernoid or aktujo does | **OPEN**; until then the proxy in front can |
-| A7 | synchronising that does not grow with the space: every change wakes it, and it asks for the last record of *every* document again and compares it, while it holds the workspace – changes and reads alike wait | **OPEN**: adding documents gets slower with each one already there. Measured with `crates/notenwart/tests/size.rs` |
+| A7 | synchronising that does not grow with the space: every change wakes it, and it asks for the last record of *every* document again and compares it, while it holds the workspace – changes and reads alike wait | **OPEN**: adding documents gets slower with each one already there. Measured with `crates/notenwart/tests/size.rs`: an upload takes 0.4 s among 105 documents, 0.8 s among 210, 1.0 s among 315, 1.4 s among 420. Thousands of parts are out of reach until this is solved |
 | A8 | adding a document that nobody needs read: text and OCR of every part repeat those of its source | **OPEN** |
 | A9 | adding and removing many persons of a group at once; one by one, each has the space folded again | **OPEN** |
 | A10 | since when a document is in the bin, and emptying it after a while | **OPEN**: notenwart keeps a table and a job for it |
+| A12 | reading a file that is no document, as `page_png` draws one: before an import nothing is in a space yet | **OPEN**: until then it is a document of a space in memory for as long as it takes |
 | A11 | older versions of a document for the staff alone | **OPEN**: see "Files as documents" |
 | K6 | leading on into the program after a password was chosen by a link, not to `/app/` | **OPEN** |
 ## Backup

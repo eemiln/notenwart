@@ -5,6 +5,7 @@ use std::{path::PathBuf, process::ExitCode};
 
 use aktujo_server::First;
 use kernoid_runtime::{cli, error::Result};
+use notenwart::Config;
 
 kernoid_runtime::commands! {
     /// Sheet music for choirs, orchestras and bands: a self-hosted library.
@@ -59,9 +60,9 @@ fn main() -> ExitCode {
 #[tokio::main]
 async fn run(command: Command) -> Result<()> {
     match command {
-        Command::Serve { config } => notenwart::run(notenwart::settings(&config)?).await,
+        Command::Serve { config } => notenwart::run(Config::load(&config)?).await,
         Command::SetUp { config, organisation, administrator, name } => {
-            let settings = notenwart::settings(&config)?;
+            let settings = Config::load(&config)?.server;
             let made = notenwart::set_up(&settings, First { organisation, administrator, name }).await?;
             match made.link {
                 Some(link) => println!("Choose the administrator's password here, once, within a day:\n{link}"),
