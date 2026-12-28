@@ -3,22 +3,59 @@
 import { api, endSession, message, signIn, type Role, type Status } from './api/index.js';
 import { notify } from './dialog.svelte.js';
 import { t } from './i18n/index.svelte.js';
+import { offline, remember, remembered, signedOut, sync } from './offline.svelte.js';
 
-export const session = $state<{ status: Status | null; error: string }>({ status: null, error: '' });
+export const session = $state<{
+	status: Status | null;
+	error: string;
+	/** The server does not answer; what is shown is from this device. */
+	offline: boolean;
+}>({ status: null, error: '', offline: false });
 
 export async function loadSession() {
 	try {
 		const { data, error, response } = await api.GET('/notenwart/api/v1/status');
+		if (response.status >= 500) throw new Error('no answer');
+		session.offline = false;
+		// First what another account left here goes.
+		if (data) await remember(data).catch(() => {});
 		session.status = data ?? null;
 		// Without a session the browser is on its way to the sign-in page.
 		session.error = data || response.status === 401 ? '' : message(error);
+		if (data?.library && offline.ensembles.length) {
+			const music = await api.GET('/notenwart/api/v1/music');
+			if (music.data) await sync(music.data);
+		}
 	} catch {
-		session.error = t('The server does not answer.');
+		// What was already asked stays; else what is known here.
+		const status = session.status ?? (await remembered().catch(() => undefined));
+		session.status = status ?? null;
+		session.offline = !!status;
+		session.error = status ? '' : t('The server does not answer.');
 	}
 }
 
+/** Asks again when the device is back on the network, or its owner back at the app. */
+export function watchNetwork(): () => void {
+	const back = () => {
+		if (document.visibilityState === 'visible' && (session.offline || offline.ensembles.length)) void loadSession();
+	};
+	const gone = () => (session.offline = !!session.status);
+	addEventListener('online', back);
+	addEventListener('offline', gone);
+	document.addEventListener('visibilitychange', back);
+	return () => {
+		removeEventListener('online', back);
+		removeEventListener('offline', gone);
+		document.removeEventListener('visibilitychange', back);
+	};
+}
+
 export async function signOut() {
-	if (await endSession().catch(() => false)) signIn();
+	const ended = await endSession().catch(() => false);
+	// Also without a network: whoever signs out leaves the device to somebody else.
+	await signedOut().catch(() => {});
+	if (ended) signIn();
 	else notify(t('Something went wrong. Try again.'), 'error');
 }
 

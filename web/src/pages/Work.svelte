@@ -260,7 +260,7 @@
 					{#each detail.parts as part (part.id)}
 						<tr class:editing={editing?.id === part.id}>
 							<td>
-								<a href="{API}/parts/{part.id}/file" target="_blank" rel="noopener">{part.label}</a>
+								<a href={at(`/view/${part.id}`)}>{part.label}</a>
 							</td>
 							<td>{instrumentName(part.instrument)}</td>
 							<td>{formatPages(part.pages)}</td>
@@ -410,6 +410,9 @@
 		td:nth-child(2),
 		td:nth-child(3) {
 			font-size: 0.85em;
+		}
+		.row-actions {
+			white-space: normal;
 		}
 	}
 	.drop {

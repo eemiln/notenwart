@@ -12,7 +12,7 @@ readme = "README.md"
 keywords = ["notenwart", "web-app", "sheet-music"]
 categories = ["web-programming::http-server"]
 # The web app, built by `pnpm build` in web/ of the repository into web/ here (ignored by git), is part of the crate.
-include = ["build.rs", "src/**/*.rs", "web/**/*", "README.md", "LICENSE"]
+include = ["build.rs", "src/**/*", "web/**/*", "README.md", "LICENSE"]
 
 [dependencies]
 axum.workspace = true

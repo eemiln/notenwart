@@ -145,6 +145,10 @@ impl Band {
                 let is_shown = [StatusCode::OK, StatusCode::CONFLICT].contains(&status);
                 assert_eq!(is_shown, labels.contains(label), "{name} and {label}: {status}");
                 assert!(is_shown || status == StatusCode::NOT_FOUND || status == StatusCode::FORBIDDEN);
+                // Of what they do not see they do not learn the name either.
+                let (status, about) = self.running.api("GET", &format!("/parts/{part}"), token, Value::Null).await;
+                assert_eq!(status == StatusCode::OK, labels.contains(label), "{name} and {label}: {about}");
+                assert_eq!(about["label"].as_str(), labels.contains(label).then_some(label.as_str()));
             }
         }
         // The space follows.

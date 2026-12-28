@@ -64,6 +64,7 @@ browser ──► notenwart (one program, AGPL)
 | `notenwart-service` | every command and query, with the caller's role checked |
 | `notenwart-api` | the HTTP API and its description |
 | `notenwart-web` | the web app, built in |
+| `notenwart-wasm` | draws PDFs in the browser; part of the web app, not on crates.io |
 | `notenwart` | the program |
 
 ## Organisations, people and roles
@@ -146,7 +147,8 @@ An uploaded PDF is a document of the space, and so is every part cut from one; t
   had before.
 - Pictures of pages are drawn at the server, by one module that alone knows what draws them (`pictures.rs`): aktujo, each in
   a process of its own, as it reads every uploaded file, so that a file made to break its reader breaks nothing else. The
-  browser gets finished pictures and needs no PDF engine to split a file.
+  browser gets finished pictures.
+- To split a file, its pages are such pictures. The viewer draws by itself, see "Playing".
 - A file has at most 200 MiB or what `notenwart.largest_upload` says, up to the 256 MiB aktujo takes.
 
 ## Who sees a part
@@ -188,6 +190,43 @@ gigabytes, of which the browser reads the list and then one PDF after the other,
 and keep all of it before there is anything to check. Browsers unpack `deflate` themselves, so this takes no library, and what
 arrives at the server is what an upload by hand is, with the same bounds.
 
+## Playing
+
+**What draws the pages.** The viewer draws the PDF in the browser with [hayro](https://crates.io/crates/hayro), as
+WebAssembly in a worker of its own for each file. Three ways were measured on 2026-12-28 with pages made for it – a part and
+a score as vectors, scans in black and white, grey and colour at 300 dots per inch – on an Apple computer, in Chromium and
+WebKit; in brackets on its efficiency cores, in place of a phone:
+
+| | hayro in the browser | pdf.js 6.4 | pictures from the server |
+|---|---|---|---|
+| To load once | 1.8 MB | 0.5 MB, more for some files | nothing |
+| First page, 1170 pixels wide: vectors | 28–79 ms (204–543) | 39–57 ms (250–540) | 73–140 ms and the network |
+| Scan in black and white, grey | 28–54 ms (165–242) | 51–136 ms (353–662) | 80–182 ms and the network |
+| Scan in colour | 117–148 ms (1319) | 44–85 ms (179) | 121–211 ms and the network |
+| Zoomed in three times, only what is seen | 9–27 ms, colour 104 (28–187, 422) | the whole page again | not sharp |
+| Kept on the device | the PDF | the PDF | 0.4–0.6 MB for each page at 1240 pixels |
+
+All three look alike. hayro was taken: it is as fast as pdf.js where it counts, sharp at any zoom, and the same that draws
+PDFs at the server and in kernoid's apps, so one reader has to be trusted instead of two. Pictures from the server are
+neither sharp when zoomed in nor smaller, and cost the server a process for each. Colour scans are its weak side; the next
+pages are drawn ahead, so it shows with the first one only. OPEN: measured on no real phone yet, and not in Firefox.
+
+It is hayro as published, not the copy with changes that kernoid builds from: a published crate can only take that, and the
+bounds that copy adds need a clock WebAssembly does not have. What protects here is the worker: a file made to break its
+reader ends that worker, whose memory is bounded to 1 GiB, and a page that takes more than 30 seconds is given up. What
+hayro does not draw is missing: comments and fields without an appearance of their own, and Asian fonts that are not in the
+file.
+
+**Offline.** Whoever chooses an ensemble keeps their parts of it on the device: PDFs and the list of them, for one account.
+The server decides, and the device follows whenever it reaches it – at every start, on coming back to the app or the network,
+and with every part opened. Parts one does not see any more are removed, new versions fetched. Signing out removes
+everything, another account signing in too. When a session has ended, the parts go as well, since it may be that the account
+was closed; the choice stays, and the same account finds its parts again after signing in. A device that never comes
+online again keeps what it has: nobody can take back what is on it.
+
+A service worker below `/notenwart/` keeps the files of the app, nothing the API answers. The one 0.1.0 left at `/` is
+replaced by one that removes its caches, its database and itself, and leads on to the app.
+
 ## Phases
 
 | Phase | Result | State |
@@ -197,7 +236,7 @@ arrives at the server is what an upload by hand is, with the same bounds.
 | 3a | the library: works, instruments, ensembles, upload, splitting, search | this branch |
 | 3b | recognition, "Recognise parts", import of a folder or ZIP | this branch |
 | 4a | groups and audiences, single parts for one member, "My music", downloads for members; the bin is emptied | this branch |
-| 4b | the viewer, offline, people in bulk, pictures | OPEN |
+| 4b | the viewer, offline, people in bulk, pictures | this branch; people in bulk and pictures OPEN |
 | 5 | programmes, set list, markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
@@ -210,9 +249,6 @@ it says so.
 - answers are not compressed: 0.1.0 compressed lists, and had a test for it (K5)
 
 **Phase 4 – ensembles and playing**
-- the viewer with half-page turns, two pages, pedals, wake lock
-- parts on the device for playing offline, the service worker. A browser that used 0.1.0 at the same address still has its
-  service worker at `/`: the server has to answer `/service-worker.js` with one that removes itself
 - people in bulk: add to or remove from an ensemble, change roles, select former members
 - pictures: logo of the organisation, logo and symbol of an ensemble, pictures of people
 

@@ -8,7 +8,7 @@ use axum::{
     extract::{DefaultBodyLimit, FromRequest, Path, Query, Request, State},
     http::{StatusCode, header},
     response::{IntoResponse, Response},
-    routing::{get, patch, post},
+    routing::{get, post},
 };
 use notenwart_service::{File, Service, Size};
 use serde::Deserialize;
@@ -20,8 +20,8 @@ use crate::{
     answers::{Answer, Refused, to_the_end},
     at,
     views::{
-        NewPart, NewWork, PartView, Problem, ProposalView, RecognitionView, SourceView, SuggestionsView, WorkDetail,
-        WorkEntry, WorkView,
+        NewPart, NewWork, PartView, PlayedPart, Problem, ProposalView, RecognitionView, SourceView, SuggestionsView,
+        WorkDetail, WorkEntry, WorkView,
     },
 };
 
@@ -44,7 +44,7 @@ pub(crate) fn transfers(largest_upload: usize) -> Router<Service> {
         .route(&at("/works/{work}/parts"), post(add_part))
         .route(&at("/sources/{source}/file"), get(source_file))
         .route(&at("/sources/{source}/pages/{page}"), get(source_page))
-        .route(&at("/parts/{part}"), patch(change_part).delete(remove_part))
+        .route(&at("/parts/{part}"), get(part).patch(change_part).delete(remove_part))
         .route(&at("/parts/{part}/file"), get(part_file))
 }
 
@@ -282,6 +282,19 @@ pub(crate) async fn add_part(
     let Json(new) = body?;
     let part = to_the_end(async move { service.add_part(&caller, work, new.into()).await }).await?;
     Ok((StatusCode::CREATED, Json(part.into())))
+}
+
+/// A part to play from, for whoever sees it.
+#[utoipa::path(get, path = "/notenwart/api/v1/parts/{part}", tag = "works",
+    params(("part" = Uuid, Path, description = "the part")),
+    responses((status = 200, body = PlayedPart), (status = 403, body = Problem), (status = 404, body = Problem)))]
+pub(crate) async fn part(
+    State(service): State<Service>,
+    caller: Caller,
+    Path(part): Path<Uuid>,
+) -> Answer<Json<PlayedPart>> {
+    let (part, work) = service.part(&caller, part).await?;
+    Ok(Json(PlayedPart::new(part, work)))
 }
 
 /// Writes a part anew, for the roles admin and library; its PDF is made again if it has other pages.

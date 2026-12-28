@@ -4,7 +4,10 @@
 	import { api, API, message, type Ensemble, type MyEnsemble } from '#lib/api/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { at } from '#lib/router.svelte.js';
+	import { notify } from '#lib/dialog.svelte.js';
 	import { plural, t } from '#lib/i18n/index.svelte.js';
+	import * as kept from '#lib/kept.js';
+	import { by, choose, offline } from '#lib/offline.svelte.js';
 	import { isStaff, readsLibrary, roleNames, session } from '#lib/session.svelte.js';
 
 	const library = $derived(session.status?.library);
@@ -17,16 +20,34 @@
 	});
 
 	async function load(staff: boolean) {
-		const { data, error: failure } = await api.GET('/notenwart/api/v1/music');
-		if (!data) return (error = message(failure));
-		music = data;
-		if (!staff) return;
-		const all = await api.GET('/notenwart/api/v1/ensembles');
-		others = (all.data ?? []).filter((one) => !data.some((mine) => mine.ensemble.id === one.id));
+		if (session.offline) {
+			music = (await kept.note('music').catch(() => undefined)) ?? [];
+			here = new Set((await kept.parts().catch(() => [])).map(({ id }) => id));
+			return;
+		}
+		try {
+			const { data, error: failure } = await api.GET('/notenwart/api/v1/music');
+			if (!data) return (error = message(failure));
+			[music, error] = [data, ''];
+			if (!staff) return;
+			const all = await api.GET('/notenwart/api/v1/ensembles');
+			others = (all.data ?? []).filter((one) => !data.some((mine) => mine.ensemble.id === one.id));
+		} catch {
+			error = t('The server does not answer.');
+		}
 	}
 
-	function by(work: MyEnsemble['works'][number]) {
-		return [work.composer, work.arranger && t('arr. {name}', { name: work.arranger })].filter(Boolean).join(' · ');
+	/** The parts on this device: without a connection only they open. */
+	let here = $state.raw(new Set<string>());
+	let busy = $state(false);
+
+	async function keep(ensemble: string, on: boolean) {
+		if (!session.status || !music) return;
+		busy = true;
+		await choose(ensemble, on, session.status, music).catch(() =>
+			notify(t('This browser keeps nothing on the device – in a private window, for example.'), 'error')
+		);
+		busy = false;
 	}
 </script>
 
@@ -38,9 +59,28 @@
 	{:else if music === null}
 		<p class="muted">{t('Loading…')}</p>
 	{:else}
+		{#if offline.progress}
+			<p role="status">
+				{t('Keeping parts on this device: {done} of {total}', offline.progress)}
+				<progress value={offline.progress.done} max={offline.progress.total}></progress>
+			</p>
+		{:else if offline.failed && !session.offline}
+			<p class="error">{t('Not every part could be fetched yet. The rest comes the next time you open notenwart.')}</p>
+		{/if}
 		{#each music as { ensemble, works } (ensemble.id)}
 			<section>
 				<h2><a href={at(`/ensembles/${ensemble.id}`)}>{ensemble.name}</a></h2>
+				{#if works.length && !session.offline}
+					<label class="keep">
+						<input
+							type="checkbox"
+							checked={offline.ensembles.includes(ensemble.id)}
+							disabled={busy}
+							onchange={(event) => keep(ensemble.id, event.currentTarget.checked)}
+						/>
+						{t('Keep on this device, to play without a connection')}
+					</label>
+				{/if}
 				{#each works as work (work.id)}
 					<article>
 						<h3>
@@ -50,17 +90,23 @@
 						<ul class="parts">
 							{#each work.parts as part (part.id)}
 								<li>
-									<a href="{API}/parts/{part.id}/file" target="_blank" rel="noopener">
-										{part.label}
-										<span class="muted">{plural(part.pages, '{n} page', '{n} pages')}</span>
-									</a>
-									<a
-										class="save"
-										href="{API}/parts/{part.id}/file?download=true"
-										aria-label={t('Download {name}', { name: `${work.title} – ${part.label}` })}
-									>
-										<Icon name="download" />
-									</a>
+									{#if session.offline && !here.has(part.id)}
+										<span class="away" title={t('Not kept on this device')}>{part.label}</span>
+									{:else}
+										<a href="{at(`/view/${part.id}`)}?ensemble={ensemble.id}">
+											{part.label}
+											<span class="muted">{plural(part.pages, '{n} page', '{n} pages')}</span>
+										</a>
+									{/if}
+									{#if !session.offline}
+										<a
+											class="save"
+											href="{API}/parts/{part.id}/file?download=true"
+											aria-label={t('Download {name}', { name: `${work.title} – ${part.label}` })}
+										>
+											<Icon name="download" />
+										</a>
+									{/if}
 								</li>
 							{/each}
 						</ul>
@@ -104,6 +150,13 @@
 		margin-top: 2rem;
 		font-size: 1.2rem;
 	}
+	.keep {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		width: fit-content;
+	}
 	h2 a {
 		color: inherit;
 	}
@@ -135,12 +188,16 @@
 		border-radius: var(--radius);
 	}
 	/* Large enough for a thumb. */
-	.parts a {
+	.parts a,
+	.away {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 2.75rem;
 		padding: 0 0.75rem;
+	}
+	.away {
+		color: var(--muted);
 	}
 	.save {
 		border-left: 1px solid var(--line);

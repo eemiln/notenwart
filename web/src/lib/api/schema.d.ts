@@ -290,7 +290,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** A part to play from, for whoever sees it. */
+        get: operations["part"];
         put?: never;
         post?: never;
         /** Deletes a part, for the roles admin and library. */
@@ -908,6 +909,24 @@ export interface components {
             ensembles: string[];
             name: string;
             role: components["schemas"]["Role"];
+        };
+        /** @description A part with what it is of, to play from. */
+        PlayedPart: {
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @description How many pages it has. */
+            pages: number;
+            title: string;
+            /**
+             * Format: date-time
+             * @description When its PDF was made.
+             */
+            updated_at: string;
+            /** Format: uuid */
+            work: string;
         };
         /** @description A work an ensemble plays. */
         PlayedWork: {
@@ -2117,6 +2136,44 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayedPart"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

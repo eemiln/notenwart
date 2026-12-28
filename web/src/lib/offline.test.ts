@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, it } from 'vitest';
+import type { MyEnsemble } from './api/index.js';
+import { plan, wanted } from './offline.svelte.js';
+
+const part = (id: string, updated_at = '1') => ({ id, label: `Horn ${id}`, pages: 1, updated_at });
+const work = (id: string, ...parts: ReturnType<typeof part>[]) => ({ id, title: id, composer: 'C', arranger: 'A', parts });
+const ensemble = (id: string, ...works: ReturnType<typeof work>[]) => ({ ensemble: { id }, works }) as unknown as MyEnsemble;
+
+const music = [ensemble('band', work('march', part('1'), part('2'))), ensemble('choir', work('march', part('2')), work('song', part('3')))];
+
+it('wants the parts of the chosen ensembles, each once', () => {
+	expect([...wanted(music, []).keys()]).toEqual([]);
+	expect([...wanted(music, ['band', 'choir']).keys()]).toEqual(['1', '2', '3']);
+	expect(wanted(music, ['choir']).get('3')).toEqual({
+		id: '3',
+		label: 'Horn 3',
+		updated_at: '1',
+		work: 'song',
+		title: 'song',
+		by: 'C · arr. A'
+	});
+});
+
+it('removes what is not shown any more, fetches what is new and names the rest anew', () => {
+	const before = [...wanted(music, ['band', 'choir']).values()];
+	const now = wanted([ensemble('band', work('march', part('2', '2'))), ensemble('choir', { ...work('song', part('3')), title: 'Lied' })], [
+		'band',
+		'choir'
+	]);
+	const todo = plan(before, now);
+	expect(todo.remove).toEqual(['1']);
+	expect(todo.fetch.map(({ id }) => id)).toEqual(['2']);
+	expect(todo.rename.map(({ title }) => title)).toEqual(['Lied']);
+	expect(plan(before, new Map()).remove).toEqual(['1', '2', '3']);
+	expect(plan([...now.values()], now)).toEqual({ remove: [], fetch: [], rename: [] });
+});

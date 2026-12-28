@@ -2,6 +2,7 @@
 // Typed client for the API in ../api/openapi.json. Regenerate the types with `pnpm api`.
 import { createClient } from '@kernoid/sdk/openapi';
 import type { components, paths } from './schema.js';
+import { wipe } from '../kept.js';
 import { t } from '../i18n/index.svelte.js';
 
 /** Where the API is. */
@@ -18,10 +19,14 @@ export function signIn() {
 	location.assign(`/login/account?next=${next}`);
 }
 
-// An expired or revoked session: sign in again.
+// An expired or revoked session: sign in again. What was kept for playing offline is removed before; it comes back for
+// the same account.
 api.use({
 	onResponse({ response }) {
-		if (response.status === 401) signIn();
+		if (response.status === 401)
+			void wipe(false)
+				.catch(() => {})
+				.then(signIn);
 	}
 });
 
@@ -56,6 +61,7 @@ export type NewWork = Schemas['NewWork'];
 export type Suggestions = Schemas['SuggestionsView'];
 export type Source = Schemas['SourceView'];
 export type Part = Schemas['PartView'];
+export type PlayedPart = Schemas['PlayedPart'];
 export type Recognition = Schemas['RecognitionView'];
 export type Proposal = Schemas['ProposalView'];
 

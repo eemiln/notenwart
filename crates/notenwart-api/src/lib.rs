@@ -47,7 +47,7 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         status, set_up, people, add_person, change_person, remove_person, make_link, import_people,
         works::works, works::suggestions, works::add_work, works::work, works::change_work, works::remove_work,
         works::upload, works::recognise, works::recognise_source, works::proposals, works::remove_source, works::source_file, works::source_page, works::add_part,
-        works::change_part, works::remove_part, works::part_file, music::instruments, music::add_instrument,
+        works::part, works::change_part, works::remove_part, works::part_file, music::instruments, music::add_instrument,
         music::change_instrument, music::remove_instrument, music::merge_instrument, music::families,
         music::add_family, music::change_family, music::remove_family, music::ensembles, music::add_ensemble,
         music::ensemble, music::change_ensemble, music::remove_ensemble, music::candidates, music::put_member,

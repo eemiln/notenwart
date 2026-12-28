@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { i18n, locales, setLocale, t } from '#lib/i18n/index.svelte.js';
 	import { at, goto, page, start, view } from '#lib/router.svelte.js';
-	import { isStaff, loadSession, readsLibrary, session, signOut } from '#lib/session.svelte.js';
+	import { isStaff, loadSession, readsLibrary, session, signOut, watchNetwork } from '#lib/session.svelte.js';
 	import { nextTheme, setTheme, theme } from '#lib/theme.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Dialogs from '#lib/components/Dialogs.svelte';
@@ -12,6 +12,7 @@
 
 	$effect(() => {
 		loadSession();
+		return watchNetwork();
 	});
 
 	// The page's language follows the chosen locale (screen readers, hyphenation).
@@ -103,6 +104,13 @@
 </header>
 
 <Dialogs />
+
+{#if session.offline}
+	<p class="offline" role="status">
+		{t('Without a connection. The parts kept on this device can be opened.')}
+		<button class="link" onclick={loadSession}>{t('Try again')}</button>
+	</p>
+{/if}
 
 <main>
 	{#if session.error}
@@ -216,6 +224,12 @@
 			padding-top: 0.75rem;
 			border-top: 1px solid var(--line);
 		}
+	}
+	.offline {
+		margin: 0;
+		padding: 0.5rem 1rem;
+		background: var(--selected);
+		text-align: center;
 	}
 	main {
 		max-width: 72rem;

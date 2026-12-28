@@ -5,6 +5,7 @@
 
 [cargo]
 axum = "routing and extractors over hyper: the HTTP server, beyond 2000 lines"
+hayro = "reads and draws PDF files in Rust, in the browser too, as kernoid does; beyond 2000 lines"
 http-body-util = "bodies as axum and hyper have them; axum brings it along anyway"
 lopdf = "reads and writes PDF files: page counts, splitting into parts, drawing on pages; beyond 2000 lines"
 serde = "what the ecosystem has agreed on for serialisation"

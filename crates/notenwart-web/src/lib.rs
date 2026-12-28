@@ -4,7 +4,7 @@
 
 use axum::{
     Router,
-    http::{HeaderMap, StatusCode, Uri},
+    http::{HeaderMap, StatusCode, Uri, header},
     response::{IntoResponse, Response},
     routing::get,
 };
@@ -16,16 +16,25 @@ pub const PATH: &str = "/notenwart/";
 /// Built by `pnpm build` in `web/` of the repository into this crate; a build without it says so.
 static WEB_APP: Folder = kernoid_embed::folder!("web");
 
-const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; \
+/// `wasm-unsafe-eval` lets WebAssembly run, which draws the PDFs, and no JavaScript made from text.
+const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; \
 font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 const NO_WEB_APP: &str = "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>notenwart</title>\
 <h1>notenwart</h1><p>The API is at <code>/notenwart/api/v1</code>. This build has no web app – run \
 <code>pnpm build</code> in <code>web/</code> and build again.</p>";
 
+/// What a browser that used 0.1.0 at this address asks for: its web app was at `/`, with a service worker that goes on
+/// showing it from its cache. This one takes its place, removes what it kept – sheet music too – and then itself.
+const LAST_WORKER: &str = include_str!("last-worker.js");
+
 /// Everything below [`PATH`] that no other route has: a file of the app, or the app itself, which routes by the address.
 pub fn routes() -> Router {
-    Router::new().route(PATH, get(answer)).route(&format!("{PATH}{{*path}}"), get(answer))
+    let last_worker = [(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")];
+    Router::new()
+        .route(PATH, get(answer))
+        .route(&format!("{PATH}{{*path}}"), get(answer))
+        .route("/service-worker.js", get(async move || (last_worker, LAST_WORKER)))
 }
 
 async fn answer(uri: Uri, headers: HeaderMap) -> Response {
@@ -39,10 +48,7 @@ async fn answer(uri: Uri, headers: HeaderMap) -> Response {
 
 #[cfg(test)]
 mod tests {
-    use axum::{
-        body::Body,
-        http::{Request, header},
-    };
+    use axum::{body::Body, http::Request};
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
@@ -63,6 +69,24 @@ mod tests {
                 let html = page.into_body().collect().await.unwrap().to_bytes();
                 assert!(String::from_utf8_lossy(&html).contains("src=\"/notenwart/assets/"));
             }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_browser_of_the_first_version_is_let_go() {
+        let page = page("/service-worker.js").await;
+        assert!(page.headers()[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/javascript"));
+        let script = page.into_body().collect().await.unwrap().to_bytes();
+        assert!(String::from_utf8_lossy(&script).contains("registration.unregister()"));
+    }
+
+    #[tokio::test]
+    async fn the_app_starts_without_a_network() {
+        let Some(worker) = WEB_APP.get("service-worker.js") else { return };
+        let worker = String::from_utf8_lossy(worker.data());
+        // Every file but the page and the worker itself, by its name.
+        for path in WEB_APP.iter().map(|file| file.path()) {
+            assert!(worker.contains(path) != ["index.html", "service-worker.js"].contains(&path), "{path}");
         }
     }
 

@@ -562,6 +562,30 @@ impl From<service::Part> for PartView {
     }
 }
 
+/// A part with what it is of, to play from.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct PlayedPart {
+    id: Uuid,
+    label: String,
+    /// How many pages it has.
+    pages: usize,
+    /// When its PDF was made.
+    #[schema(format = "date-time")]
+    updated_at: String,
+    work: Uuid,
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+}
+
+impl PlayedPart {
+    pub(crate) fn new(part: service::Part, work: service::Work) -> Self {
+        let service::Part { id, label, pages, updated_at, .. } = part;
+        let service::core::works::Details { title, composer, arranger, .. } = work.details;
+        Self { id, label, pages: pages.len(), updated_at, work: work.id, title, composer, arranger }
+    }
+}
+
 /// A part as it is to be cut.
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct NewPart {

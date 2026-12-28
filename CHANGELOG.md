@@ -25,6 +25,11 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
   do not see the rest of the library any more.**
 - Who sees a part is enforced a second time by aktujo, also in its own interface: leaving an ensemble, playing something
   else or a work leaving the repertoire takes it away there as well.
+- The viewer is back: full screen, half-page turns, two pages side by side, pedals and keys, the next piece after the last
+  page. Zooming in with two fingers is new, and sharp. Pages are drawn by hayro, in Rust.
+- Parts are kept on the device again for playing without a connection, for each ensemble one chooses. What one does not see
+  any more goes at the next contact with the server, everything on signing out. A browser that used 0.1.0 at the same
+  address lets go of its old app and what that kept by itself.
 - What is deleted stays in the bin for 30 days and is then gone for good.
 - A folder or a ZIP of sheet music is imported again, with everything to check before anything is uploaded. ZIPs of any size
   work: only the file being uploaded is unpacked.

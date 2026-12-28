@@ -258,14 +258,26 @@ impl Service {
     /// of now, and once more by aktujo, which shows them the document or does not.
     pub async fn part_file(&self, caller: &Caller, id: Uuid) -> Result<File> {
         let here = self.here(caller).await?;
+        let (part, work) = self.seen_part(&here, id).await?;
+        let bytes = self.read_document(&here, &part.document, None).await.map_err(not_ready)?;
+        Ok(File { name: part_name(&work.details.title, &part.label), bytes })
+    }
+
+    /// A part and its work, for whoever sees the part.
+    pub async fn part(&self, caller: &Caller, id: Uuid) -> Result<(Part, Work)> {
+        let here = self.here(caller).await?;
+        self.seen_part(&here, id).await
+    }
+
+    /// A part and its work, if whoever asks sees the part as of now; to anyone else there is none.
+    pub(crate) async fn seen_part(&self, here: &Here, id: Uuid) -> Result<(Part, Work)> {
         let part = works::part(&self.db, here.id, id).await?.ok_or(Refusal::UnknownPart)?;
-        let account = uuid(&caller.account.id)?;
+        let account = uuid(&here.caller.account.id)?;
         if !here.role.is_staff() && !sharing::sees_part(&self.db, account, here.role.can_lead(), id).await? {
             return Err(Refusal::UnknownPart.into());
         }
         let work = works::find(&self.db, here.id, part.work).await?.ok_or(Refusal::UnknownPart)?;
-        let bytes = self.read_document(&here, &part.document, None).await.map_err(not_ready)?;
-        Ok(File { name: part_name(&work.details.title, &part.label), bytes })
+        Ok((part, work))
     }
 
     /// A part as it can be written, and the file it is cut from.

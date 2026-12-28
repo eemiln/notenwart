@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A PDF whose pages are drawn in a worker of its own (lib/pdf-worker.ts). A page that breaks the reader or takes too
+// long ends the worker, not the app: the next page gets a new one.
+import type { Answer, Asked, Region } from './pdf-worker.js';
+
+/** How long one page may take. A slow phone needs a second or two for a large scan. */
+const PATIENCE = 30_000;
+
+/** The part of a worker that is used, so that a test can stand in for it. */
+export type Drawer = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>;
+
+export class Unreadable extends Error {}
+/** The PDF was closed before the page was drawn. */
+export class Closed extends Error {}
+
+interface Wish {
+	region: Region;
+	ahead: boolean;
+	done: (bitmap: ImageBitmap) => void;
+	failed: (error: Error) => void;
+}
+
+export class Pdf {
+	/** The size of each page in points. */
+	sizes: readonly (readonly [number, number])[] = [];
+	#file: ArrayBuffer;
+	#start: () => Drawer;
+	#worker: Drawer | null = null;
+	#wishes: Wish[] = [];
+	#busy = false;
+	#closed = false;
+	#cancel: (() => void) | null = null;
+	/** Pages that broke the reader: they are not tried again. */
+	#broken = new Set<number>();
+
+	private constructor(file: ArrayBuffer, start: () => Drawer) {
+		this.#file = file;
+		this.#start = start;
+	}
+
+	static async open(
+		file: ArrayBuffer,
+		start: () => Drawer = () => new Worker(new URL('./pdf-worker.ts', import.meta.url), { type: 'module' })
+	): Promise<Pdf> {
+		const pdf = new Pdf(file, start);
+		try {
+			await pdf.#ready();
+		} catch (error) {
+			pdf.close();
+			throw error;
+		}
+		return pdf;
+	}
+
+	/** Draws a region of a page; what is only drawn `ahead` waits for everything that is not. */
+	draw(region: Region, ahead = false): Promise<ImageBitmap> {
+		return new Promise((done, failed) => {
+			this.#wishes.push({ region, ahead, done, failed });
+			void this.#work();
+		});
+	}
+
+	close() {
+		this.#closed = true;
+		this.#cancel?.();
+		this.#end();
+		for (const wish of this.#wishes.splice(0)) wish.failed(new Closed());
+	}
+
+	async #work() {
+		if (this.#busy) return;
+		this.#busy = true;
+		while (this.#wishes.length) {
+			const next = Math.max(0, this.#wishes.findIndex((wish) => !wish.ahead));
+			const [wish] = this.#wishes.splice(next, 1);
+			if (!wish) break;
+			const { region, done, failed } = wish;
+			try {
+				if (this.#broken.has(region.page)) throw new Unreadable();
+				const worker = await this.#ready();
+				const answer = await this.#ask(worker, { region }).catch((error: unknown) => {
+					if (!(error instanceof Closed)) this.#broken.add(region.page);
+					throw error;
+				});
+				if ('bitmap' in answer) done(answer.bitmap);
+				else throw new Unreadable();
+			} catch (error) {
+				failed(error instanceof Error ? error : new Unreadable());
+			}
+		}
+		this.#busy = false;
+	}
+
+	/** The worker with the file open, a new one if the last has ended. */
+	async #ready(): Promise<Drawer> {
+		if (this.#closed) throw new Closed();
+		if (this.#worker) return this.#worker;
+		const worker = (this.#worker = this.#start());
+		const answer = await this.#ask(worker, { file: this.#file });
+		if (!('sizes' in answer) || !answer.sizes) throw new Unreadable();
+		this.sizes = answer.sizes;
+		return worker;
+	}
+
+	#ask(worker: Drawer, asked: Asked): Promise<Answer> {
+		return new Promise((resolve, reject) => {
+			const fail = (error: Error) => {
+				clearTimeout(timer);
+				this.#cancel = null;
+				this.#end();
+				reject(error);
+			};
+			const timer = setTimeout(() => fail(new Unreadable()), PATIENCE);
+			this.#cancel = () => fail(new Closed());
+			worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+				clearTimeout(timer);
+				this.#cancel = null;
+				resolve(data);
+			};
+			worker.onerror = (event) => {
+				event.preventDefault?.();
+				fail(new Unreadable());
+			};
+			worker.postMessage(asked);
+		});
+	}
+
+	#end() {
+		this.#worker?.terminate();
+		this.#worker = null;
+	}
+}

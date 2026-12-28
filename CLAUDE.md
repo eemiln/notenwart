@@ -64,6 +64,7 @@ crates/notenwart-service/ library.rs (status, setting up), people.rs, import.rs,
                          person's data and before erasing an account), error.rs (what is refused, with codes)
 crates/notenwart-api/    lib.rs (routes; people), works.rs, music.rs (instruments, ensembles), views.rs (what goes over
                          the wire), answers.rs (refusals → HTTP)
+crates/notenwart-wasm/   draws PDFs in the browser with hayro; scripts/build-wasm.sh builds it into web/ (git-ignored)
 crates/notenwart-web/    the web app's build in web/ (git-ignored), its headers
 crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), main.rs (serve, set-up, openapi),
                          tests/ (the whole server against PostgreSQL; size.rs measures large libraries)

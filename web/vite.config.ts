@@ -4,14 +4,54 @@
 // at http://127.0.0.1:18080 –, so that signing in works too: open http://notenwart.localhost:5173/notenwart/, as the
 // server knows itself by its name.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
 
 const target = process.env.NOTENWART_SERVER ?? 'http://127.0.0.1:18080';
 
+/** Tells the service worker which files the app has, and by their contents which version it is. */
+function shell(): Plugin {
+	return {
+		name: 'notenwart-shell',
+		apply: 'build',
+		generateBundle(_, bundle) {
+			const hash = createHash('sha256');
+			const files: string[] = [];
+			const add = (name: string, content: string | Uint8Array) => {
+				hash.update(name).update(content);
+				if (name !== 'index.html' && name !== WORKER) files.push(name);
+			};
+			for (const [name, built] of Object.entries(bundle)) add(name, built.type === 'chunk' ? built.code : built.source);
+			for (const name of readdirSync('public')) add(name, readFileSync(`public/${name}`));
+			const worker = bundle[WORKER];
+			if (worker?.type !== 'chunk' || !LIST.test(worker.code)) this.error('no service worker');
+			const listed = JSON.stringify({ version: hash.digest('hex').slice(0, 16), files: files.sort() });
+			worker.code = worker.code.replace(LIST, () => JSON.stringify(listed));
+		}
+	};
+}
+
+const WORKER = 'service-worker.js';
+/** Where the list goes in it. */
+const LIST = /(['"`])%SHELL%\1/;
+
 export default defineConfig({
 	base: '/notenwart/',
-	plugins: [svelte()],
-	build: { outDir: '../crates/notenwart-web/web', emptyOutDir: true, assetsInlineLimit: 0 },
+	plugins: [svelte(), shell()],
+	worker: { format: 'es' },
+	build: {
+		outDir: '../crates/notenwart-web/web',
+		emptyOutDir: true,
+		assetsInlineLimit: 0,
+		rolldownOptions: {
+			input: { index: 'index.html', 'service-worker': 'src/service-worker.ts' },
+			output: {
+				// The service worker is asked for by name, and whatever it is responsible for is below its address.
+				entryFileNames: ({ name }) => (name === 'service-worker' ? WORKER : 'assets/[name]-[hash].js')
+			}
+		}
+	},
 	// The browser's Host header is passed on as it is: the server refuses changes whose Origin is another host.
 	server: { proxy: { '^/(notenwart/api|v1|login|app|aktujo)(/|$)': { target } } }
 });
