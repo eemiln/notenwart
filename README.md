@@ -11,13 +11,14 @@ Self-hosted sheet music library for choirs, orchestras, bands and music schools.
 
 PDFs are uploaded, split into parts and given to ensembles; everyone sees the parts they play – on a phone, a tablet or the
 music stand, also without a connection. With programmes, markings, recordings to practise with, loans of printed parts and guest
-links for substitutes. The web app speaks German and English.
+links for substitutes. The web app speaks German and English, and so does a
+small interface for the terminal, `notenwart tui`.
 
 ![My music: an ensemble with a programme and the parts of one member](docs/assets/screenshots/my-music-en.png)
 
 > **Status: early.** 0.2.0 stands on [kernoid](https://github.com/kernoid/kernoid) (accounts, sign-in) and
 > [aktujo](https://github.com/aktujo/aktujo) (documents), other than 0.1.0, whose data cannot be taken over. Until 1.0 every
-> minor version may change the API and the settings. It has no interface for the terminal.
+> minor version may change the API and the settings.
 
 A project of [falkOSS](https://falkoss.org).
 
@@ -44,7 +45,8 @@ the [user guide](docs/guide/index.md), [auf Deutsch](docs/de/index.md). To build
 | `crates/notenwart-service/` | Every command and query, with the caller's role checked |
 | `crates/notenwart-api/` | The HTTP API under `/notenwart/api/v1` |
 | `crates/notenwart-web/` | The built web app, in the binary |
-| `crates/notenwart/` | The program: `serve`, `set-up`, `healthcheck`, `openapi`, `licenses` |
+| `crates/notenwart-tui/` | The terminal interface, a client of the API |
+| `crates/notenwart/` | The program: `serve`, `set-up`, `tui`, `healthcheck`, `openapi`, `licenses` |
 | `web/` | The web app's source (Vite, Svelte 5, TypeScript) |
 | `api/openapi.json` | The description of the API, written by `notenwart openapi` – **MIT-licensed**, the base for every client |
 | `deploy/` | Docker Compose, settings to start from, backup and restore |

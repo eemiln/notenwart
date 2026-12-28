@@ -18,6 +18,7 @@ notenwart-api = { path = "crates/notenwart-api", version = "0.2.0" }
 notenwart-core = { path = "crates/notenwart-core", version = "0.2.0" }
 notenwart-service = { path = "crates/notenwart-service", version = "0.2.0" }
 notenwart-store = { path = "crates/notenwart-store", version = "0.2.0" }
+notenwart-tui = { path = "crates/notenwart-tui", version = "0.2.0" }
 notenwart-web = { path = "crates/notenwart-web", version = "0.2.0" }
 # The server for people and documents, which notenwart is a program on, and what it is built from.
 aktujo-server = "0.9.0"
@@ -25,6 +26,7 @@ aktujo-service = "0.9.0"
 kernoid-accounts = "0.12.0"
 kernoid-codec = "0.12.0"
 kernoid-config = "0.12.0"
+kernoid-crypt = "0.12.0"
 kernoid-embed = "0.12.0"
 kernoid-http = "0.12.0"
 kernoid-platform = { version = "0.12.0", default-features = false }
@@ -35,6 +37,7 @@ hayro = "0.10.0"
 http-body-util = "0.1.5"
 jiff = "1.0.1"
 lopdf = "0.45.0"
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "layout-cache"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "uuid"] }

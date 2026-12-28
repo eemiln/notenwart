@@ -88,6 +88,7 @@ the passwords, which it passes on as the variables above. Its own:
 |---|---|
 | `notenwart serve` | runs the server; makes or updates its tables first |
 | `notenwart set-up --organisation … --administrator … [--name …]` | sets up an empty server, and prints the administrator's link |
+| `notenwart tui [--server https://…]` | shows the library in the terminal, on the server or on another computer; without `--server` it reads `public_url` from the settings, and nothing else ([guide]({{ '/guide/terminal/' | relative_url }})) |
 | `notenwart healthcheck` | asks the running server whether it reaches its database and the originals |
 | `notenwart openapi` | prints the description of the API |
 | `notenwart licenses` | prints the licences of what others made and is in it |

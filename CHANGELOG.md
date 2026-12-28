@@ -71,7 +71,11 @@ server is set up anew, in a database of its own. Why, and what is still open, is
   made to break its reader breaks nothing else.
 - A PDF may have at most 200 MiB, or what `notenwart.largest_upload` in the settings says, up to 256.
 - The crates are on crates.io: `cargo install --locked notenwart` builds the program, the web app in it.
-- `notenwart migrate` is gone: `serve` makes and updates the tables. `notenwart tui` is not there: 0.2.0 has no interface for the terminal.
+- `notenwart migrate` is gone: `serve` makes and updates the tables.
+- `notenwart tui`, the interface for the terminal, is a client of the API now: one signs in with one's account, with a password and,
+  if the account has one, a code, and has its rights – beside the running server or from another computer (`--server`). Overview
+  with the steps of setting up, people, ensembles and works as before; members see their own music. It speaks German and
+  English. A role changes only once it is confirmed, and links to choose a password are shown whole, to copy.
 - The container image `ghcr.io/notenwart/notenwart`, for x86-64 and ARM64, runs without rights on a file system it can only read,
   and Docker sees with `notenwart healthcheck` whether it works. `deploy/compose.yaml` has it with PostgreSQL 18 and, if wanted,
   Caddy for HTTPS.

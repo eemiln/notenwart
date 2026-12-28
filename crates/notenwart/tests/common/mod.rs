@@ -80,14 +80,24 @@ impl Place {
 
     /// Settings with `own` after them, sections of notenwart's own.
     pub fn settings_with(&self, own: &str) -> Config {
+        self.settings_at(&format!("https://{HOST}"), "127.0.0.1:0", own)
+    }
+
+    /// Settings of a server that listens on a port of this computer, for a client of its own.
+    pub fn settings_on(&self, port: u16) -> Config {
+        self.settings_at(&format!("http://music.localhost:{port}"), &format!("127.0.0.1:{port}"), "")
+    }
+
+    fn settings_at(&self, public_url: &str, listen: &str, own: &str) -> Config {
         let (server, _) = self.postgres.rsplit_once('/').unwrap();
         let host = server.rsplit(['@', '/']).next().unwrap();
         let toml = format!(
             r#"
-            public_url = "https://{HOST}"
+            public_url = "{public_url}"
             key_file = '{folder}/key'
             [kernoid.http]
-            listen = "127.0.0.1:0"
+            listen = "{listen}"
+            {public}
             [kernoid.database]
             url = "postgres://{database}:test@{host}/{database}"
             migrate_url = "{server}/{database}"
@@ -99,6 +109,10 @@ impl Place {
             main_key = "{main}"
             {own}
             "#,
+            public = listen
+                .strip_prefix("127.0.0.1:")
+                .filter(|port| *port != "0")
+                .map_or(String::new(), |port| { format!("public_scheme = \"http\"\npublic_port = {port}") }),
             folder = self.folder.display(),
             database = self.database,
             main = "11".repeat(32),
@@ -108,11 +122,15 @@ impl Place {
 
     /// A server with its first organisation, whose administrator is `ada@one.example`, without a library.
     pub async fn server(&self) -> Running {
+        self.server_with(|| self.settings()).await
+    }
+
+    pub async fn server_with(&self, settings: impl Fn() -> Config) -> Running {
         let first =
             First { organisation: "One".into(), administrator: "ada@one.example".into(), name: Some("Ada".into()) };
-        let made = notenwart::set_up(&self.settings().server, first).await.unwrap();
+        let made = notenwart::set_up(&settings().server, first).await.unwrap();
         assert!(made.created && made.link.is_some());
-        let running = self.start().await;
+        let running = self.start_with(settings()).await;
         running.password("ada@one.example").await;
         running
     }
@@ -122,11 +140,12 @@ impl Place {
     }
 
     pub async fn start_with(&self, config: Config) -> Running {
+        let host = config.server.public_url.split_once("://").unwrap().1.to_owned();
         // The `main` of a test is not ours: PDFs are read in its own process.
         let program = Program::new().in_process();
         let (server, app) =
             notenwart::start_with(config, program, Reader::text_layer(), CancellationToken::new()).await.unwrap();
-        Running { server, app }
+        Running { server, app, host }
     }
 
     /// Removes the database and the folder.
@@ -140,6 +159,8 @@ impl Place {
 pub struct Running {
     pub server: Server,
     pub app: Router,
+    /// Its name, with the port if it has one.
+    pub host: String,
 }
 
 impl Running {
@@ -147,9 +168,13 @@ impl Running {
         &self.server.kernoid().unwrap().state().identity
     }
 
+    fn name(&self) -> &str {
+        self.host.split(':').next().unwrap()
+    }
+
     /// The id of the account of an address, contact addresses too.
     pub async fn account(&self, address: &str) -> Uuid {
-        let instance = self.identity().instance_by_host(HOST).await.unwrap().unwrap().id;
+        let instance = self.identity().instance_by_host(self.name()).await.unwrap().unwrap().id;
         self.identity().contact_holder(instance, address).await.unwrap().unwrap()
     }
 
@@ -161,7 +186,7 @@ impl Running {
     /// Another organisation with an account in it.
     pub async fn organisation(&self, name: &str, domain: &str, address: &str) -> Uuid {
         let identity = self.identity();
-        let instance = identity.instance_by_host(HOST).await.unwrap().unwrap().id;
+        let instance = identity.instance_by_host(self.name()).await.unwrap().unwrap().id;
         let tenant = identity.add_tenant(instance, name, "test").await.unwrap();
         let domain = kernoid_accounts::DomainName::parse(domain).unwrap();
         identity.add_tenant_domain(instance, tenant, &domain, "test").await.unwrap();
@@ -210,7 +235,7 @@ impl Running {
     }
 
     pub async fn answer(&self, method: &str, path: &str, token: &str, body: Value) -> Response {
-        let mut request = Request::builder().method(method).uri(path).header("host", HOST);
+        let mut request = Request::builder().method(method).uri(path).header("host", &self.host);
         request = request.header("content-type", "application/json");
         if !token.is_empty() {
             request = request.header("authorization", format!("Bearer {token}"));
@@ -224,7 +249,7 @@ impl Running {
     /// Uploads a file for a work.
     pub async fn upload(&self, token: &str, work: &str, name: &str, bytes: Vec<u8>) -> (StatusCode, Value) {
         let request = Request::builder().method("POST").uri(format!("{API}/works/{work}/sources?name={name}"));
-        let request = request.header("host", HOST).header("content-type", "application/pdf");
+        let request = request.header("host", &self.host).header("content-type", "application/pdf");
         let request = request.header("authorization", format!("Bearer {token}"));
         let answer = self.app.clone().oneshot(request.body(Body::from(bytes)).unwrap()).await.unwrap();
         let status = answer.status();
@@ -234,7 +259,7 @@ impl Running {
 
     /// Puts bytes at a path of the server.
     pub async fn put_bytes(&self, path: &str, token: &str, bytes: &[u8]) -> StatusCode {
-        let request = Request::builder().method("PUT").uri(path).header("host", HOST);
+        let request = Request::builder().method("PUT").uri(path).header("host", &self.host);
         let request = request.header("authorization", format!("Bearer {token}"));
         self.app.clone().oneshot(request.body(Body::from(bytes.to_vec())).unwrap()).await.unwrap().status()
     }

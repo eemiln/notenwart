@@ -34,7 +34,7 @@ einzelne Stimmen geben. Leitungen sehen die Werke ihrer Ensembles vollständig, 
 
 Mitglieder sehen nie, wer sonst in der Bibliothek ist.
 
-**Alles geht im Browser.** Eine Oberfläche für das Terminal hat 0.2.0 nicht.
+**Alles geht im Browser.** Personen, Ensembles und Werke gibt es auch [im Terminal]({{ '/de/terminal/' | relative_url }}).
 
 Wie man einen Server betreibt, steht auf Englisch unter [Running a server]({{ '/operations/' | relative_url }}).
 

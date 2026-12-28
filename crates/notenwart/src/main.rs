@@ -4,7 +4,10 @@
 use std::{path::PathBuf, process::ExitCode};
 
 use aktujo_server::First;
-use kernoid_runtime::{cli, error::Result};
+use kernoid_runtime::{
+    cli,
+    error::{Context, Result},
+};
 use notenwart::Config;
 
 /// The licences of what others made and is in the program (`scripts/licenses.py`); the web app brings its own.
@@ -44,6 +47,16 @@ kernoid_runtime::commands! {
         },
         /// Asks the running server whether it works, for the container: fails if it does not.
         Healthcheck {
+            /// The file of settings.
+            #[arg(long, env = "NOTENWART_CONFIG", default = "notenwart.toml")]
+            config: PathBuf,
+        },
+        /// Shows the library in the terminal: people, ensembles, works, and the steps of setting it up. One signs in as in
+        /// the web app, to a server on this computer or another one.
+        Tui {
+            /// The address of the server, as https://music.example.org; without it, the one in the file of settings.
+            #[arg(long)]
+            server: Option<String>,
             /// The file of settings.
             #[arg(long, env = "NOTENWART_CONFIG", default = "notenwart.toml")]
             config: PathBuf,
@@ -88,6 +101,15 @@ async fn run(command: Command) -> Result<()> {
             Ok(())
         }
         Command::Healthcheck { config } => notenwart::check(&Config::load(&config)?),
+        Command::Tui { server, config } => {
+            let server = match server {
+                Some(server) => server,
+                None => {
+                    notenwart::public_url(&config).context("say which server: --server https://music.example.org")?
+                }
+            };
+            Ok(notenwart_tui::run(&server).await?)
+        }
         Command::Openapi => {
             print!("{}", notenwart_api::openapi());
             Ok(())

@@ -20,7 +20,7 @@ use notenwart_service::{Filing, Music, Notices, Service, Upkeep};
 use tokio_util::sync::CancellationToken;
 
 pub use health::check;
-pub use settings::Config;
+pub use settings::{Config, public_url};
 
 /// Sets up an empty server: its first organisation and the administrator.
 pub async fn set_up(settings: &Settings, first: First) -> Result<Made> {

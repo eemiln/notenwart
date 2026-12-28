@@ -15,6 +15,8 @@ use serde::Deserialize;
 const SCHEMAS: (&str, &str) = ("aktujo", "kernoid");
 /// What the variables of the environment for notenwart's own settings begin with.
 const PREFIX: &str = "NOTENWART__";
+/// aktujo's variable for the address of the server.
+const PUBLIC_URL: &str = "AKTUJO__PUBLIC_URL";
 const MIB: usize = 1024 * 1024;
 /// The largest PDF unless the settings say otherwise, in MiB: the scanned parts of a long work for a large orchestra. And
 /// the largest file aktujo takes.
@@ -62,6 +64,21 @@ impl Config {
     }
 }
 
+/// The address of the server a file of settings is for, the environment over it. Nothing else in it is looked at: whoever only
+/// wants to reach the server needs none of its secrets.
+pub fn public_url(path: &Path) -> Result<String> {
+    let of = || format!("the settings in {}", path.display());
+    if let Ok(url) = std::env::var(PUBLIC_URL) {
+        return Ok(url);
+    }
+    address(&kernoid_runtime::text_of(Some(path)).with_context(of)?).with_context(of)
+}
+
+fn address(toml: &str) -> Result<String> {
+    let all: toml::Table = toml.parse()?;
+    Ok(all.get("public_url").and_then(toml::Value::as_str).context("public_url is missing")?.to_owned())
+}
+
 /// aktujo's settings as notenwart runs with them.
 fn ready(mut settings: Settings) -> Result<Settings> {
     let Accounts::Kernoid(config) = &mut settings.accounts else {
@@ -78,6 +95,12 @@ fn ready(mut settings: Settings) -> Result<Settings> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_address_is_found_without_the_rest() {
+        assert_eq!(address(MINIMAL).unwrap(), "http://notenwart.localhost:18080");
+        assert_eq!(address("[kernoid]").unwrap_err().to_string(), "public_url is missing");
+    }
 
     const MINIMAL: &str = r#"
         public_url = "http://notenwart.localhost:18080"

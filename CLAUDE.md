@@ -33,6 +33,7 @@ of what 0.1.0 had and is still missing – read it before any work and keep it u
 - **Layers:** `notenwart-core` (domain, no I/O) ← `notenwart-store` (every SQL query on the schema `notenwart`) ←
   `notenwart-service` (every command and query; takes the caller, checks the role, no HTTP) ← `notenwart-api` (axum: takes
   the request apart, turns the answer into HTTP) and `notenwart-web` (the built web app) ← `notenwart` (the program).
+  `notenwart-tui` stands apart: a client of the HTTP API that uses none of these crates.
 - **Every command checks the role** in `notenwart-service`; add a test for each new rule in `crates/notenwart/tests/`.
 - **Never delete (your own actions):** move files to `_to_delete/` (git-ignored) instead.
 - **Verified before claimed:** mark what can't be verified as `OPEN` in code/docs.
@@ -68,8 +69,11 @@ crates/notenwart-service/ library.rs (status, setting up), people.rs, import.rs,
 crates/notenwart-api/    lib.rs (routes; people), works.rs, music.rs (instruments, ensembles), views.rs (what goes over
                          the wire), answers.rs (refusals → HTTP)
 crates/notenwart-wasm/   draws PDFs in the browser with hayro; scripts/build-wasm.sh builds it into web/ (git-ignored)
+crates/notenwart-tui/    client.rs (sign-in, requests), console.rs (state, keys, mouse; no terminal, no server), draw.rs, run.rs (the terminal),
+                         texts.rs (English and German; a test compares it with the web app's), theme.rs, clean.rs (what a server
+                         says does not steer the terminal)
 crates/notenwart-web/    the web app's build in web/ (git-ignored), its headers
-crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), health.rs, main.rs (serve, set-up, healthcheck, openapi, licenses),
+crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), health.rs, main.rs (serve, set-up, tui, healthcheck, openapi, licenses),
                          tests/ (the whole server against PostgreSQL; size.rs measures large libraries)
 web/                     Vite + Svelte 5; src/App.svelte (shell), src/routes.ts, src/pages/, src/lib/
   src/lib/router.svelte.ts  page, goto, at() – the app is at /notenwart/, so every own path goes through at()

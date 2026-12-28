@@ -22,6 +22,7 @@ kernoid-store.workspace = true
 notenwart-api.workspace = true
 notenwart-service.workspace = true
 notenwart-store.workspace = true
+notenwart-tui.workspace = true
 notenwart-web.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -33,8 +34,11 @@ tracing.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
+kernoid-codec.workspace = true
+kernoid-crypt.workspace = true
 kernoid-platform = { workspace = true, features = ["jobs"] }
 lopdf.workspace = true
+ratatui.workspace = true
 sqlx.workspace = true
 uuid.workspace = true
 

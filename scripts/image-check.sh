@@ -52,6 +52,9 @@ docker run --rm "$image" licenses >"$work/licences"
 for name in "Rust's standard library" "Space Mono" svelte; do
     grep -qxF "$name" "$work/licences" || fail "the program does not print the licence of $name"
 done
+# The interface for the terminal is in it, and says what it lacks here.
+{ docker run --rm "$image" tui --server https://music.example 2>&1 || true; } | grep -q "needs a terminal" ||
+    fail "there is no notenwart tui"
 container=$(docker create "$image")
 docker export "$container" | tar -xf - -C "$work" usr/share/doc
 docker rm "$container" >/dev/null

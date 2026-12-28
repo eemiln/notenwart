@@ -28,4 +28,4 @@ besides. Leaders see the works of the ensembles they lead in full, and nothing e
 
 Members never see who else is in the library.
 
-**Everything is in the browser.** 0.2.0 has no interface for the terminal.
+**Everything is in the browser.** People, ensembles and works are [in the terminal]({{ '/guide/terminal/' | relative_url }}) too.

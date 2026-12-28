@@ -36,6 +36,7 @@ Each layer uses only the ones below it:
 | `notenwart-service` | Every command and query: takes the caller, checks the role, answers with plain data or an error; no HTTP |
 | `notenwart-api` | The HTTP API (axum): takes the request apart, calls the service, turns the answer into HTTP |
 | `notenwart-web` | The built web app and its Content-Security-Policy |
+| `notenwart-tui` | The terminal interface: a client of the HTTP API that uses none of the crates above |
 | `notenwart` | The program, put together with kernoid and aktujo; the tests of the whole server in `tests/` |
 
 ## Checks

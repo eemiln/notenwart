@@ -65,7 +65,16 @@ browser ──► notenwart (one program, AGPL)
 | `notenwart-api` | the HTTP API and its description |
 | `notenwart-web` | the web app, built in |
 | `notenwart-wasm` | draws PDFs in the browser; part of the web app, not on crates.io |
+| `notenwart-tui` | the terminal interface, a client of the HTTP API |
 | `notenwart` | the program |
+
+**The terminal interface is a client of the API** (decided by the maintainer on 2026-12-28). In 0.1.0 it worked on the database beside
+the running server and asked nobody to sign in; now one process alone holds the documents (aktujo's lease). So `notenwart tui`
+signs in at kernoid's API like anyone, sends its session with every request to notenwart's, and ends it on leaving. It works
+from another computer as well, knows no secrets of the server, and what someone may do is decided where it is for everyone. It uses
+none of notenwart's other crates. It keeps no session: a password and a code are asked for each time, and again when a session ends.
+notenwart takes kernoid's sessions alone, not the tokens of its device sign-in, so accounts with only a passkey or single sign-on cannot
+use it yet (K14).
 
 ## Organisations, people and roles
 
@@ -296,7 +305,7 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 5e | guest links with the viewer | this branch |
 | 5f | notices of new parts, programmes and shared markings | this branch |
 | 5g | the system page with the steps of setting up and a notice to try; export and erasure tried from end to end | this branch |
-| 5 | terminal interface | OPEN |
+| 5h | the terminal interface | this branch |
 | 6 | container image, Compose, backup and restore, user guide in English and German, settings, licences, release 0.2.0 | this branch; OPEN: the image was not built yet, CI does it (`image.yml`) |
 
 ### What 0.1.0 had and 0.2.0 does not have
@@ -305,9 +314,6 @@ The code of 0.1.0 and its tests are on `pre-aktujo`. Nothing here is given up un
 
 **Still missing**
 - answers are not compressed: 0.1.0 compressed lists, and had a test for it (K5)
-- the terminal interface for the operator. It cannot move over as it was: it worked on the database beside the running server and asked
-  nobody to sign in, and now one process alone holds the documents (aktujo's lease). OPEN, for the maintainer: a client of the API that
-  signs in like everyone else, or none, as every page of it is in the web app too
 
 **Given up**
 - signing in with a link by mail: a password, a passkey or single sign-on instead; invitations are links to choose a
@@ -336,6 +342,7 @@ The code of 0.1.0 and its tests are on `pre-aktujo`. Nothing here is given up un
 | A14 | answering `Range` for a file of a document: aktujo has it for its own interface, but does not hand it out | **OPEN**: notenwart reads the header itself |
 | K6 | leading on into the program after a password was chosen by a link, not to `/app/` | **OPEN** |
 | K13 | erasing people again after an old backup was restored: kernoid keeps the list with the originals, but no command of a program with kernoid in it adds to that list | **OPEN**: by hand, see [Running a server]({{ '/operations/' | relative_url }}#restoring) |
+| K14 | taking the tokens of kernoid's apps, as its device sign-in gives them, where a program asks for a session (`embedded::Session`): then a terminal can sign in through a browser | **OPEN**: until then `notenwart tui` needs a password |
 
 ## Backup
 
