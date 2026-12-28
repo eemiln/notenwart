@@ -56,7 +56,9 @@ impl Config {
         ensure!((1..=LARGEST.1).contains(&largest), "notenwart.largest_upload: 1 to {} MiB", LARGEST.1);
         let ai = own.ai.map(Ai::new).transpose().map_err(|error| Error::msg(format!("notenwart.{error}")))?;
         let server = ready(Settings::read(&all.to_string(), env)?)?;
-        Ok(Self { server, choices: Choices { largest_upload: largest * MIB, ai } })
+        let Accounts::Kernoid(kernoid) = &server.accounts else { bail!("the accounts are not the server's own") };
+        let mail = kernoid.mail.notification_relay.is_some();
+        Ok(Self { server, choices: Choices { largest_upload: largest * MIB, ai, mail } })
     }
 }
 

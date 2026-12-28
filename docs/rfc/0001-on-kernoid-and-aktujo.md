@@ -259,6 +259,15 @@ to one person is told to them alone. kernoid keeps the notices;
 its own web app shows them only where it has mail and calendars too, so the bell counts them and leads to a page of notenwart that
 reads kernoid's inbox. Links in notices are of https alone: a server without it, to try notenwart, tells without them.
 
+**The system page.** Admins see the steps of setting a library up – most seen from the data, three of them ticked: the instruments
+checked, a notice arrived, backups made –, what the server can do and how much the library holds. Instead of a test mail of its own
+they send themselves a notice: it takes every way they chose, mail among them. How much space files take is not shown: aktujo keeps
+the same bytes once and does not say how many there are.
+
+**Export and erasure** are kernoid's, for oneself in the account and for others in the administration; the system page leads to both.
+The archive has notenwart's `music.json` – with the names of ensembles, works and parts, not their ids – beside aktujo's and kernoid's
+own files.
+
 **Guest links.** A link belongs to an ensemble; the staff and its leaders make, see and stop it, also after whoever made it left. It
 names parts, and shows those of them whose work the ensemble still plays – the tables say so with every request, for the list as
 for each file. A guest is nobody in aktujo's space: the server reads the file for them, and the secret opens nothing else,
@@ -286,7 +295,8 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 5d | loans with reminders | this branch |
 | 5e | guest links with the viewer | this branch |
 | 5f | notices of new parts, programmes and shared markings | this branch |
-| 5 | export per person, terminal interface | OPEN |
+| 5g | the system page with the steps of setting up and a notice to try; export and erasure tried from end to end | this branch |
+| 5 | terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
 ### What 0.1.0 had and this branch does not have yet
@@ -300,9 +310,9 @@ it says so.
 **Phase 4 – ensembles and playing**
 
 **Phase 5 – around it**
-- the system page with the checklist and a test mail
-- the terminal interface for the operator
-- links in one's own export to what is behind the ids
+- the terminal interface for the operator. It cannot move over as it was: it worked on the database beside the running server and asked
+  nobody to sign in, and now one process alone holds the documents (aktujo's lease). OPEN, for the maintainer: a client of the API that
+  signs in like everyone else, or none, as every page of it is in the web app too
 
 **Phase 6 – running it**
 - the container image, Compose, backup and restore, the user guide in English and German

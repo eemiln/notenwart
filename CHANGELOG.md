@@ -36,6 +36,10 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
   A pen writes while the hand rests on the screen, and one writes zoomed in. "Print / PDF" has the markings on it.
 - Loans of printed parts are back: the staff write down who has what until when. Whoever has an account here is told the day
   before, and once more when it is late – in the app, as push or by mail, as they chose for their account.
+- The system page is back, for admins: the steps of setting a library up, what the server can do and how much is in the library,
+  and a notice to oneself to try whether they arrive. Whether mail is sent is a setting of kernoid's.
+- Everyone gets an archive of their data, or asks for its deletion, in their account; for others an administrator of the
+  organisation does, who also sees what was deleted when.
 - Notices are back: whoever plays them hears of new parts and of what leaders wrote on theirs, everyone in an ensemble of new
   and changed programmes. What happens within a few minutes is one notice. Each person chooses in their account how they come:
   in the app, as push or by mail. The bell in the menu counts them. On a server without https – to try notenwart – they have no links.

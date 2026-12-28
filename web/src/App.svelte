@@ -108,6 +108,7 @@
 				{/if}
 				{#if role === 'admin'}
 					<a href={at('/settings')} aria-current={current('/settings')}>{t('Settings')}</a>
+					<a href={at('/system')} aria-current={current('/system')}>{t('System')}</a>
 				{/if}
 			</nav>
 			<div class="account">

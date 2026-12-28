@@ -99,6 +99,18 @@ async fn an_account_goes_with_what_is_its_own() {
     let bob_in = running.sign_in("bob@one.example").await;
     role(ada_id, "admin", &bob_in).await;
 
+    // His own archive has it, with what kernoid and aktujo have; nobody else gets it.
+    let export = json!({"kind": "export"});
+    let (status, asked) = running.send("POST", "/v1/account/privacy/requests", &bob_in, export).await;
+    assert_eq!(status, StatusCode::CREATED, "{asked}");
+    let archive = format!("/v1/account/privacy/requests/{}/export", asked["id"].as_str().unwrap());
+    let fetch = async |token: &str| running.answer("GET", &archive, token, Value::Null).await;
+    until("the archive", async || fetch(&bob_in).await.status() == StatusCode::OK).await;
+    let bytes = axum::body::to_bytes(fetch(&bob_in).await.into_body(), usize::MAX).await.unwrap();
+    let named = |name: &str| bytes.windows(name.len()).any(|part| part == name.as_bytes());
+    assert!(bytes.starts_with(b"PK") && named("notenwart/music.json") && named("identity/account.json"));
+    assert_eq!(fetch(&ada).await.status(), StatusCode::NOT_FOUND);
+
     // An administrator who deletes a deactivated account is not stopped by kernoid (K4 in docs/rfc/0001).
     let path = format!("/v1/accounts/{bob}");
     let (status, answer) = running.send("PATCH", &path, &ada, json!({"active": false})).await;

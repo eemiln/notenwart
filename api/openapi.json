@@ -3938,6 +3938,107 @@
         }
       }
     },
+    "/notenwart/api/v1/system": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "summary": "The server's version and abilities, how much the library holds, and the steps of setting it up. For an admin.",
+        "operationId": "system",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/system/notice": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Sends whoever asks, an admin, a notice on every way they chose for their account.",
+        "operationId": "try_notice",
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/system/steps/{step}": {
+      "put": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Ticks a step that cannot be seen from the data, or takes the tick away. For an admin.",
+        "operationId": "tick",
+        "parameters": [
+          {
+            "name": "step",
+            "in": "path",
+            "description": "the step",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StepName"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepDone"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/works": {
       "get": {
         "tags": [
@@ -6957,6 +7058,56 @@
           }
         }
       },
+      "StepDone": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StepName": {
+        "type": "string",
+        "description": "A step of setting a library up.",
+        "enum": [
+          "logo",
+          "instruments",
+          "ensembles",
+          "people",
+          "music",
+          "mail",
+          "notice",
+          "backups"
+        ]
+      },
+      "StepView": {
+        "type": "object",
+        "required": [
+          "step",
+          "done",
+          "optional",
+          "ticked"
+        ],
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Not every library needs it."
+          },
+          "step": {
+            "$ref": "#/components/schemas/StepName"
+          },
+          "ticked": {
+            "type": "boolean",
+            "description": "Admins tick it; the others are seen from the data."
+          }
+        }
+      },
       "Stroke": {
         "type": "object",
         "required": [
@@ -7038,6 +7189,75 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SystemView": {
+        "type": "object",
+        "description": "What the server can do and how much the library holds.",
+        "required": [
+          "version",
+          "public_url",
+          "mail",
+          "ocr",
+          "ai",
+          "largest_upload",
+          "people",
+          "ensembles",
+          "works",
+          "parts",
+          "recordings",
+          "steps"
+        ],
+        "properties": {
+          "ai": {
+            "type": "boolean",
+            "description": "Whether an AI elsewhere looks at first pages."
+          },
+          "ensembles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "largest_upload": {
+            "type": "integer",
+            "description": "In bytes.",
+            "minimum": 0
+          },
+          "mail": {
+            "type": "boolean",
+            "description": "Whether mail can be sent."
+          },
+          "ocr": {
+            "type": "boolean",
+            "description": "Whether scans are read."
+          },
+          "parts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "people": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "public_url": {
+            "type": "string"
+          },
+          "recordings": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepView"
+            }
+          },
+          "version": {
+            "type": "string"
+          },
+          "works": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

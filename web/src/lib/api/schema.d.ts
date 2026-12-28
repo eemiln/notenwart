@@ -870,6 +870,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The server's version and abilities, how much the library holds, and the steps of setting it up. For an admin. */
+        get: operations["system"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/system/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends whoever asks, an admin, a notice on every way they chose for their account. */
+        post: operations["try_notice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/system/steps/{step}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ticks a step that cannot be seen from the data, or takes the tick away. For an admin. */
+        put: operations["tick"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/works": {
         parameters: {
             query?: never;
@@ -1737,6 +1788,22 @@ export interface components {
             /** @description Whether the organisation has a library. */
             set_up: boolean;
         };
+        StepDone: {
+            done: boolean;
+        };
+        /**
+         * @description A step of setting a library up.
+         * @enum {string}
+         */
+        StepName: "logo" | "instruments" | "ensembles" | "people" | "music" | "mail" | "notice" | "backups";
+        StepView: {
+            done: boolean;
+            /** @description Not every library needs it. */
+            optional: boolean;
+            step: components["schemas"]["StepName"];
+            /** @description Admins tick it; the others are seen from the data. */
+            ticked: boolean;
+        };
         Stroke: {
             /** @description As in CSS, `#rrggbb`. */
             colour: string;
@@ -1758,6 +1825,29 @@ export interface components {
             instrumentations: string[];
             publishers: string[];
             tags: string[];
+        };
+        /** @description What the server can do and how much the library holds. */
+        SystemView: {
+            /** @description Whether an AI elsewhere looks at first pages. */
+            ai: boolean;
+            /** Format: int64 */
+            ensembles: number;
+            /** @description In bytes. */
+            largest_upload: number;
+            /** @description Whether mail can be sent. */
+            mail: boolean;
+            /** @description Whether scans are read. */
+            ocr: boolean;
+            /** Format: int64 */
+            parts: number;
+            people: number;
+            public_url: string;
+            /** Format: int64 */
+            recordings: number;
+            steps: components["schemas"]["StepView"][];
+            version: string;
+            /** Format: int64 */
+            works: number;
         };
         /** @description One person, or one more ensemble or instrument of theirs. */
         TableRow: {
@@ -4865,6 +4955,98 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    system: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    try_notice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    tick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the step */
+                step: components["schemas"]["StepName"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepDone"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };

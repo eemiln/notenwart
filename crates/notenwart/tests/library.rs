@@ -22,6 +22,56 @@ async fn staff(running: &Running, tenant: &str) -> usize {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_admin_sees_the_steps_and_tries_a_notice() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let lib = running.person(&ada, "lib@one.example", "library").await;
+    for (method, path, body) in [
+        ("GET", "/system", Value::Null),
+        ("PUT", "/system/steps/backups", json!({"done": true})),
+        ("POST", "/system/notice", Value::Null),
+    ] {
+        refused(&running.api(method, path, &lib, body).await, StatusCode::FORBIDDEN, "needs_admin");
+    }
+    let steps = async || {
+        let (status, system) = running.api("GET", "/system", &ada, Value::Null).await;
+        assert_eq!((status, &system["people"], &system["mail"]), (StatusCode::OK, &json!(2), &json!(false)));
+        let steps = system["steps"].as_array().unwrap().iter().filter(|step| step["done"] == true);
+        steps.map(|step| step["step"].as_str().unwrap().to_owned()).collect::<Vec<_>>()
+    };
+    assert_eq!(steps().await, ["people"]);
+    let tick = async |step: &str, done: bool| {
+        running.api("PUT", &format!("/system/steps/{step}"), &ada, json!({"done": done})).await
+    };
+    for _ in 0..2 {
+        assert_eq!(tick("backups", true).await.0, StatusCode::NO_CONTENT);
+    }
+    running.add("/ensembles", &ada, json!({"name": "Band"})).await;
+    assert_eq!(steps().await, ["ensembles", "people", "backups"]);
+    assert_eq!(tick("backups", false).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(steps().await, ["ensembles", "people"]);
+    refused(&tick("music", true).await, StatusCode::UNPROCESSABLE_ENTITY, "step");
+
+    let inbox = async |token: &str| {
+        let (_, inbox) = running.send("GET", "/v1/account/notifications", token, Value::Null).await;
+        inbox["notices"].as_array().unwrap().iter().filter(|notice| notice["program"] == "notenwart").count()
+    };
+    assert_eq!(running.api("POST", "/system/notice", &ada, Value::Null).await.0, StatusCode::NO_CONTENT);
+    assert_eq!((inbox(&ada).await, inbox(&lib).await), (1, 0));
+    running.server.stop().await.unwrap();
+
+    // On a server without https, to try notenwart, they come too.
+    let mut settings = place.settings();
+    settings.server.public_url = settings.server.public_url.replace("https:", "http:");
+    let running = place.start_with(settings).await;
+    let answer = running.api("POST", "/system/notice", &ada, Value::Null).await;
+    assert_eq!(answer.0, StatusCode::NO_CONTENT, "{}", answer.1);
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_administrator_sets_the_library_up_once() {
     let Some(place) = Place::new().await else { return };
     let running = place.server().await;

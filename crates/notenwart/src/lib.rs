@@ -77,7 +77,7 @@ pub async fn start_with(
         let schema = few.schema.clone().unwrap_or_else(|| "public".into());
         notices.begin(notify.clone(), schema, home).await.context("the kinds of notices")?;
     }
-    let service = Service::new(db, &server, filing, &public_url, reader, choices)
+    let service = Service::new(db, &server, notices, filing, &public_url, reader, choices)
         .context("the server has no accounts of its own")?;
     let (quick, transfers) = notenwart_api::routes(service.clone());
     let quick = quick.merge(notenwart_web::routes()).merge(gate::routes(service));

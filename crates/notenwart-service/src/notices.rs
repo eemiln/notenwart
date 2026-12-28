@@ -25,6 +25,7 @@ const LOAN_DUE: &str = "loan.due";
 const PARTS: &str = "parts.new";
 const PROGRAMME: &str = "programme.changed";
 const MARKINGS: &str = "markings.new";
+const TEST: &str = "test";
 const LINK_ENDING: &str = "guest_link.ending";
 
 /// The way to people. Jobs have it before the server runs, and wait for [`Notices::begin`].
@@ -45,6 +46,22 @@ impl Notices {
     pub async fn begin(&self, notify: Notify, schema: String, home: String) -> Result<()> {
         notify.declare(PROGRAM, PROGRAM, &kinds(), false).await?;
         let _ = self.0.set(Way { notify, schema, home });
+        Ok(())
+    }
+
+    /// Tells one person that notices arrive.
+    pub(crate) async fn test(&self, db: &PgPool, account: Uuid) -> Result<()> {
+        let way = self.0.get().ok_or(Error::NotYet)?;
+        let texts = |language| {
+            let (title, text) = match language {
+                Language::English => ("Notices from notenwart arrive", "You asked for this on the page “System”."),
+                Language::German => ("Hinweise von notenwart kommen an", "Angefordert auf der Seite „System“."),
+            };
+            said((title.into(), text.into()))
+        };
+        let mut tx = begin_with(db, &way.schema).await?;
+        way.tell(&mut tx, account, TEST, format!("test:{}", Uuid::new_v4()), "system", texts).await?;
+        tx.commit().await?;
         Ok(())
     }
 
@@ -161,7 +178,7 @@ impl Way {
     }
 }
 
-fn kinds() -> [KindSpec; 5] {
+fn kinds() -> [KindSpec; 6] {
     let both = |en: &str, de: &str| [("en".to_owned(), en.to_owned()), ("de".to_owned(), de.to_owned())].into();
     let kind = |name: &str, title, group| KindSpec {
         name: name.into(),
@@ -199,6 +216,7 @@ fn kinds() -> [KindSpec; 5] {
             both("Guest links of yours that end", "Eigene Gastlinks, die enden"),
             both("{n} guest links that end", "{n} Gastlinks, die enden"),
         ),
+        kind(TEST, both("Test notices", "Testhinweise"), both("{n} test notices", "{n} Testhinweise")),
     ]
 }
 

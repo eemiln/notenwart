@@ -25,6 +25,7 @@ mod programmes;
 mod recognition;
 mod recordings;
 mod sharing;
+mod system;
 mod works;
 
 use std::sync::Arc;
@@ -70,6 +71,7 @@ pub use programmes::ProgrammeView;
 pub use recognition::Recognition;
 pub use recordings::Heard;
 pub use sharing::{Filing, Upkeep};
+pub use system::{Step, System};
 pub use works::{Filter, Suggestions, WorkView};
 
 /// How many PDFs are read, cut or drawn at once: each takes a processor and memory for the whole file.
@@ -82,6 +84,8 @@ pub struct Service {
     identity: Identity,
     organisations: Arc<Organisations>,
     limits: Limits,
+    notices: Notices,
+    mail: bool,
     /// The page where a password is chosen is below it.
     public_url: Arc<str>,
     /// Changes to who is in a library go one after the other: they read, decide and write in several stores.
@@ -104,6 +108,8 @@ pub struct Choices {
     pub largest_upload: usize,
     /// What looks at first pages besides the rules.
     pub ai: Option<Ai>,
+    /// Whether kernoid has a server that takes its mail.
+    pub mail: bool,
 }
 
 /// The library of whoever asks, and who they are in it.
@@ -143,6 +149,7 @@ impl Service {
     pub fn new(
         db: PgPool,
         server: &Server,
+        notices: Notices,
         filing: Filing,
         public_url: &str,
         reader: Arc<Reader>,
@@ -155,6 +162,8 @@ impl Service {
             identity: kernoid.state().identity.clone(),
             limits: Limits::new(organisations.db().clone()),
             organisations,
+            notices,
+            mail: choices.mail,
             public_url: public_url.into(),
             changing: Arc::default(),
             filing,

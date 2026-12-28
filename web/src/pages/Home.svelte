@@ -12,6 +12,7 @@
 	import { notify } from '#lib/dialog.svelte.js';
 	import { plural, t } from '#lib/i18n/index.svelte.js';
 	import * as kept from '#lib/kept.js';
+	import { open } from '#lib/setup.js';
 	import { by, choose, offline } from '#lib/offline.svelte.js';
 	import { isStaff, readsLibrary, roleNames, session } from '#lib/session.svelte.js';
 
@@ -20,6 +21,8 @@
 	let others = $state<Ensemble[]>([]);
 	let error = $state('');
 	let loans = $state.raw<Loan[]>([]);
+	/** For admins: the steps of setting up still open. */
+	let left = $state(0);
 
 	$effect(() => {
 		if (library) load(isStaff());
@@ -37,6 +40,9 @@
 			[music, error] = [data, ''];
 			loans = (await api.GET('/notenwart/api/v1/music/loans')).data ?? [];
 			if (!staff) return;
+			if (library?.role === 'admin') {
+				left = open((await api.GET('/notenwart/api/v1/system')).data?.steps ?? []).length;
+			}
 			const all = await api.GET('/notenwart/api/v1/ensembles');
 			others = (all.data ?? []).filter((one) => !data.some((mine) => mine.ensemble.id === one.id));
 		} catch {
@@ -82,6 +88,12 @@
 			</p>
 		{:else if offline.failed && !session.offline}
 			<p class="error">{t('Not every part could be fetched yet. The rest comes the next time you open notenwart.')}</p>
+		{/if}
+		{#if left}
+			<p>
+				{plural(left, '{n} step of setting up is still open.', '{n} steps of setting up are still open.')}
+				<a href={at('/system')}>{t('Continue setting up')}</a>
+			</p>
 		{/if}
 		{#if loans.length}
 			<section>

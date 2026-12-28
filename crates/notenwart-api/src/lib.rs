@@ -11,6 +11,7 @@ mod markings;
 mod music;
 mod programmes;
 mod recordings;
+mod system;
 mod views;
 mod works;
 
@@ -65,7 +66,7 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         markings::write_shared, markings::marked, recordings::recordings, recordings::add_recording,
         recordings::change_recording, recordings::remove_recording, recordings::recording_file, loans::loans, loans::work_loans, loans::borrowed, loans::lend, loans::change_loan,
         loans::remove_loan, guests::guest_links, guests::add_guest_link, guests::revoke_guest_link, guests::guest,
-        guests::guest_file
+        guests::guest_file, system::system, system::tick, system::try_notice
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),
@@ -107,6 +108,7 @@ pub fn routes(service: Service) -> (Router, Router) {
         .merge(markings::quick())
         .merge(loans::quick())
         .merge(guests::quick())
+        .merge(system::quick())
         .with_state(service.clone());
     let transfers = Router::new()
         .route(&at("/people/import"), post(import_people).layer(DefaultBodyLimit::max(TABLE)))

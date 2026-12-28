@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.libraries\n         SET steps_done = array_remove(steps_done, $2) || CASE WHEN $3 THEN ARRAY[$2] ELSE '{}' END\n         WHERE organisation = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "db480b7cd54a3126be493381e83574e45611d5a019174d92dd6ee940f031e6df"
+}

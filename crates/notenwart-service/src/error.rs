@@ -121,6 +121,8 @@ pub enum Refusal {
     Borrower,
     #[error("printed parts of the work are lent: take them back first")]
     Lent,
+    #[error("this step is seen from the data; nobody ticks it")]
+    Step,
     #[error("there is no such guest link")]
     UnknownGuestLink,
     #[error("a guest link has 1 to 200 parts of works the ensemble plays, and ends within a year")]
@@ -219,6 +221,7 @@ impl Refusal {
             Self::Loan => "loan",
             Self::Borrower => "borrower",
             Self::Lent => "lent",
+            Self::Step => "step",
             Self::UnknownGuestLink => "unknown_guest_link",
             Self::GuestParts => "guest_parts",
             Self::NoSuchLink => "no_such_link",

@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT count(*) FROM notenwart.ensembles WHERE organisation = $1) AS \"ensembles!\",\n                  (SELECT count(*) FROM notenwart.works WHERE organisation = $1) AS \"works!\",\n                  (SELECT count(*) FROM notenwart.parts p JOIN notenwart.works w ON w.id = p.work\n                   WHERE w.organisation = $1) AS \"parts!\",\n                  (SELECT count(*) FROM notenwart.recordings r JOIN notenwart.works w ON w.id = r.work\n                   WHERE w.organisation = $1) AS \"recordings!\",\n                  steps_done\n           FROM notenwart.libraries WHERE organisation = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ensembles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "works!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "parts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "recordings!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "steps_done",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "notenwart.libraries",
+            "name": "steps_done"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "2592c025e39098f937ea30087733282a1b6ceb973af204c58614acbe433d9028"
+}

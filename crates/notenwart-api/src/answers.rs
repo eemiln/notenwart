@@ -102,6 +102,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Items
         | Refusal::Markings
         | Refusal::NotAudio
+        | Refusal::Step
         | Refusal::GuestParts
         | Refusal::Loan
         | Refusal::Borrower

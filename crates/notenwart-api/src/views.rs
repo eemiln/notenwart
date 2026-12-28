@@ -1472,3 +1472,108 @@ impl From<service::GuestView> for GuestView {
         }
     }
 }
+
+/// A step of setting a library up.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum StepName {
+    Logo,
+    Instruments,
+    Ensembles,
+    People,
+    Music,
+    Mail,
+    Notice,
+    Backups,
+}
+
+impl From<service::Step> for StepName {
+    fn from(step: service::Step) -> Self {
+        match step {
+            service::Step::Logo => Self::Logo,
+            service::Step::Instruments => Self::Instruments,
+            service::Step::Ensembles => Self::Ensembles,
+            service::Step::People => Self::People,
+            service::Step::Music => Self::Music,
+            service::Step::Mail => Self::Mail,
+            service::Step::Notice => Self::Notice,
+            service::Step::Backups => Self::Backups,
+        }
+    }
+}
+
+impl From<StepName> for service::Step {
+    fn from(step: StepName) -> Self {
+        match step {
+            StepName::Logo => Self::Logo,
+            StepName::Instruments => Self::Instruments,
+            StepName::Ensembles => Self::Ensembles,
+            StepName::People => Self::People,
+            StepName::Music => Self::Music,
+            StepName::Mail => Self::Mail,
+            StepName::Notice => Self::Notice,
+            StepName::Backups => Self::Backups,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct StepDone {
+    pub(crate) done: bool,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+struct StepView {
+    step: StepName,
+    done: bool,
+    /// Not every library needs it.
+    optional: bool,
+    /// Admins tick it; the others are seen from the data.
+    ticked: bool,
+}
+
+/// What the server can do and how much the library holds.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct SystemView {
+    version: &'static str,
+    public_url: String,
+    /// Whether mail can be sent.
+    mail: bool,
+    /// Whether scans are read.
+    ocr: bool,
+    /// Whether an AI elsewhere looks at first pages.
+    ai: bool,
+    /// In bytes.
+    largest_upload: usize,
+    people: usize,
+    ensembles: i64,
+    works: i64,
+    parts: i64,
+    recordings: i64,
+    steps: Vec<StepView>,
+}
+
+impl From<service::System> for SystemView {
+    fn from(system: service::System) -> Self {
+        let step = |(step, done): (service::Step, bool)| StepView {
+            step: step.into(),
+            done,
+            optional: step.is_optional(),
+            ticked: step.ticked().is_some(),
+        };
+        Self {
+            version: env!("CARGO_PKG_VERSION"),
+            public_url: system.public_url,
+            mail: system.mail,
+            ocr: system.ocr,
+            ai: system.ai,
+            largest_upload: system.largest_upload,
+            people: system.people,
+            ensembles: system.holds.ensembles,
+            works: system.holds.works,
+            parts: system.holds.parts,
+            recordings: system.holds.recordings,
+            steps: system.steps.into_iter().map(step).collect(),
+        }
+    }
+}

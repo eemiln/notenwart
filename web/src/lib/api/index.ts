@@ -60,6 +60,7 @@ export type Layer = Schemas['LayerView'];
 export type Stroke = Schemas['Stroke'];
 export type GuestLink = Schemas['GuestLinkView'];
 export type GuestView = Schemas['GuestView'];
+export type System = Schemas['SystemView'];
 export type Loan = Schemas['LoanView'];
 export type Recording = Schemas['RecordingView'];
 export type AboutRecording = Schemas['AboutRecording'];
@@ -78,6 +79,7 @@ export type Proposal = Schemas['ProposalView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
+	step: 'This step is recognised by itself.',
 	unknown_guest_link: 'There is no such link any more.',
 	guest_parts: 'A link has 1 to 200 parts of works the ensemble plays, and ends within a year.',
 	no_such_link: 'This link does not work, or not any more. Ask whoever gave it to you.',
