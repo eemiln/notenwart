@@ -172,15 +172,16 @@ CREATE INDEX ensemble_works_work ON notenwart.ensemble_works (work);
 
 -- The groups of the space that parts are shown to: an ensemble's leaders (no instrument), and those who play an instrument
 -- there with a number, or without one.
+-- A row stays when its ensemble or instrument goes, until the group is removed from the space as well.
 CREATE TABLE notenwart.ensemble_groups (
-    ensemble     uuid NOT NULL REFERENCES notenwart.ensembles ON DELETE CASCADE,
-    instrument   uuid REFERENCES notenwart.instruments ON DELETE CASCADE,
-    number       smallint CHECK (number >= 1),
-    space_group  text NOT NULL UNIQUE,
+    space_group   text PRIMARY KEY,
+    organisation  uuid NOT NULL REFERENCES notenwart.libraries ON DELETE CASCADE,
+    ensemble      uuid NOT NULL,
+    instrument    uuid,
+    number        smallint CHECK (number >= 1),
     CHECK (instrument IS NOT NULL OR number IS NULL),
-    UNIQUE NULLS NOT DISTINCT (ensemble, instrument, number)
+    UNIQUE NULLS NOT DISTINCT (organisation, ensemble, instrument, number)
 );
-CREATE INDEX ensemble_groups_instrument ON notenwart.ensemble_groups (instrument);
 
 -- One more part for one member, for as long as they are in the ensemble; it counts while the ensemble plays the work.
 CREATE TABLE notenwart.part_grants (
@@ -194,6 +195,30 @@ CREATE TABLE notenwart.part_grants (
 );
 CREATE INDEX part_grants_part ON notenwart.part_grants (part);
 CREATE INDEX part_grants_granted_by ON notenwart.part_grants (granted_by);
+
+-- Who sees which part through which ensemble: whoever leads it (`leads`) every part of its works; everyone in it
+-- (`plays`) those for what they play there – the same number, or either side has none – and those they were granted. That
+-- leading takes a role as well is for whoever asks to add: roles are aktujo's.
+CREATE VIEW notenwart.visible_parts AS
+SELECT m.account, m.ensemble, p.work, p.id AS part, m.leads,
+       EXISTS (SELECT FROM notenwart.ensemble_member_plays o
+               WHERE o.ensemble = m.ensemble AND o.account = m.account AND o.instrument = p.instrument
+                 AND (o.number IS NULL OR p.number IS NULL OR o.number = p.number))
+       OR EXISTS (SELECT FROM notenwart.part_grants g
+                  WHERE g.ensemble = m.ensemble AND g.account = m.account AND g.part = p.id) AS plays
+FROM notenwart.ensemble_members m
+     JOIN notenwart.ensemble_works e ON e.ensemble = m.ensemble
+     JOIN notenwart.parts p ON p.work = e.work;
+
+-- Documents nothing here names any more: they go into the bin of the space, and after a while for good.
+CREATE TABLE notenwart.binned (
+    document      text PRIMARY KEY,
+    organisation  uuid NOT NULL REFERENCES notenwart.libraries ON DELETE CASCADE,
+    -- Whether it was put there. Taken out again in aktujo, it stays out.
+    is_there      boolean NOT NULL DEFAULT false,
+    since         timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX binned_organisation ON notenwart.binned (organisation, since);
 
 -- Programmes.
 

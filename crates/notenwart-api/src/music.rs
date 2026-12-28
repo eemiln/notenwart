@@ -16,8 +16,8 @@ use crate::{
     answers::{Answer, to_the_end},
     at,
     views::{
-        CandidateView, EnsembleDetail, EnsembleView, FamilyView, GivenWorks, InstrumentView, MemberView, Merge,
-        NewEnsemble, NewFamily, NewInstrument, NewMember, Problem,
+        CandidateView, EnsembleDetail, EnsembleView, FamilyView, GivenWorks, GrantView, InstrumentView, MemberView,
+        Merge, MyEnsemble, NewEnsemble, NewFamily, NewInstrument, NewMember, Problem,
     },
 };
 
@@ -28,12 +28,15 @@ pub(crate) fn quick() -> Router<Service> {
         .route(&at("/instruments/{instrument}/merge"), post(merge_instrument))
         .route(&at("/instrument-families"), get(families).post(add_family))
         .route(&at("/instrument-families/{family}"), put(change_family).delete(remove_family))
+        .route(&at("/music"), get(music))
         .route(&at("/ensembles"), get(ensembles).post(add_ensemble))
         .route(&at("/ensembles/{ensemble}"), get(ensemble).put(change_ensemble).delete(remove_ensemble))
         .route(&at("/ensembles/{ensemble}/candidates"), get(candidates))
         .route(&at("/ensembles/{ensemble}/members/{account}"), put(put_member).delete(remove_member))
         .route(&at("/ensembles/{ensemble}/works"), post(give_works))
         .route(&at("/ensembles/{ensemble}/works/{work}"), axum::routing::delete(take_work))
+        .route(&at("/ensembles/{ensemble}/grants"), get(grants))
+        .route(&at("/ensembles/{ensemble}/grants/{account}/{part}"), put(grant).delete(take_back))
 }
 
 /// The instruments of the library, in its order.
@@ -258,7 +261,8 @@ pub(crate) async fn remove_member(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Gives works to an ensemble, all or none, for the roles admin and library and whoever leads it.
+/// Gives works to an ensemble, all or none, for the roles admin and library, and for whoever leads it works of the
+/// ensembles they lead.
 #[utoipa::path(post, path = "/notenwart/api/v1/ensembles/{ensemble}/works", tag = "ensembles",
     request_body = GivenWorks, params(("ensemble" = Uuid, Path, description = "the ensemble")),
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
@@ -283,5 +287,54 @@ pub(crate) async fn take_work(
     Path((ensemble, work)): Path<(Uuid, Uuid)>,
 ) -> Answer<StatusCode> {
     service.take_work(&caller, ensemble, work).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The music of whoever asks: their ensembles by name, with the works and parts they see there.
+#[utoipa::path(get, path = "/notenwart/api/v1/music", tag = "ensembles",
+    responses((status = 200, body = Vec<MyEnsemble>), (status = 403, body = Problem)))]
+pub(crate) async fn music(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<MyEnsemble>>> {
+    Ok(Json(service.music(&caller).await?.into_iter().map(Into::into).collect()))
+}
+
+/// The single parts granted to members of an ensemble, for the roles admin and library and whoever leads it.
+#[utoipa::path(get, path = "/notenwart/api/v1/ensembles/{ensemble}/grants", tag = "ensembles",
+    params(("ensemble" = Uuid, Path, description = "the ensemble")),
+    responses((status = 200, body = Vec<GrantView>), (status = 403, body = Problem), (status = 404, body = Problem)))]
+pub(crate) async fn grants(
+    State(service): State<Service>,
+    caller: Caller,
+    Path(ensemble): Path<Uuid>,
+) -> Answer<Json<Vec<GrantView>>> {
+    Ok(Json(service.grants(&caller, ensemble).await?.into_iter().map(Into::into).collect()))
+}
+
+/// Grants one more part of a work the ensemble plays to a member, for as long as both stay in it. For the roles admin and
+/// library and whoever leads it.
+#[utoipa::path(put, path = "/notenwart/api/v1/ensembles/{ensemble}/grants/{account}/{part}", tag = "ensembles",
+    params(("ensemble" = Uuid, Path, description = "the ensemble"),
+        ("account" = Uuid, Path, description = "their account"), ("part" = Uuid, Path, description = "the part")),
+    responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem),
+        (status = 422, body = Problem)))]
+pub(crate) async fn grant(
+    State(service): State<Service>,
+    caller: Caller,
+    Path((ensemble, account, part)): Path<(Uuid, Uuid, Uuid)>,
+) -> Answer<StatusCode> {
+    service.grant(&caller, ensemble, account, part).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Takes a single part back.
+#[utoipa::path(delete, path = "/notenwart/api/v1/ensembles/{ensemble}/grants/{account}/{part}", tag = "ensembles",
+    params(("ensemble" = Uuid, Path, description = "the ensemble"),
+        ("account" = Uuid, Path, description = "their account"), ("part" = Uuid, Path, description = "the part")),
+    responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
+pub(crate) async fn take_back(
+    State(service): State<Service>,
+    caller: Caller,
+    Path((ensemble, account, part)): Path<(Uuid, Uuid, Uuid)>,
+) -> Answer<StatusCode> {
+    service.take_back(&caller, ensemble, account, part).await?;
     Ok(StatusCode::NO_CONTENT)
 }

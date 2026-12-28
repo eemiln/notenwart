@@ -35,7 +35,7 @@ export function isStaff(): boolean {
 	return role === 'admin' || role === 'library';
 }
 
-/** Whether they see every work. */
+/** Whether they see works in full: the staff all of them, leaders those of their ensembles. */
 export function readsLibrary(): boolean {
 	return isStaff() || session.status?.library?.role === 'leader';
 }

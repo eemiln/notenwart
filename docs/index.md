@@ -12,7 +12,7 @@ notenwart is to be the sheet music library that a choir, orchestra, band or musi
 {: .fs-5 .fw-300 }
 
 **Status: being rebuilt** on kernoid and aktujo. In this version the library staff keeps people, works, PDFs, parts,
-instruments and ensembles; **players and leaders cannot open their sheet music yet**.
+instruments and ensembles, and everyone opens and downloads the parts for what they play.
 [RFC 0001]({{ '/rfc/0001/' | relative_url }}) lists what is missing. The last version with
 everything is [0.1.0](https://github.com/notenwart/notenwart/tree/v0.1.0), with its documentation in `docs/` there.
 

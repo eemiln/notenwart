@@ -9,6 +9,7 @@ use notenwart_core::{Role, works::check_number, works::text};
 use notenwart_store::{
     ensembles::{self, Ensemble, Played, Plays},
     instruments, is_taken,
+    sharing::{self, Granted},
 };
 use uuid::Uuid;
 
@@ -35,6 +36,39 @@ pub struct EnsembleDetail {
     /// For whoever does not look after it, themselves alone.
     pub members: Vec<EnsembleMember>,
     pub works: Vec<Played>,
+}
+
+/// One more part for one member.
+#[derive(Debug, Clone)]
+pub struct GrantView {
+    /// Of the member.
+    pub name: String,
+    pub granted: Granted,
+}
+
+/// An ensemble someone is in, with what they see of its works.
+#[derive(Debug, Clone)]
+pub struct MyEnsemble {
+    pub view: EnsembleView,
+    pub works: Vec<MyWork>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MyWork {
+    pub id: Uuid,
+    pub title: String,
+    pub composer: Option<String>,
+    pub arranger: Option<String>,
+    pub parts: Vec<MyPart>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MyPart {
+    pub id: Uuid,
+    pub label: String,
+    pub pages: i32,
+    /// When its PDF was made, as in RFC 3339.
+    pub updated_at: String,
 }
 
 /// Someone who can be put into an ensemble.
@@ -93,6 +127,8 @@ impl Service {
     ) -> Result<EnsembleView> {
         let here = self.managing(caller, id).await?;
         ensembles::update(&self.db, id, &valid_name(name)?, text(about).as_deref()).await.map_err(named)?;
+        // Its groups are called after it.
+        self.share(&here).await;
         self.seen(&here, id).await
     }
 
@@ -101,6 +137,7 @@ impl Service {
         let here = self.as_staff(caller).await?;
         self.seen(&here, id).await?;
         ensembles::remove(&self.db, id).await?;
+        self.share(&here).await;
         Ok(())
     }
 
@@ -156,6 +193,7 @@ impl Service {
             ensembles::add_plays(&mut tx, id, account, plays.instrument, plays.number).await?;
         }
         tx.commit().await?;
+        self.share(&here).await;
         let name = self.names(&here).await?.remove(&account).unwrap_or_default();
         Ok(EnsembleMember { account, name, leads, plays })
     }
@@ -168,30 +206,98 @@ impl Service {
             return Err(Refusal::NeedsStaff.into());
         }
         ensembles::remove_member(&self.db, id, account).await?;
+        self.share(&here).await;
         Ok(())
     }
 
-    /// Gives works to an ensemble, all or none; those it has stay.
+    /// Gives works to an ensemble, all or none; those it has stay. A leader gives what they know: works of the ensembles
+    /// they lead. All others are the staff's to give.
     pub async fn give_works(&self, caller: &Caller, id: Uuid, works: &[Uuid]) -> Result<()> {
         let here = self.managing(caller, id).await?;
         let wanted: BTreeSet<Uuid> = works.iter().copied().collect();
+        if !here.role.is_staff() {
+            let asker = uuid(&caller.account.id)?;
+            if sharing::led_works(&self.db, asker, works).await?.len() != wanted.len() {
+                return Err(Refusal::UnknownWork.into());
+            }
+        }
         let mut tx = self.db.begin().await?;
         if ensembles::add_works(&mut tx, here.id, id, works).await? != wanted.len() as i64 {
             return Err(Refusal::UnknownWork.into());
         }
         tx.commit().await?;
+        self.share(&here).await;
         Ok(())
     }
 
     /// Takes a work from an ensemble; it stays in the library.
     pub async fn take_work(&self, caller: &Caller, id: Uuid, work: Uuid) -> Result<()> {
-        self.managing(caller, id).await?;
+        let here = self.managing(caller, id).await?;
         let mut tx = self.db.begin().await?;
         if !ensembles::remove_work(&mut tx, id, work).await? {
             return Err(Refusal::UnknownWork.into());
         }
         tx.commit().await?;
+        self.share(&here).await;
         Ok(())
+    }
+
+    /// The single parts granted to its members, for whoever looks after it.
+    pub async fn grants(&self, caller: &Caller, id: Uuid) -> Result<Vec<GrantView>> {
+        let here = self.managing(caller, id).await?;
+        let grants = sharing::grants(&self.db, id).await?;
+        let names = self.names(&here).await?;
+        let view =
+            |granted: Granted| GrantView { name: names.get(&granted.account).cloned().unwrap_or_default(), granted };
+        Ok(grants.into_iter().map(view).collect())
+    }
+
+    /// Grants one more part of a work the ensemble plays to someone in it – the full score to who accompanies –, for as
+    /// long as both stay.
+    pub async fn grant(&self, caller: &Caller, id: Uuid, account: Uuid, part: Uuid) -> Result<()> {
+        let here = self.managing(caller, id).await?;
+        if !sharing::grant(&self.db, id, account, part, uuid(&caller.account.id)?).await? {
+            return Err(Refusal::NotGrantable.into());
+        }
+        self.share(&here).await;
+        Ok(())
+    }
+
+    pub async fn take_back(&self, caller: &Caller, id: Uuid, account: Uuid, part: Uuid) -> Result<()> {
+        let here = self.managing(caller, id).await?;
+        if !sharing::take_back(&self.db, id, account, part).await? {
+            return Err(Refusal::UnknownGrant.into());
+        }
+        self.share(&here).await;
+        Ok(())
+    }
+
+    /// The music of whoever asks: their ensembles by name, each with its works they have parts of.
+    pub async fn music(&self, caller: &Caller) -> Result<Vec<MyEnsemble>> {
+        let here = self.here(caller).await?;
+        let me = uuid(&caller.account.id)?;
+        let all = ensembles::list(&self.db, here.id, me, None).await?;
+        let mut mine: Vec<MyEnsemble> = all
+            .into_iter()
+            .filter(|ensemble| ensemble.is_in)
+            .map(|ensemble| MyEnsemble { view: view(&here, ensemble), works: Vec::new() })
+            .collect();
+        for seen in sharing::visible(&self.db, here.id, me, here.role.can_lead()).await? {
+            let Some(ensemble) = mine.iter_mut().find(|mine| mine.view.ensemble.id == seen.ensemble) else { continue };
+            let part = MyPart { id: seen.part, label: seen.label, pages: seen.pages, updated_at: seen.updated_at };
+            // They come in the order of the works.
+            match ensemble.works.last_mut().filter(|work| work.id == seen.work) {
+                Some(work) => work.parts.push(part),
+                None => ensemble.works.push(MyWork {
+                    id: seen.work,
+                    title: seen.title,
+                    composer: seen.composer,
+                    arranger: seen.arranger,
+                    parts: vec![part],
+                }),
+            }
+        }
+        Ok(mine)
     }
 
     /// An ensemble, if whoever asks may know of it.

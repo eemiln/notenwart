@@ -6,9 +6,8 @@ that section into the version's.
 
 ## [Unreleased]
 
-notenwart is being rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **In this state only the library staff
-opens sheet music**, not players and leaders, and the data of 0.1.0 cannot be taken over; what is missing is listed in
-`docs/rfc/0001-on-kernoid-and-aktujo.md`.
+notenwart is being rebuilt on kernoid (accounts, sign-in) and aktujo (documents). The data of 0.1.0 cannot be
+taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-aktujo.md`.
 
 - One program with kernoid and aktujo in it. Settings are a file, `notenwart.toml`, instead of environment variables;
   `notenwart set-up` makes the organisation and its administrator, `notenwart serve` runs the server.
@@ -19,8 +18,14 @@ opens sheet music**, not players and leaders, and the data of 0.1.0 cannot be ta
 - People and roles and the import of people from a CSV file work. An admin makes accounts for new people without being an
   administrator of the server.
 - The library works for its staff: works with search, tags and suggestions, upload of PDFs, splitting them into parts,
-  instruments and their families, ensembles with members and works. Leaders look after the members and works of their
-  ensembles.
+  instruments and their families, ensembles with members and works.
+- "My music" lists the parts for what one plays, to open and to download. Whoever looks after an ensemble gives a member
+  single parts besides.
+- Leaders look after the members and works of their ensembles and see these works in full, with the uploaded files. **They
+  do not see the rest of the library any more.**
+- Who sees a part is enforced a second time by aktujo, also in its own interface: leaving an ensemble, playing something
+  else or a work leaving the repertoire takes it away there as well.
+- What is deleted stays in the bin for 30 days and is then gone for good.
 - Pages to split are drawn at the server, no longer in the browser. PDFs are read and drawn in processes of their own: one
   made to break its reader breaks nothing else.
 - A PDF may have at most 200 MiB; this is no setting any more.

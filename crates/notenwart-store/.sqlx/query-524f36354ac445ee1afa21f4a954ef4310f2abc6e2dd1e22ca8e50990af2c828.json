@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.binned SET is_there = true WHERE document = ANY ($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "524f36354ac445ee1afa21f4a954ef4310f2abc6e2dd1e22ca8e50990af2c828"
+}

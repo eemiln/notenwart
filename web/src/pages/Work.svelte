@@ -170,9 +170,6 @@
 
 	<section>
 		<h2>{t('Parts')}</h2>
-		{#if !staff}
-			<p class="muted">{t('In this version only the library staff opens the files.')}</p>
-		{/if}
 		{#if detail.parts.length === 0}
 			<p class="muted">
 				{staff
@@ -191,15 +188,19 @@
 					{#each detail.parts as part (part.id)}
 						<tr class:editing={editing?.id === part.id}>
 							<td>
-								{#if staff}
-									<a href="{API}/parts/{part.id}/file" target="_blank" rel="noopener">{part.label}</a>
-								{:else}
-									{part.label}
-								{/if}
+								<a href="{API}/parts/{part.id}/file" target="_blank" rel="noopener">{part.label}</a>
 							</td>
 							<td>{instrumentName(part.instrument)}</td>
 							<td>{formatPages(part.pages)}</td>
-							<td class="muted">{sourceName(part.source)}</td>
+							<td class="muted">
+								{#if staff}
+									{sourceName(part.source)}
+								{:else}
+									<a href="{API}/sources/{part.source}/file" target="_blank" rel="noopener">
+										{sourceName(part.source)}
+									</a>
+								{/if}
+							</td>
 							<td class="row-actions">
 								{#if staff}
 									<button onclick={() => (editing = part)}>{t('Edit')}</button>

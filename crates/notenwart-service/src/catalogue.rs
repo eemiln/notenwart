@@ -72,6 +72,8 @@ impl Service {
         if !instruments::update(&self.db, here.id, id, &new).await.map_err(named)? {
             return Err(Refusal::UnknownInstrument.into());
         }
+        // The groups are called after it.
+        self.share(&here).await;
         self.instrument(&here, id).await
     }
 
@@ -102,6 +104,7 @@ impl Service {
         let mut tx = self.db.begin().await?;
         instruments::merge(&mut tx, id, into, &aliases).await?;
         tx.commit().await?;
+        self.share(&here).await;
         self.instrument(&here, into).await
     }
 

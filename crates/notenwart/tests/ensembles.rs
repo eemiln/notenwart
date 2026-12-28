@@ -165,9 +165,13 @@ async fn whoever_leads_an_ensemble_looks_after_it() {
     let works = format!("{at}/works");
     let wrong = json!({"works": [march, choir]});
     refused(&running.api("POST", &works, &lea, wrong).await, StatusCode::NOT_FOUND, "unknown_work");
-    for given in [json!({"works": [march]}), json!({"works": [march, polka]})] {
-        assert_eq!(running.api("POST", &works, &lea, given).await.0, StatusCode::NO_CONTENT);
+    // A leader gives what they see: not before it is played by an ensemble they lead.
+    let both = json!({"works": [march, polka]});
+    refused(&running.api("POST", &works, &lea, both.clone()).await, StatusCode::NOT_FOUND, "unknown_work");
+    for given in [json!({"works": [march]}), both.clone()] {
+        assert_eq!(running.api("POST", &works, &ada, given).await.0, StatusCode::NO_CONTENT);
     }
+    assert_eq!(running.api("POST", &works, &lea, both).await.0, StatusCode::NO_CONTENT);
 
     // Whoever leads sees everyone, a member themselves alone.
     let (_, detail) = running.api("GET", &at, &lea, Value::Null).await;

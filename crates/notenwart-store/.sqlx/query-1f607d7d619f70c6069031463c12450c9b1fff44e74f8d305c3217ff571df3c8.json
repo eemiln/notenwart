@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT FROM notenwart.visible_parts\n                          WHERE account = $1 AND part = $3 AND (plays OR (leads AND $2))) AS \"sees!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sees!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1f607d7d619f70c6069031463c12450c9b1fff44e74f8d305c3217ff571df3c8"
+}

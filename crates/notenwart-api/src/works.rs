@@ -55,7 +55,7 @@ pub(crate) struct Filter {
     limit: Option<u32>,
 }
 
-/// The works by title, for the roles admin, library and leader.
+/// The works by title: for the roles admin and library all of them, for a leader those of the ensembles they lead.
 #[utoipa::path(get, path = "/notenwart/api/v1/works", tag = "works", params(Filter),
     responses((status = 200, body = Vec<WorkEntry>), (status = 403, body = Problem)))]
 pub(crate) async fn works(
@@ -86,7 +86,7 @@ pub(crate) async fn add_work(
     Ok((StatusCode::CREATED, Json(service.add_work(&caller, new.into()).await?.into())))
 }
 
-/// A work with its files and parts, for the roles admin, library and leader.
+/// A work with its files and parts, for the roles admin and library and whoever leads an ensemble that plays it.
 #[utoipa::path(get, path = "/notenwart/api/v1/works/{work}", tag = "works",
     params(("work" = Uuid, Path, description = "the work")),
     responses((status = 200, body = WorkDetail), (status = 403, body = Problem), (status = 404, body = Problem)))]

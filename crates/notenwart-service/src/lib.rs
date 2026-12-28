@@ -15,6 +15,7 @@ mod import;
 mod library;
 mod people;
 mod pictures;
+mod sharing;
 mod works;
 
 use std::sync::Arc;
@@ -22,6 +23,7 @@ use std::sync::Arc;
 use aktujo_server::{Account, Caller, Organisation};
 use aktujo_service::{PersonId, SpaceId, StreamId};
 use kernoid_accounts::Identity;
+use kernoid_platform::jobs::Queue;
 use notenwart_core::{Language, Role, import::name};
 use notenwart_store::{PgPool, libraries};
 use tokio::sync::{Mutex, Semaphore};
@@ -30,7 +32,7 @@ use uuid::Uuid;
 use pictures::Pictures;
 
 pub use documents::File;
-pub use ensembles::{Candidate, EnsembleDetail, EnsembleMember, EnsembleView};
+pub use ensembles::{Candidate, EnsembleDetail, EnsembleMember, EnsembleView, GrantView, MyEnsemble, MyPart, MyWork};
 pub use error::{Error, Refusal, Result};
 pub use holder::Music;
 pub use import::Imported;
@@ -39,10 +41,12 @@ pub use notenwart_core as core;
 pub use notenwart_store::{
     ensembles::{Ensemble, Played, Plays},
     instruments::{Instrument, InstrumentFamily, Written},
+    sharing::Granted,
     works::{Cut, Listed, Part, Source, Work},
 };
 pub use people::{Added, Link, NewPerson, Person};
 pub use pictures::{Picture, Size};
+pub use sharing::{Filing, Upkeep};
 pub use works::{Filter, Suggestions, WorkView};
 
 /// How many PDFs are read, cut or drawn at once: each takes a processor and memory for the whole file.
@@ -57,9 +61,9 @@ pub struct Service {
     public_url: Arc<str>,
     /// Changes to who is in a library go one after the other: they read, decide and write in several stores.
     changing: Arc<Mutex<()>>,
-    /// Whoever writes which documents are used, or puts one into the bin, is alone with it: the same file for two works
-    /// is one document.
-    filing: Arc<Mutex<()>>,
+    filing: Filing,
+    /// For what is to be done afterwards.
+    queue: Queue,
     drawing: Arc<Semaphore>,
     pictures: Pictures,
 }
@@ -76,13 +80,15 @@ pub(crate) struct Here {
 }
 
 impl Service {
-    pub fn new(db: PgPool, identity: Identity, public_url: &str) -> Self {
+    /// `filing` is the one of the [`Upkeep`], whose jobs `queue` takes.
+    pub fn new(db: PgPool, identity: Identity, queue: Queue, filing: Filing, public_url: &str) -> Self {
         Self {
             db,
             identity,
             public_url: public_url.into(),
             changing: Arc::default(),
-            filing: Arc::default(),
+            filing,
+            queue,
             drawing: Arc::new(Semaphore::new(DRAWING)),
             pictures: Pictures::default(),
         }
@@ -119,10 +125,16 @@ impl Service {
         if here.role.is_staff() { Ok(here) } else { Err(Refusal::NeedsStaff.into()) }
     }
 
-    /// The same, for whoever may see every work.
+    /// The same, for whoever sees works in full: the staff all of them, leaders those of their ensembles.
     pub(crate) async fn as_reader(&self, caller: &Caller) -> Result<Here> {
         let here = self.here(caller).await?;
-        if here.role.reads_library() { Ok(here) } else { Err(Refusal::NeedsLeader.into()) }
+        if here.role.can_lead() { Ok(here) } else { Err(Refusal::NeedsLeader.into()) }
+    }
+
+    /// Has the space show everything to whom it is for, after a change of members, works, parts or instruments. What
+    /// notenwart itself answers goes by the tables, and so at once.
+    pub(crate) async fn share(&self, here: &Here) {
+        sharing::ask(&self.queue, here.id).await;
     }
 }
 

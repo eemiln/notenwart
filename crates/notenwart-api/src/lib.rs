@@ -51,7 +51,8 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         music::change_instrument, music::remove_instrument, music::merge_instrument, music::families,
         music::add_family, music::change_family, music::remove_family, music::ensembles, music::add_ensemble,
         music::ensemble, music::change_ensemble, music::remove_ensemble, music::candidates, music::put_member,
-        music::remove_member, music::give_works, music::take_work
+        music::remove_member, music::give_works, music::take_work, music::music, music::grants, music::grant,
+        music::take_back
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),

@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT space_group, ensemble, instrument, number FROM notenwart.ensemble_groups WHERE organisation = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "space_group",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_groups",
+            "name": "space_group"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ensemble",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_groups",
+            "name": "ensemble"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "instrument",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_groups",
+            "name": "instrument"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_groups",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "78eb00c6f8479633c2f69f19c2db719a0679b97e2afc9e6fcdd5afa4a908213e"
+}

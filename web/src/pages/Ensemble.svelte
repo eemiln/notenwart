@@ -11,6 +11,7 @@
 		type WorkEntry
 	} from '#lib/api/index.js';
 	import MemberRow from '#lib/components/MemberRow.svelte';
+	import SingleParts from '#lib/components/SingleParts.svelte';
 	import { isStaff, readsLibrary, session } from '#lib/session.svelte.js';
 	import { plural, t } from '#lib/i18n/index.svelte.js';
 	import { confirm } from '#lib/dialog.svelte.js';
@@ -260,6 +261,7 @@
 				{/if}
 			</form>
 		</section>
+		<SingleParts {detail} />
 	{/if}
 {:else if !error}
 	<p class="muted">{t('Loading…')}</p>

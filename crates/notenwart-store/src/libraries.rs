@@ -22,6 +22,11 @@ pub async fn find(db: impl PgExecutor<'_>, organisation: Uuid) -> Result<Option<
     .await
 }
 
+/// The organisations with a library.
+pub async fn organisations(db: impl PgExecutor<'_>) -> Result<Vec<Uuid>> {
+    sqlx::query_scalar!("SELECT organisation FROM notenwart.libraries ORDER BY created_at").fetch_all(db).await
+}
+
 pub async fn insert(db: &mut PgConnection, organisation: Uuid, library: &Library) -> Result<()> {
     sqlx::query!(
         "INSERT INTO notenwart.libraries (organisation, space, staff, language) VALUES ($1, $2, $3, $4)",

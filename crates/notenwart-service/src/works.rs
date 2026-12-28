@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Works: finding and describing them, their PDFs, and the parts cut from these.
 
-use aktujo_server::Caller;
-use aktujo_service::Sha256Hash;
+use aktujo_server::{Caller, ServerError};
+use aktujo_service::{AppError, Sha256Hash};
 use notenwart_core::{
     pdf,
     works::{Details, check_number, check_pages, file_name, label},
 };
 use notenwart_store::{
-    instruments, is_gone, is_taken,
+    instruments, is_gone, is_taken, sharing,
     works::{self, Cut, Listed, Part, Source, Work},
 };
 use uuid::Uuid;
 
-use crate::{Error, File, Here, Picture, Refusal, Result, Service, Size, documents, parsed};
+use crate::{Error, File, Here, Picture, Refusal, Result, Service, Size, documents, parsed, uuid};
 
 /// Which works are asked for.
 #[derive(Debug, Clone, Default)]
@@ -44,6 +44,7 @@ pub struct Suggestions {
 }
 
 impl Service {
+    /// The works by title: for the staff all of them, for a leader those of the ensembles they lead.
     pub async fn works(&self, caller: &Caller, filter: Filter) -> Result<Vec<Listed>> {
         let here = self.as_reader(caller).await?;
         let text = filter.text.as_deref().map(str::trim).filter(|text| !text.is_empty());
@@ -53,11 +54,13 @@ impl Service {
             format!("%{literal}%")
         });
         let tag = filter.tag.as_deref().filter(|tag| !tag.is_empty());
-        Ok(works::list(&self.db, here.id, pattern.as_deref(), tag, filter.limit.map(i64::from)).await?)
+        let leader = if here.role.is_staff() { None } else { Some(uuid(&caller.account.id)?) };
+        Ok(works::list(&self.db, here.id, pattern.as_deref(), tag, filter.limit.map(i64::from), leader).await?)
     }
 
+    /// What was written before, for the staff: it is who writes about works.
     pub async fn suggestions(&self, caller: &Caller) -> Result<Suggestions> {
-        let here = self.as_reader(caller).await?;
+        let here = self.as_staff(caller).await?;
         let mut all = Suggestions::default();
         for used in works::used(&self.db, here.id).await? {
             let list = match used.field.as_str() {
@@ -75,8 +78,19 @@ impl Service {
     pub async fn work(&self, caller: &Caller, id: Uuid) -> Result<WorkView> {
         let here = self.as_reader(caller).await?;
         let work = works::find(&self.db, here.id, id).await?.ok_or(Refusal::UnknownWork)?;
+        if !self.reads_work(&here, id).await? {
+            return Err(Refusal::UnknownWork.into());
+        }
         let (sources, parts) = (works::sources(&self.db, id).await?, works::parts(&self.db, id).await?);
         Ok(WorkView { work, sources, parts })
+    }
+
+    /// Whether whoever asks sees a work of the library in full: with its files and every part.
+    async fn reads_work(&self, here: &Here, work: Uuid) -> Result<bool> {
+        if !here.role.can_lead() || here.role.is_staff() {
+            return Ok(here.role.is_staff());
+        }
+        Ok(!sharing::led_works(&self.db, uuid(&here.caller.account.id)?, &[work]).await?.is_empty())
     }
 
     pub async fn add_work(&self, caller: &Caller, details: Details) -> Result<Work> {
@@ -98,11 +112,14 @@ impl Service {
     /// Deletes a work with its files and parts; their documents go into the bin of the space.
     pub async fn remove_work(&self, caller: &Caller, id: Uuid) -> Result<()> {
         let here = self.as_staff(caller).await?;
-        let _filing = self.filing.lock().await;
-        let documents = works::documents(&self.db, id).await?;
-        if !works::remove(&self.db, here.id, id).await? {
+        let _filing = self.filing.0.lock().await;
+        let mut tx = self.db.begin().await?;
+        let documents = works::documents(&mut *tx, id).await?;
+        if !works::remove(&mut *tx, here.id, id).await? {
             return Err(Refusal::UnknownWork.into());
         }
+        let documents = sharing::bin(&mut *tx, here.id, &documents).await?;
+        tx.commit().await?;
         self.drop_documents(&here, documents).await;
         Ok(())
     }
@@ -128,13 +145,14 @@ impl Service {
             return Err(Refusal::UploadedAlready(there).into());
         }
         let document = self.add_document(&here, name.clone(), bytes).await?;
-        let _filing = self.filing.lock().await;
+        let _filing = self.filing.0.lock().await;
         self.keep_document(&here, document.clone()).await?;
         let document = document.to_string();
         let id = match works::insert_source(&self.db, work, &document, &name, &hash.0, pages).await {
             Ok(id) => id,
             Err(error) => {
-                self.drop_documents(&here, vec![document]).await;
+                let unused = sharing::bin(&self.db, here.id, &[document]).await?;
+                self.drop_documents(&here, unused).await;
                 return Err(match error {
                     error if is_taken(&error) => Refusal::UploadedAlready(name).into(),
                     error if is_gone(&error) => Refusal::UnknownWork.into(),
@@ -142,34 +160,42 @@ impl Service {
                 });
             }
         };
+        self.share(&here).await;
         works::source(&self.db, here.id, id).await?.ok_or(Refusal::UnknownSource.into())
     }
 
     /// Deletes a file with the parts cut from it.
     pub async fn remove_source(&self, caller: &Caller, id: Uuid) -> Result<()> {
         let here = self.as_staff(caller).await?;
-        let _filing = self.filing.lock().await;
+        let _filing = self.filing.0.lock().await;
         works::source(&self.db, here.id, id).await?.ok_or(Refusal::UnknownSource)?;
-        let documents = works::source_documents(&self.db, id).await?;
-        works::remove_source(&self.db, id).await?;
+        let mut tx = self.db.begin().await?;
+        let documents = works::source_documents(&mut *tx, id).await?;
+        works::remove_source(&mut *tx, id).await?;
+        let documents = sharing::bin(&mut *tx, here.id, &documents).await?;
+        tx.commit().await?;
         self.drop_documents(&here, documents).await;
         Ok(())
     }
 
-    /// A PDF as it was uploaded.
-    ///
-    /// OPEN: for the staff only, as a part's; whom aktujo shows them to besides comes with the groups of the ensembles.
-    pub async fn source_file(&self, caller: &Caller, id: Uuid) -> Result<File> {
-        let here = self.as_staff(caller).await?;
+    /// An uploaded file, if whoever asks sees its work in full.
+    async fn seen_source(&self, here: &Here, id: Uuid) -> Result<Source> {
         let source = works::source(&self.db, here.id, id).await?.ok_or(Refusal::UnknownSource)?;
-        let bytes = self.read_document(&here, &source.document, Some(hash(&source)?)).await?;
+        if self.reads_work(here, source.work).await? { Ok(source) } else { Err(Refusal::UnknownSource.into()) }
+    }
+
+    /// A PDF as it was uploaded.
+    pub async fn source_file(&self, caller: &Caller, id: Uuid) -> Result<File> {
+        let here = self.as_reader(caller).await?;
+        let source = self.seen_source(&here, id).await?;
+        let bytes = self.read_document(&here, &source.document, Some(hash(&source)?)).await.map_err(not_ready)?;
         Ok(File { name: source.file_name, bytes })
     }
 
     /// A picture of the page `page` (from 1) of an uploaded PDF.
     pub async fn source_page(&self, caller: &Caller, id: Uuid, page: u32, size: Size) -> Result<Picture> {
-        let here = self.as_staff(caller).await?;
-        let source = works::source(&self.db, here.id, id).await?.ok_or(Refusal::UnknownSource)?;
+        let here = self.as_reader(caller).await?;
+        let source = self.seen_source(&here, id).await?;
         let (space, document, hash) = (here.space.clone(), parsed(&source.document)?, hash(&source)?);
         let (caller, pictures, pages) = (here.caller.clone(), self.pictures.clone(), source.pages);
         self.heavy(move || {
@@ -177,6 +203,7 @@ impl Service {
             pictures.page(hash, read, (page, pages), size)
         })
         .await
+        .map_err(not_ready)
     }
 
     /// Cuts a part from a file of the work.
@@ -188,16 +215,18 @@ impl Service {
         let (name, bytes) = self.make(&here, &title, id, &cut, &source).await?;
         let document = self.add_document(&here, name, bytes).await?.to_string();
         if let Err(error) = works::insert_part(&self.db, id, work, &document, &cut).await {
-            self.drop_documents(&here, vec![document]).await;
+            let unused = sharing::bin(&self.db, here.id, &[document]).await?;
+            self.drop_documents(&here, unused).await;
             return Err(if is_gone(&error) { Refusal::NoSuchSource.into() } else { error.into() });
         }
+        self.share(&here).await;
         works::part(&self.db, here.id, id).await?.ok_or(Refusal::UnknownPart.into())
     }
 
     /// Changes a part; its PDF is made again if it has other pages.
     pub async fn change_part(&self, caller: &Caller, id: Uuid, cut: Cut) -> Result<Part> {
         let here = self.as_staff(caller).await?;
-        let _filing = self.filing.lock().await;
+        let _filing = self.filing.0.lock().await;
         let part = works::part(&self.db, here.id, id).await?.ok_or(Refusal::UnknownPart)?;
         let (cut, source) = self.checked(&here, part.work, cut).await?;
         let other = (part.source, &part.pages) != (cut.source, &cut.pages);
@@ -209,24 +238,33 @@ impl Service {
         if !works::update_part(&self.db, id, &cut, other).await? {
             return Err(Refusal::UnknownPart.into());
         }
+        self.share(&here).await;
         works::part(&self.db, here.id, id).await?.ok_or(Refusal::UnknownPart.into())
     }
 
     pub async fn remove_part(&self, caller: &Caller, id: Uuid) -> Result<()> {
         let here = self.as_staff(caller).await?;
-        let _filing = self.filing.lock().await;
+        let _filing = self.filing.0.lock().await;
         let part = works::part(&self.db, here.id, id).await?.ok_or(Refusal::UnknownPart)?;
-        works::remove_part(&self.db, id).await?;
-        self.drop_documents(&here, vec![part.document]).await;
+        let mut tx = self.db.begin().await?;
+        works::remove_part(&mut *tx, id).await?;
+        let documents = sharing::bin(&mut *tx, here.id, &[part.document]).await?;
+        tx.commit().await?;
+        self.drop_documents(&here, documents).await;
         Ok(())
     }
 
-    /// The PDF of a part, named after its work and itself.
+    /// The PDF of a part, named after its work and itself, for whoever sees it: the border is drawn here by the tables, as
+    /// of now, and once more by aktujo, which shows them the document or does not.
     pub async fn part_file(&self, caller: &Caller, id: Uuid) -> Result<File> {
-        let here = self.as_staff(caller).await?;
+        let here = self.here(caller).await?;
         let part = works::part(&self.db, here.id, id).await?.ok_or(Refusal::UnknownPart)?;
+        let account = uuid(&caller.account.id)?;
+        if !here.role.is_staff() && !sharing::sees_part(&self.db, account, here.role.can_lead(), id).await? {
+            return Err(Refusal::UnknownPart.into());
+        }
         let work = works::find(&self.db, here.id, part.work).await?.ok_or(Refusal::UnknownPart)?;
-        let bytes = self.read_document(&here, &part.document, None).await?;
+        let bytes = self.read_document(&here, &part.document, None).await.map_err(not_ready)?;
         Ok(File { name: part_name(&work.details.title, &part.label), bytes })
     }
 
@@ -258,6 +296,14 @@ impl Service {
     async fn heavy<T: Send + 'static>(&self, work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
         let _permit = self.drawing.acquire().await.map_err(|_| Error::Broken)?;
         tokio::task::spawn_blocking(work).await?
+    }
+}
+
+/// What notenwart's tables let someone see and aktujo does not find for them: the job that shows it to them has not run.
+fn not_ready(error: Error) -> Error {
+    match error {
+        Error::Server(ServerError::Workspace(AppError::NotFound(_))) => Refusal::NotReady.into(),
+        error => error,
     }
 }
 

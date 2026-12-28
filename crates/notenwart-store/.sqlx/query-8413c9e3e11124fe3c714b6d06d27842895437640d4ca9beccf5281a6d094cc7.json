@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.account AS \"account!\", m.ensemble AS \"ensemble!\", e.name AS \"ensemble_name!\",\n                  o.instrument AS \"instrument?\", o.number AS \"number?\", i.name AS \"instrument_name?\"\n           FROM notenwart.ensemble_members m JOIN notenwart.ensembles e ON e.id = m.ensemble\n                JOIN notenwart.ensemble_member_plays o ON o.ensemble = m.ensemble AND o.account = m.account\n                JOIN notenwart.instruments i ON i.id = o.instrument\n           WHERE e.organisation = $1\n           UNION ALL\n           SELECT m.account, m.ensemble, e.name, NULL, NULL, NULL\n           FROM notenwart.ensemble_members m JOIN notenwart.ensembles e ON e.id = m.ensemble\n           WHERE e.organisation = $1 AND m.leads",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "ensemble!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "ensemble_name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "instrument?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "number?",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "instrument_name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8413c9e3e11124fe3c714b6d06d27842895437640d4ca9beccf5281a6d094cc7"
+}

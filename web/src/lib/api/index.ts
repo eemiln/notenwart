@@ -46,6 +46,8 @@ export type Ensemble = Schemas['EnsembleView'];
 export type EnsembleDetail = Schemas['EnsembleDetail'];
 export type EnsembleMember = Schemas['MemberView'];
 export type Plays = Schemas['PlaysView'];
+export type MyEnsemble = Schemas['MyEnsemble'];
+export type Grant = Schemas['GrantView'];
 export type Candidate = Schemas['CandidateView'];
 export type Work = Schemas['WorkView'];
 export type WorkEntry = Schemas['WorkEntry'];
@@ -95,6 +97,9 @@ export const refusals: Record<string, string> = {
 	label: 'A label has 1 to 120 characters.',
 	number: 'Part numbers start at 1.',
 	pages: 'A part has at least one page of its file, and none twice.',
+	not_ready: 'This is being prepared for you. Try again in a moment.',
+	not_grantable: 'The ensemble does not play this work, or this person is not in it.',
+	unknown_grant: 'This part was taken back already.',
 	key: 'A key has at most 10 characters.',
 	aliases: 'An instrument has at most 30 other names.',
 	plays_twice: 'They play this already.',

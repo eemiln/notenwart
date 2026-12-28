@@ -130,6 +130,7 @@ impl Service {
             }
         }
         tx.commit().await?;
+        self.share(here).await;
         Ok(())
     }
 }

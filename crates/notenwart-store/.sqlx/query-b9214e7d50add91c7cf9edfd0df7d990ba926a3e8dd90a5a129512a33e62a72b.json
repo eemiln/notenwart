@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT w.work FROM notenwart.ensemble_works w JOIN notenwart.ensemble_members m USING (ensemble)\n         WHERE m.account = $1 AND m.leads AND w.work = ANY ($2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "work",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensemble_works",
+            "name": "work"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b9214e7d50add91c7cf9edfd0df7d990ba926a3e8dd90a5a129512a33e62a72b"
+}

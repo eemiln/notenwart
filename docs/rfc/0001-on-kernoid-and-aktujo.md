@@ -76,7 +76,7 @@ organisation, through aktujo's API; they are private to their members and never 
 |---|---|---|
 | `admin` | aktujo's own role with every right | people and roles, everything below |
 | `library` | read, write, groups, share, link, lock, unlock, purge | the library, every ensemble, who leads |
-| `leader` | read | read the whole library; in the ensembles they lead, members and works |
+| `leader` | read | in the ensembles they lead: members, works, single parts, and the works in full with every part and file |
 | `member` | read | their parts, their ensembles |
 
 The role is one per organisation; *leading* is per ensemble and needs the role `leader` or higher. Members never see who else
@@ -115,6 +115,7 @@ Everything is keyed by the organisation (`uuid` of kernoid's tenant) through its
 | `ensemble_members`, `ensemble_member_plays` | who is in it, who leads, instruments and numbers (none: every number) |
 | `ensemble_works` | what it plays |
 | `ensemble_groups` | the groups of the space that stand for an ensemble's leaders and for each instrument and number |
+| `binned` | documents nothing names any more, since when they belong into the bin and whether they are there |
 | `part_grants` | one more part for one member |
 | `programmes`, `programme_items` | concerts: works and breaks in one order, each with a note |
 | `annotations`, `shared_annotations` | strokes of a person on a part, and of an ensemble's leaders |
@@ -137,22 +138,22 @@ An uploaded PDF is a document of the space, and so is every part cut from one; t
 - A source is read by the hash of its file, a part is the newest version of its document. Other pages make a new version;
   another label or instrument does not. The file is named after work and label as they were when it was made; downloads have
   the names of today.
-- Deleting removes the rows at once; documents that nothing names any more go into **aktujo's bin**. OPEN: who empties it,
-  and when. Uploaded again, a file comes out of it.
+- Deleting removes the rows at once; documents that nothing names any more go into **aktujo's bin**, shown to the staff
+  alone. Uploaded again, a file comes out of it. After 30 days in it they are deleted for good, by a job every night, unless
+  somebody took them out through aktujo; then they stay. What the staff puts into the bin through aktujo itself is theirs to
+  empty.
+- **An older version of a part stays with its document.** Whoever sees the part now can read, through aktujo, the pages it
+  had before.
 - Pictures of pages are drawn at the server, by one module that alone knows what draws them (`pictures.rs`): aktujo, each in
   a process of its own, as it reads every uploaded file, so that a file made to break its reader breaks nothing else. The
   browser gets finished pictures and needs no PDF engine to split a file.
 - A file has at most 200 MiB. In 0.1.0 this was a setting; notenwart has no settings of its own yet.
 
-**Until phase 4a** makes the groups and audiences, everything is shown to the staff only: leaders find works and parts in
-the library, but cannot open the files, and members get no sheet music at all. OPEN: afterwards a leader sees every part of
-the works of their ensembles (below); whether they open the files of the *whole* library, as the roles above say they read
-it, is not decided.
-
 ## Who sees a part
 
 As in 0.1.0: a member sees a part when one of their ensembles plays its work and they play its instrument there – the same
-number, or either side has none. Leaders see every part of their ensembles' works. A single part can be granted to one
+number, or either side has none. Leaders see every part of their ensembles' works, the files these were cut from, and no
+other work of the library: nor do they give one to an ensemble that they do not see. A single part can be granted to one
 member, as long as both stay in the ensemble.
 
 aktujo enforces it. For each ensemble there is a group of its leaders, and one for each instrument and number played, with
@@ -163,8 +164,17 @@ one for "no number". The audience of a part is computed from the ensembles that 
 - for a part of instrument *i* without a number: every group of *i*;
 - each person it was granted to.
 
-A change of members, works or parts asks for this again as a job that can be repeated. Then the same border holds in every
-interface, aktujo's own too.
+A source is shown to the staff and to the leaders of the ensembles that play its work. The server's own person is in every
+group, since aktujo does not take the last person out of one.
+
+**Twice, and in this order.** The rule is a view, `visible_parts`. notenwart's own API asks it with every request, so a
+change counts there at once; then it reads the document as whoever asks, and aktujo decides again. What the space shows –
+through aktujo's own interface, on its devices – follows by a job (`sharing.rs`): every change of members, roles, works,
+parts, instruments or single parts asks for it, and it always works out the whole library. So it can be repeated, and makes
+good what failed or was changed through aktujo: besides, it runs at every start and every hour. It takes away first –
+persons out of groups, then audiences – and gives afterwards. Between a change and the end of the job, someone newly in may
+be told that their part is being prepared (`not_ready`), and someone who left may still read in aktujo what they read
+before.
 
 ## Phases
 
@@ -174,7 +184,7 @@ interface, aktujo's own too.
 | 2 | the frame: one program, setting up, roles, people, import from a table, all tables | this branch |
 | 3a | the library: works, instruments, ensembles, upload, splitting, search | this branch |
 | 3b | recognition, "Recognise parts", import of a folder or ZIP | OPEN |
-| 4a | groups and audiences, single parts for one member, "My music", downloads for members | OPEN |
+| 4a | groups and audiences, single parts for one member, "My music", downloads for members; the bin is emptied | this branch |
 | 4b | the viewer, offline, people in bulk, pictures | OPEN |
 | 5 | programmes, set list, markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
@@ -192,9 +202,7 @@ it says so.
 - the largest upload as a setting
 
 **Phase 4 – ensembles and playing**
-- single parts for one member
-- groups and audiences as above; files for leaders
-- "My music"; the viewer with half-page turns, two pages, pedals, wake lock; downloads
+- the viewer with half-page turns, two pages, pedals, wake lock
 - parts on the device for playing offline, the service worker. A browser that used 0.1.0 at the same address still has its
   service worker at `/`: the server has to answer `/service-worker.js` with one that removes itself
 - people in bulk: add to or remove from an ensemble, change roles, select former members
@@ -232,6 +240,10 @@ it says so.
 | K5 | compressing answers that are lists; nothing in kernoid or aktujo does | **OPEN**; until then the proxy in front can |
 | A7 | synchronising that does not grow with the space: every change wakes it, and it asks for the last record of *every* document again and compares it, while it holds the workspace – changes and reads alike wait | **OPEN**: adding documents gets slower with each one already there. Measured with `crates/notenwart/tests/size.rs` |
 | A8 | adding a document that nobody needs read: text and OCR of every part repeat those of its source | **OPEN** |
+| A9 | adding and removing many persons of a group at once; one by one, each has the space folded again | **OPEN** |
+| A10 | since when a document is in the bin, and emptying it after a while | **OPEN**: notenwart keeps a table and a job for it |
+| A11 | older versions of a document for the staff alone | **OPEN**: see "Files as documents" |
+| K6 | leading on into the program after a password was chosen by a link, not to `/app/` | **OPEN** |
 ## Backup
 
 A backup holds PostgreSQL, the originals and **two** keys: kernoid's `encryption.main_key` and aktujo's `key_file`. Without

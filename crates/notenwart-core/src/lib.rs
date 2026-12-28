@@ -6,6 +6,7 @@ pub mod import;
 pub mod instruments;
 pub mod pdf;
 mod role;
+pub mod sharing;
 pub mod works;
 
 pub use instruments::Language;

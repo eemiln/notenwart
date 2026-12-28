@@ -6,7 +6,7 @@ permalink: /operations/
 
 # Running a server
 
-This version is for trying out and development: only the library staff opens sheet music in it, and there is no ready
+This version is for trying out and development: much of 0.1.0 is still missing in it, and there is no ready
 image, Compose file or backup script for it. They come with 0.2.0 ([RFC 0001]({{ '/rfc/0001/' | relative_url }})).
 {: .fs-5 .fw-300 }
 
@@ -47,8 +47,8 @@ library a name and a language, and is its first admin.
 |---|---|
 | `admin` | everything in the library: people and their roles too |
 | `library` | looks after works, files, parts, instruments and every ensemble; sees the people |
-| `leader` | sees every work; looks after the members and works of the ensembles they lead. Files they cannot open yet |
-| `member` | sees their own ensembles and what these play. Sheet music they do not get yet |
+| `leader` | looks after the members and works of the ensembles they lead, and sees these works with every part and file |
+| `member` | sees their own ensembles, what these play, and of it the parts for what they play themselves |
 
 The roles are notenwart's. An admin makes **accounts** for new people, and a new link to choose a password for whoever has
 not used theirs yet. A link for someone who has signed in before takes the right to manage the accounts of the organisation
@@ -63,9 +63,13 @@ Taking someone out of the library leaves their account in place; that one is del
 
 ## Files
 
-A PDF may have at most 200 MiB; a proxy in front has to let that through. **What is deleted stays in the storage:** when a
-work, a file or a part is deleted, its documents go into the bin of the library's space in aktujo. An admin or someone
-with the role `library` finds them there and can delete them for good, through aktujo's API.
+A PDF may have at most 200 MiB; a proxy in front has to let that through. **What is deleted stays for
+30 days:** when a work, a file or a part is deleted, its documents go into the bin of the library's space in aktujo, and a
+night after the 30 days they are gone for good. An admin or someone with the role `library` finds them there, and can take
+them out or delete them at once, through aktujo's API.
+
+**Who sees what** is brought in step in the space by a job after every change, at the start and every hour. If a library is
+out of step for longer, the log says "the sharing of a library is not in step" and why.
 
 Lists are sent uncompressed: with thousands of works let the proxy compress `application/json`.
 

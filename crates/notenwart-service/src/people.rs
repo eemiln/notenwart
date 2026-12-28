@@ -126,6 +126,7 @@ impl Service {
         if new == Role::Member {
             ensembles::stop_leading(&self.db, here.id, account).await?;
         }
+        self.share(&here).await;
         Ok(())
     }
 
@@ -147,7 +148,9 @@ impl Service {
             }
             keep_staff(organisation, &space, &staff)
         })
-        .await
+        .await?;
+        self.share(&here).await;
+        Ok(())
     }
 
     /// A new link for someone in the library to choose a password; one made before does not work any more.

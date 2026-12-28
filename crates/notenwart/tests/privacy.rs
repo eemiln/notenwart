@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 /// Columns of ids that are neither an account nor a key of or to a table here.
-const NO_ACCOUNT: [&str; 1] = ["libraries.organisation"];
+const NO_ACCOUNT: [&str; 3] = ["ensemble_groups.ensemble", "ensemble_groups.instrument", "libraries.organisation"];
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_column_with_an_account_is_known() {
@@ -19,7 +19,8 @@ async fn every_column_with_an_account_is_known() {
     // A new column with an id is a key, or it belongs into one of the two lists.
     let mut found: Vec<String> = sqlx::query_scalar(
         "SELECT c.table_name || '.' || c.column_name FROM information_schema.columns c
-         WHERE c.table_schema = 'notenwart' AND c.data_type = 'uuid' AND c.column_name <> 'id' AND NOT EXISTS (
+              JOIN information_schema.tables t USING (table_schema, table_name)
+         WHERE c.table_schema = 'notenwart' AND t.table_type = 'BASE TABLE' AND c.data_type = 'uuid' AND c.column_name <> 'id' AND NOT EXISTS (
              SELECT FROM pg_constraint f JOIN pg_attribute a ON a.attrelid = f.conrelid AND a.attnum = ANY (f.conkey)
              WHERE f.contype = 'f' AND f.conrelid = format('notenwart.%I', c.table_name)::regclass
                AND a.attname = c.column_name AND c.column_name <> 'account')",

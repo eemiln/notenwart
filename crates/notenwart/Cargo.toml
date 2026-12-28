@@ -29,6 +29,7 @@ tracing.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
+kernoid-platform = { workspace = true, features = ["jobs"] }
 lopdf.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true

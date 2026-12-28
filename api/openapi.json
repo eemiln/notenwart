@@ -316,6 +316,190 @@
         }
       }
     },
+    "/notenwart/api/v1/ensembles/{ensemble}/grants": {
+      "get": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "The single parts granted to members of an ensemble, for the roles admin and library and whoever leads it.",
+        "operationId": "grants",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrantView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/ensembles/{ensemble}/grants/{account}/{part}": {
+      "put": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Grants one more part of a work the ensemble plays to a member, for as long as both stay in it. For the roles admin and\nlibrary and whoever leads it.",
+        "operationId": "grant",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account",
+            "in": "path",
+            "description": "their account",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "description": "the part",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Takes a single part back.",
+        "operationId": "take_back",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account",
+            "in": "path",
+            "description": "their account",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "description": "the part",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/ensembles/{ensemble}/members/{account}": {
       "put": {
         "tags": [
@@ -450,7 +634,7 @@
         "tags": [
           "ensembles"
         ],
-        "summary": "Gives works to an ensemble, all or none, for the roles admin and library and whoever leads it.",
+        "summary": "Gives works to an ensemble, all or none, for the roles admin and library, and for whoever leads it works of the\nensembles they lead.",
         "operationId": "give_works",
         "parameters": [
           {
@@ -1084,6 +1268,38 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/music": {
+      "get": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "The music of whoever asks: their ensembles by name, with the works and parts they see there.",
+        "operationId": "music",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyEnsemble"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1779,7 +1995,7 @@
         "tags": [
           "works"
         ],
-        "summary": "The works by title, for the roles admin, library and leader.",
+        "summary": "The works by title: for the roles admin and library all of them, for a leader those of the ensembles they lead.",
         "operationId": "works",
         "parameters": [
           {
@@ -1917,7 +2133,7 @@
         "tags": [
           "works"
         ],
-        "summary": "A work with its files and parts, for the roles admin, library and leader.",
+        "summary": "A work with its files and parts, for the roles admin and library and whoever leads an ensemble that plays it.",
         "operationId": "work",
         "parameters": [
           {
@@ -2418,6 +2634,42 @@
           }
         }
       },
+      "GrantView": {
+        "type": "object",
+        "description": "A part one member of an ensemble was granted besides those they play.",
+        "required": [
+          "account",
+          "name",
+          "part",
+          "label",
+          "work",
+          "title"
+        ],
+        "properties": {
+          "account": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Of the member."
+          },
+          "part": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "work": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ImportResult": {
         "type": "object",
         "description": "What an import did, or would do.",
@@ -2585,6 +2837,91 @@
             "type": "string",
             "format": "uuid",
             "description": "The instrument that stays."
+          }
+        }
+      },
+      "MyEnsemble": {
+        "type": "object",
+        "description": "An ensemble whoever asks is in, with the works they have parts of there.",
+        "required": [
+          "ensemble",
+          "works"
+        ],
+        "properties": {
+          "ensemble": {
+            "$ref": "#/components/schemas/EnsembleView"
+          },
+          "works": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyWork"
+            },
+            "description": "By title."
+          }
+        }
+      },
+      "MyPart": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "pages",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many pages it has."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When its PDF was made."
+          }
+        }
+      },
+      "MyWork": {
+        "type": "object",
+        "description": "A work with the parts of it that whoever asks sees.",
+        "required": [
+          "id",
+          "title",
+          "parts"
+        ],
+        "properties": {
+          "arranger": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "composer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyPart"
+            },
+            "description": "In the order of the instruments."
+          },
+          "title": {
+            "type": "string"
           }
         }
       },

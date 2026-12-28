@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.part_grants (ensemble, account, part, granted_by)\n         SELECT m.ensemble, m.account, p.id, $4\n         FROM notenwart.ensemble_members m JOIN notenwart.ensemble_works w ON w.ensemble = m.ensemble\n              JOIN notenwart.parts p ON p.work = w.work\n         WHERE m.ensemble = $1 AND m.account = $2 AND p.id = $3\n         ON CONFLICT (ensemble, account, part) DO UPDATE SET granted_by = excluded.granted_by",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d0f6ddad641b85f136efefc571f21990e71b8f2b979b6153c083fdd53cd8b90a"
+}

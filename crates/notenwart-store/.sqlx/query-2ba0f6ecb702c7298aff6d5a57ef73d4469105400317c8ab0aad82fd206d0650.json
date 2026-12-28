@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT w.id, w.title, w.composer, w.arranger, w.lyricist, w.publisher, w.instrumentation, w.difficulty,\n                  w.duration_seconds, w.tags, w.society_number, w.archive_location,\n                  to_char(w.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\",\n                  (SELECT count(*) FROM notenwart.sources s WHERE s.work = w.id) AS \"sources!\",\n                  (SELECT count(*) FROM notenwart.parts p WHERE p.work = w.id) AS \"parts!\"\n           FROM notenwart.works w\n           WHERE w.organisation = $1\n             -- Upper and lower case of all letters, whatever the locale of the database.\n             AND ($2::text IS NULL OR concat_ws(E'\\n', w.title, w.composer, w.arranger, w.publisher, w.lyricist,\n                  w.instrumentation, w.society_number, array_to_string(w.tags, ' ')) COLLATE pg_c_utf8 ILIKE $2)\n             AND ($3::text IS NULL OR w.tags @> ARRAY[$3])\n           ORDER BY lower(w.title), w.created_at LIMIT $4",
+  "query": "SELECT w.id, w.title, w.composer, w.arranger, w.lyricist, w.publisher, w.instrumentation, w.difficulty,\n                  w.duration_seconds, w.tags, w.society_number, w.archive_location,\n                  to_char(w.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\",\n                  (SELECT count(*) FROM notenwart.sources s WHERE s.work = w.id) AS \"sources!\",\n                  (SELECT count(*) FROM notenwart.parts p WHERE p.work = w.id) AS \"parts!\"\n           FROM notenwart.works w\n           WHERE w.organisation = $1\n             -- Upper and lower case of all letters, whatever the locale of the database.\n             AND ($2::text IS NULL OR concat_ws(E'\\n', w.title, w.composer, w.arranger, w.publisher, w.lyricist,\n                  w.instrumentation, w.society_number, array_to_string(w.tags, ' ')) COLLATE pg_c_utf8 ILIKE $2)\n             AND ($3::text IS NULL OR w.tags @> ARRAY[$3])\n             AND ($5::uuid IS NULL OR EXISTS (\n                 SELECT FROM notenwart.ensemble_works e JOIN notenwart.ensemble_members m USING (ensemble)\n                 WHERE e.work = w.id AND m.account = $5 AND m.leads))\n           ORDER BY lower(w.title), w.created_at LIMIT $4",
   "describe": {
     "columns": [
       {
@@ -159,7 +159,8 @@
         "Uuid",
         "Text",
         "Text",
-        "Int8"
+        "Int8",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -180,5 +181,5 @@
       null
     ]
   },
-  "hash": "b303fad802ad9fdf6cffd849a3343bfd6af44896f4643df6c68224567d173dfa"
+  "hash": "2ba0f6ecb702c7298aff6d5a57ef73d4469105400317c8ab0aad82fd206d0650"
 }

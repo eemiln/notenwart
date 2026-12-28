@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.account, g.part, p.label, w.id AS work, w.title\n         FROM notenwart.part_grants g JOIN notenwart.parts p ON p.id = g.part JOIN notenwart.works w ON w.id = p.work\n         WHERE g.ensemble = $1 ORDER BY lower(w.title), lower(p.label)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.part_grants",
+            "name": "account"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "part",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.part_grants",
+            "name": "part"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "work",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b7f4e0e5551b9779a87693c36c1cc8505a6c3dea6014b28ecbef0dab07ac1997"
+}

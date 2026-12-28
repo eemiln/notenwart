@@ -58,6 +58,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::UnknownSource
         | Refusal::UnknownPage
         | Refusal::UnknownPart
+        | Refusal::UnknownGrant
         | Refusal::UnknownInstrument
         | Refusal::UnknownFamily
         | Refusal::UnknownEnsemble => StatusCode::NOT_FOUND,
@@ -69,11 +70,13 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::AddressInUse
         | Refusal::NameTaken
         | Refusal::InUse
+        | Refusal::NotReady
         | Refusal::UploadedAlready(_) => StatusCode::CONFLICT,
         Refusal::MembersDoNotLead
         | Refusal::NoSuchSource
         | Refusal::NoSuchInstrument
         | Refusal::NoSuchFamily
+        | Refusal::NotGrantable
         | Refusal::IntoItself
         | Refusal::Name
         | Refusal::Address

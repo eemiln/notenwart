@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.ensemble_groups WHERE space_group = ANY ($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4b7b66351ee3ea0ef465daa0ae82e4761abb7dfe0568e99f85c035a7a1373233"
+}

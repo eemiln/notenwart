@@ -684,6 +684,75 @@ pub(crate) struct NewEnsemble {
     pub(crate) description: Option<String>,
 }
 
+/// An ensemble whoever asks is in, with the works they have parts of there.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct MyEnsemble {
+    ensemble: EnsembleView,
+    /// By title.
+    works: Vec<MyWork>,
+}
+
+impl From<service::MyEnsemble> for MyEnsemble {
+    fn from(mine: service::MyEnsemble) -> Self {
+        Self { ensemble: mine.view.into(), works: mine.works.into_iter().map(Into::into).collect() }
+    }
+}
+
+/// A work with the parts of it that whoever asks sees.
+#[derive(Debug, Serialize, ToSchema)]
+struct MyWork {
+    id: Uuid,
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    /// In the order of the instruments.
+    parts: Vec<MyPart>,
+}
+
+impl From<service::MyWork> for MyWork {
+    fn from(work: service::MyWork) -> Self {
+        let service::MyWork { id, title, composer, arranger, parts } = work;
+        Self { id, title, composer, arranger, parts: parts.into_iter().map(Into::into).collect() }
+    }
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+struct MyPart {
+    id: Uuid,
+    label: String,
+    /// How many pages it has.
+    pages: i32,
+    /// When its PDF was made.
+    #[schema(format = "date-time")]
+    updated_at: String,
+}
+
+impl From<service::MyPart> for MyPart {
+    fn from(part: service::MyPart) -> Self {
+        let service::MyPart { id, label, pages, updated_at } = part;
+        Self { id, label, pages, updated_at }
+    }
+}
+
+/// A part one member of an ensemble was granted besides those they play.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct GrantView {
+    account: Uuid,
+    /// Of the member.
+    name: String,
+    part: Uuid,
+    label: String,
+    work: Uuid,
+    title: String,
+}
+
+impl From<service::GrantView> for GrantView {
+    fn from(view: service::GrantView) -> Self {
+        let service::Granted { account, part, label, work, title } = view.granted;
+        Self { account, name: view.name, part, label, work, title }
+    }
+}
+
 /// An ensemble with who is in it and what it plays.
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct EnsembleDetail {

@@ -16,7 +16,7 @@ categories = ["multimedia"]
 aktujo-server.workspace = true
 aktujo-service.workspace = true
 kernoid-accounts.workspace = true
-kernoid-platform = { workspace = true, features = ["privacy"] }
+kernoid-platform = { workspace = true, features = ["jobs", "privacy"] }
 notenwart-core.workspace = true
 notenwart-store.workspace = true
 serde_json.workspace = true

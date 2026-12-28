@@ -61,6 +61,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/ensembles/{ensemble}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The single parts granted to members of an ensemble, for the roles admin and library and whoever leads it. */
+        get: operations["grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/ensembles/{ensemble}/grants/{account}/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Grants one more part of a work the ensemble plays to a member, for as long as both stay in it. For the roles admin and
+         *     library and whoever leads it.
+         */
+        put: operations["grant"];
+        post?: never;
+        /** Takes a single part back. */
+        delete: operations["take_back"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/ensembles/{ensemble}/members/{account}": {
         parameters: {
             query?: never;
@@ -91,7 +129,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gives works to an ensemble, all or none, for the roles admin and library and whoever leads it. */
+        /**
+         * Gives works to an ensemble, all or none, for the roles admin and library, and for whoever leads it works of the
+         *     ensembles they lead.
+         */
         post: operations["give_works"];
         delete?: never;
         options?: never;
@@ -219,6 +260,23 @@ export interface paths {
         put?: never;
         /** Sets up the library of the organisation, for an administrator of it, who becomes its first admin. */
         post: operations["set_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The music of whoever asks: their ensembles by name, with the works and parts they see there. */
+        get: operations["music"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -414,7 +472,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The works by title, for the roles admin, library and leader. */
+        /** The works by title: for the roles admin and library all of them, for a leader those of the ensembles they lead. */
         get: operations["works"];
         put?: never;
         /** Adds a work, for the roles admin and library. */
@@ -449,7 +507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A work with its files and parts, for the roles admin, library and leader. */
+        /** A work with its files and parts, for the roles admin and library and whoever leads an ensemble that plays it. */
         get: operations["work"];
         /** Writes all that is known about a work anew: what is missing is cleared. For the roles admin and library. */
         put: operations["change_work"];
@@ -560,6 +618,19 @@ export interface components {
         GivenWorks: {
             works: string[];
         };
+        /** @description A part one member of an ensemble was granted besides those they play. */
+        GrantView: {
+            /** Format: uuid */
+            account: string;
+            label: string;
+            /** @description Of the member. */
+            name: string;
+            /** Format: uuid */
+            part: string;
+            title: string;
+            /** Format: uuid */
+            work: string;
+        };
         /** @description What an import did, or would do. */
         ImportResult: {
             done: boolean;
@@ -623,6 +694,37 @@ export interface components {
              * @description The instrument that stays.
              */
             into: string;
+        };
+        /** @description An ensemble whoever asks is in, with the works they have parts of there. */
+        MyEnsemble: {
+            ensemble: components["schemas"]["EnsembleView"];
+            /** @description By title. */
+            works: components["schemas"]["MyWork"][];
+        };
+        MyPart: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /**
+             * Format: int32
+             * @description How many pages it has.
+             */
+            pages: number;
+            /**
+             * Format: date-time
+             * @description When its PDF was made.
+             */
+            updated_at: string;
+        };
+        /** @description A work with the parts of it that whoever asks sees. */
+        MyWork: {
+            arranger?: string | null;
+            composer?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description In the order of the instruments. */
+            parts: components["schemas"]["MyPart"][];
+            title: string;
         };
         NewEnsemble: {
             description?: string | null;
@@ -1133,6 +1235,132 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CandidateView"][];
                 };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    grants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+                /** @description their account */
+                account: string;
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    take_back: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+                /** @description their account */
+                account: string;
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             403: {
                 headers: {
@@ -1758,6 +1986,33 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    music: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEnsemble"][];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

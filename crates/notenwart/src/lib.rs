@@ -11,7 +11,7 @@ use kernoid_runtime::{
     error::{Context, Result},
 };
 use kernoid_store::events::EventStore;
-use notenwart_service::{Music, Service};
+use notenwart_service::{Filing, Music, Service, Upkeep};
 use tokio_util::sync::CancellationToken;
 
 /// The schema aktujo has its tables and kernoid's in unless the settings say otherwise, and the one they are in here.
@@ -65,16 +65,20 @@ pub async fn start_with(settings: Settings, program: Program, shutdown: Cancella
     let mut few = config.database.clone();
     few.max_connections = 2;
     let reading = Identity::new(EventStore::new(kernoid_store::connect(&few).await.context("the accounts")?));
-    let tables = db.clone();
+    let (tables, kept, filing) = (db.clone(), db.clone(), Filing::default());
+    let held = filing.clone();
     let program = program
         .brand(brand()?)
         // The library is the one space there is; an administrator sets it up.
         .without_own_spaces()
         .holder(move |organisations| Arc::new(Music::new(tables, reading, organisations.clone())))
+        .jobs(move |organisations| Upkeep::new(kept, organisations.clone(), held).handlers())
         .web_app(notenwart_web::PATH);
     let server = Server::start_with(settings, program, shutdown).await?;
     let kernoid = server.kernoid().context("the server has no accounts of its own")?;
-    let service = Service::new(db, kernoid.state().identity.clone(), &public_url);
+    let queue = kernoid.queue().clone();
+    Upkeep::schedule(&queue).await.context("the jobs")?;
+    let service = Service::new(db, kernoid.state().identity.clone(), queue, filing, &public_url);
     let (quick, transfers) = notenwart_api::routes(service);
     let app = server.router_with(quick.merge(notenwart_web::routes()), transfers);
     Ok((server, app))

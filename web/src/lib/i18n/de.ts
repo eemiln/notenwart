@@ -199,11 +199,28 @@ export const de: Record<string, string> = {
 	'Create': 'Anlegen',
 	'No ensembles yet.': 'Noch keine Ensembles.',
 	'You are not in an ensemble yet.': 'Du bist noch in keinem Ensemble.',
-	'Your role: {role}': 'Deine Rolle: {role}',
-	'Your ensembles': 'Deine Ensembles',
+	'My music': 'Meine Noten',
+	'Other ensembles': 'Andere Ensembles',
+	'Download {name}': '{name} herunterladen',
+	'None of its works has a part for you yet. Who leads the ensemble says what you play.':
+		'Von keinem seiner Werke gibt es schon eine Stimme für dich. Was du spielst, legt die Leitung des Ensembles fest.',
+	'Single parts': 'Einzelne Stimmen',
+	'Give one member one more part – the full score to who accompanies, or a second part to practise.':
+		'Gib einem Mitglied eine weitere Stimme – zum Begleiten die Partitur oder eine zweite Stimme zum Üben.',
+	'Take back': 'Zurücknehmen',
+	'Person': 'Person',
+	'Person …': 'Person …',
+	'Work': 'Werk',
+	'Work …': 'Werk …',
+	'Part …': 'Stimme …',
+	'Give': 'Geben',
+	'Give the ensemble members and works first.': 'Gib dem Ensemble zuerst Mitglieder und Werke.',
+	'This is being prepared for you. Try again in a moment.':
+		'Das wird gerade für dich vorbereitet. Versuch es gleich noch einmal.',
+	'The ensemble does not play this work, or this person is not in it.':
+		'Das Ensemble spielt dieses Werk nicht, oder diese Person ist nicht darin.',
+	'This part was taken back already.': 'Diese Stimme wurde schon zurückgenommen.',
 	'To the library': 'Zur Bibliothek',
-	'This version is being rebuilt: you see what your ensembles play, but not your sheet music yet.':
-		'Diese Version wird umgebaut: Du siehst, was deine Ensembles spielen, aber noch nicht deine Noten.',
 	'Welcome, {name}': 'Willkommen, {name}',
 	'You are not in the library of your organisation. Ask one of its admins to add you.':
 		'Du bist nicht in der Bibliothek deiner Organisation. Bitte einen ihrer Admins, dich aufzunehmen.',
@@ -289,8 +306,6 @@ export const de: Record<string, string> = {
 	'Edit details': 'Details bearbeiten',
 	'Delete work': 'Werk löschen',
 	'Parts': 'Stimmen',
-	'In this version only the library staff opens the files.':
-		'In dieser Version öffnet nur die Notenverwaltung die Dateien.',
 	'No parts yet. Upload a PDF, select its pages and create a part.':
 		'Noch keine Stimmen. Lade ein PDF hoch, wähle Seiten aus und leg eine Stimme an.',
 	'No parts yet.': 'Noch keine Stimmen.',

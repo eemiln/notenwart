@@ -86,6 +86,13 @@ pub enum Refusal {
     Number,
     #[error("a part has at least one page of its file, and none twice")]
     Pages,
+    /// The rule says they see it, the space not yet.
+    #[error("this is being prepared for you: try again in a moment")]
+    NotReady,
+    #[error("the ensemble plays no work with this part, or they are not in it")]
+    NotGrantable,
+    #[error("there is no such single part")]
+    UnknownGrant,
     #[error("a key has at most 10 characters")]
     Key,
     #[error("an instrument has at most 30 other names of at most 120 characters")]
@@ -144,6 +151,9 @@ impl Refusal {
             Self::Label => "label",
             Self::Number => "number",
             Self::Pages => "pages",
+            Self::NotReady => "not_ready",
+            Self::NotGrantable => "not_grantable",
+            Self::UnknownGrant => "unknown_grant",
             Self::Key => "key",
             Self::Aliases => "aliases",
             Self::PlaysTwice => "plays_twice",
@@ -166,6 +176,12 @@ pub enum Error {
     Database(#[from] notenwart_store::Error),
     #[error("an id in the tables is none")]
     Broken,
+    #[error("the jobs: {0}")]
+    Jobs(String),
+    #[error("the server is stopping")]
+    Stopped,
+    #[error("{0} documents are not shown to whom they are for; the log says which")]
+    NotShown(usize),
     #[error("a task of the server stopped: {0}")]
     Task(#[from] tokio::task::JoinError),
 }

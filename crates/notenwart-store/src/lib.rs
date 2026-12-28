@@ -8,6 +8,7 @@ pub mod ensembles;
 pub mod instruments;
 pub mod libraries;
 pub mod privacy;
+pub mod sharing;
 pub mod works;
 
 use kernoid_config::Database;

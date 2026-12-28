@@ -36,14 +36,19 @@ The accounts, sessions and documents are not in it: a notenwart answers kernoid'
 | `GET /instruments` | the instruments | everyone in the library |
 | `POST /instruments`, `PUT` and `DELETE /instruments/{instrument}`, `POST …/merge` | adds, changes, deletes, folds one into another | `admin`, `library` |
 | `/instrument-families` | the same for the families | reading everyone, else `admin`, `library` |
-| `GET /works`, `/works/suggestions`, `/works/{work}` | search with `q`, `tag` and `limit`; what was written before; a work with files and parts | `admin`, `library`, `leader` |
+| `GET /works`, `/works/{work}` | search with `q`, `tag` and `limit`; a work with files and parts | `admin`, `library`; `leader` for the works of ensembles they lead |
+| `GET /works/suggestions` | what was written about works before | `admin`, `library` |
 | `POST /works`, `PUT` and `DELETE /works/{work}` | adds, writes anew, deletes a work | `admin`, `library` |
 | `POST /works/{work}/sources?name=…` | uploads a PDF, which is the body | `admin`, `library` |
-| `GET /sources/{source}/file`, `…/pages/{page}`, `DELETE /sources/{source}` | the PDF, a picture of a page, deletes it with its parts | `admin`, `library` |
-| `POST /works/{work}/parts`, `PATCH` and `DELETE /parts/{part}`, `GET …/file` | cuts, changes, deletes a part; its PDF | `admin`, `library` |
+| `GET /sources/{source}/file`, `…/pages/{page}` | the PDF, a picture of a page | whoever sees its work |
+| `DELETE /sources/{source}` | deletes it with its parts | `admin`, `library` |
+| `POST /works/{work}/parts`, `PATCH` and `DELETE /parts/{part}` | cuts, changes, deletes a part | `admin`, `library` |
+| `GET /music` | one's own ensembles with the works and parts one sees there | everyone in the library |
+| `GET /parts/{part}/file` | the PDF of a part; right after a change it may answer 409 `not_ready` for a moment | whoever sees it |
 | `GET /ensembles`, `/ensembles/{ensemble}` | the ensembles with members and works; all for `admin` and `library`, else one's own | everyone in the library |
 | `POST /ensembles`, `DELETE /ensembles/{ensemble}` | adds, deletes one | `admin`, `library` |
 | `PUT /ensembles/{ensemble}`, `…/candidates`, `…/members/{account}`, `…/works` | name, people to add, members, works | `admin`, `library`, whoever leads it |
+| `GET /ensembles/{ensemble}/grants`, `PUT` and `DELETE …/{account}/{part}` | single parts for one member | `admin`, `library`, whoever leads it |
 
 Everything else is still to come ([RFC 0001]({{ '/rfc/0001/' | relative_url }})). Until 1.0 the API may change with every
 minor version; the [changelog]({{ '/changelog/' | relative_url }}) says how.

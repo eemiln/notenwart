@@ -7,7 +7,7 @@ pub enum Role {
     Admin,
     /// The library and every ensemble.
     Library,
-    /// Reads the library, and looks after the ensembles they lead.
+    /// Looks after the ensembles they lead, with their works.
     Leader,
     /// Sees their own parts.
     Member,
@@ -46,8 +46,8 @@ impl Role {
         matches!(self, Self::Admin | Self::Library)
     }
 
-    /// Whether they see every work, not only what they play themselves.
-    pub fn reads_library(self) -> bool {
+    /// Whether they can lead an ensemble, and see its works in full.
+    pub fn can_lead(self) -> bool {
         self != Self::Member
     }
 }

@@ -258,7 +258,7 @@ async fn files_over_the_limit_are_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn only_the_staff_changes_works_and_only_leaders_read_them() {
+async fn only_the_staff_changes_works() {
     let Some(place) = Place::new().await else { return };
     let running = place.server().await;
     let ada = running.with_library().await;
@@ -275,9 +275,21 @@ async fn only_the_staff_changes_works_and_only_leaders_read_them() {
     let cut = json!({"source": source, "label": "Horn", "pages": [1]});
     let part = running.add(&format!("/works/{work}/parts"), &library, cut.clone()).await;
 
-    for path in ["/works".to_owned(), "/works/suggestions".into(), format!("/works/{work}")] {
-        assert_eq!(running.api("GET", &path, &leader, Value::Null).await.0, StatusCode::OK, "{path}");
-        refused(&running.api("GET", &path, &member, Value::Null).await, StatusCode::FORBIDDEN, "needs_leader");
+    // Without an ensemble a leader leads nothing, and so sees nothing.
+    assert_eq!(running.api("GET", "/works", &leader, Value::Null).await, (StatusCode::OK, json!([])));
+    let one = running.api("GET", &format!("/works/{work}"), &leader, Value::Null).await;
+    refused(&one, StatusCode::NOT_FOUND, "unknown_work");
+    let staff_only = running.api("GET", "/works/suggestions", &leader, Value::Null).await;
+    refused(&staff_only, StatusCode::FORBIDDEN, "needs_staff");
+    for (path, code) in [
+        ("/works".to_owned(), "needs_leader"),
+        ("/works/suggestions".into(), "needs_staff"),
+        (format!("/works/{work}"), "needs_leader"),
+        (format!("/sources/{source}/file"), "needs_leader"),
+        (format!("/sources/{source}/pages/1"), "needs_leader"),
+    ] {
+        assert_eq!(running.api("GET", &path, &library, Value::Null).await.0, StatusCode::OK, "{path}");
+        refused(&running.api("GET", &path, &member, Value::Null).await, StatusCode::FORBIDDEN, code);
         refused(&running.api("GET", &path, &eve, Value::Null).await, StatusCode::CONFLICT, "not_set_up");
         assert_eq!(running.api("GET", &path, "", Value::Null).await.0, StatusCode::UNAUTHORIZED);
     }
@@ -285,12 +297,9 @@ async fn only_the_staff_changes_works_and_only_leaders_read_them() {
         ("POST", "/works".to_owned(), json!({"title": "B"})),
         ("PUT", format!("/works/{work}"), json!({"title": "B"})),
         ("DELETE", format!("/works/{work}"), Value::Null),
-        ("GET", format!("/sources/{source}/file"), Value::Null),
-        ("GET", format!("/sources/{source}/pages/1"), Value::Null),
         ("DELETE", format!("/sources/{source}"), Value::Null),
         ("POST", format!("/works/{work}/parts"), cut.clone()),
         ("PATCH", format!("/parts/{part}"), cut),
-        ("GET", format!("/parts/{part}/file"), Value::Null),
         ("DELETE", format!("/parts/{part}"), Value::Null),
     ] {
         for token in [&leader, &member] {
@@ -302,6 +311,14 @@ async fn only_the_staff_changes_works_and_only_leaders_read_them() {
     }
     for token in [&leader, &member] {
         refused(&running.upload(token, &work, "b.pdf", sample_pdf(1)).await, StatusCode::FORBIDDEN, "needs_staff");
+    }
+    for token in [&leader, &member] {
+        let file = running.api("GET", &format!("/parts/{part}/file"), token, Value::Null).await;
+        refused(&file, StatusCode::NOT_FOUND, "unknown_part");
+    }
+    for path in [format!("/sources/{source}/file"), format!("/sources/{source}/pages/1")] {
+        let file = running.api("GET", &path, &leader, Value::Null).await;
+        refused(&file, StatusCode::NOT_FOUND, "unknown_source");
     }
     // aktujo's own interface shows them nothing either.
     assert_eq!(documents(&running, "lib@one.example").await, (2, 0));

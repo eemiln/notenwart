@@ -9,9 +9,9 @@ use aktujo_service::{
     Acting, Adding, AppError, Change, DocumentId, NewFile, Persons, Sha256Hash, Workspace, add_document_with,
     add_version_with, fetching,
 };
-use notenwart_store::works;
+use notenwart_store::sharing;
 
-use crate::{Error, Here, Result, Service, blocking, parsed};
+use crate::{Error, Here, Result, Service, blocking, parsed, sharing::staff_only};
 
 const PDF: &str = "application/pdf";
 
@@ -59,6 +59,7 @@ impl Service {
 
     /// Takes a document out of the bin if it is there. While [`Self::filing`] is held.
     pub(crate) async fn keep_document(&self, here: &Here, document: DocumentId) -> Result<()> {
+        sharing::unbin(&self.db, &[document.to_string()]).await?;
         let space = here.space.clone();
         blocking(&here.caller, move |organisation, account| {
             let mut workspace = organisation.act_as(account)?;
@@ -72,35 +73,36 @@ impl Service {
         .await
     }
 
-    /// Puts documents into the bin that nothing in the tables names any more. While [`Self::filing`] is held. What was
-    /// asked for is done by then: if this fails, documents stay that nobody needs, and the log says which.
+    /// Puts documents into the bin that the tables say belong there ([`sharing::bin`]), and shows them to the staff
+    /// alone. While [`Self::filing`] is held. What was asked for is done by then: if this fails, the next
+    /// [`crate::Upkeep`] makes it good.
     pub(crate) async fn drop_documents(&self, here: &Here, documents: Vec<String>) {
-        if let Err(error) = self.try_drop(here, &documents).await {
+        if !documents.is_empty()
+            && let Err(error) = self.try_drop(here, &documents).await
+        {
             tracing::error!(%error, ?documents, "documents nothing names any more were not put into the bin");
         }
+        self.share(here).await;
     }
 
     async fn try_drop(&self, here: &Here, documents: &[String]) -> Result<()> {
-        let used = works::in_use(&self.db, documents).await?;
-        let mut unused: Vec<DocumentId> = Vec::new();
-        for document in documents.iter().filter(|document| !used.contains(document)) {
-            unused.push(parsed(document)?);
-        }
-        if unused.is_empty() {
-            return Ok(());
-        }
-        let space = here.space.clone();
+        let mut unused: Vec<DocumentId> = documents.iter().map(|document| parsed(document)).collect::<Result<_>>()?;
+        let (space, staff) = (here.space.clone(), staff_only(&here.staff));
         blocking(&here.caller, move |organisation, account| {
             let mut workspace = organisation.act_as(account)?;
             // One that was purged through aktujo is not there any more.
             unused.retain(|document| workspace.document(&space, document).is_ok());
-            let changes: Vec<_> = unused.into_iter().map(|document| (document, Change::Trash)).collect();
+            let gone =
+                |document: DocumentId| [(document.clone(), Change::Audience(staff.clone())), (document, Change::Trash)];
+            let changes: Vec<_> = unused.into_iter().flat_map(gone).collect();
             workspace.change(&space, &changes).map_err(|refused| Error::from(refused.error))?;
             drop(workspace);
             organisation.syncer().wake();
             Ok(())
         })
-        .await
+        .await?;
+        sharing::are_binned(&self.db, documents).await?;
+        Ok(())
     }
 
     /// The bytes of a document: the version with this hash, or the newest.

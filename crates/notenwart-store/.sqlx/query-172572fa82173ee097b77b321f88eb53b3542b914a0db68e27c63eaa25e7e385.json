@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.part_grants WHERE ensemble = $1 AND account = $2 AND part = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "172572fa82173ee097b77b321f88eb53b3542b914a0db68e27c63eaa25e7e385"
+}

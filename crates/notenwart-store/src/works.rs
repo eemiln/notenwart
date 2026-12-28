@@ -79,13 +79,15 @@ pub struct Used {
     pub value: String,
 }
 
-/// Works by title. `pattern` is one for LIKE, over everything a list shows as text.
+/// Works by title – with `leader`, only those of the ensembles this account leads. `pattern` is one for LIKE, over
+/// everything a list shows as text.
 pub async fn list(
     db: impl PgExecutor<'_>,
     organisation: Uuid,
     pattern: Option<&str>,
     tag: Option<&str>,
     limit: Option<i64>,
+    leader: Option<Uuid>,
 ) -> Result<Vec<Listed>> {
     sqlx::query_as!(
         Listed,
@@ -100,11 +102,15 @@ pub async fn list(
              AND ($2::text IS NULL OR concat_ws(E'\n', w.title, w.composer, w.arranger, w.publisher, w.lyricist,
                   w.instrumentation, w.society_number, array_to_string(w.tags, ' ')) COLLATE pg_c_utf8 ILIKE $2)
              AND ($3::text IS NULL OR w.tags @> ARRAY[$3])
+             AND ($5::uuid IS NULL OR EXISTS (
+                 SELECT FROM notenwart.ensemble_works e JOIN notenwart.ensemble_members m USING (ensemble)
+                 WHERE e.work = w.id AND m.account = $5 AND m.leads))
            ORDER BY lower(w.title), w.created_at LIMIT $4"#,
         organisation,
         pattern,
         tag,
-        limit
+        limit,
+        leader
     )
     .fetch_all(db)
     .await
@@ -209,19 +215,6 @@ pub async fn documents(db: impl PgExecutor<'_>, work: Uuid) -> Result<Vec<String
            UNION SELECT document FROM notenwart.parts WHERE work = $1
            UNION SELECT document FROM notenwart.recordings WHERE work = $1"#,
         work
-    )
-    .fetch_all(db)
-    .await
-}
-
-/// Those of the documents that anything in the tables still names.
-pub async fn in_use(db: impl PgExecutor<'_>, documents: &[String]) -> Result<Vec<String>> {
-    sqlx::query_scalar!(
-        r#"SELECT document AS "document!" FROM notenwart.sources WHERE document = ANY ($1)
-           UNION SELECT document FROM notenwart.parts WHERE document = ANY ($1)
-           UNION SELECT document FROM notenwart.recordings WHERE document = ANY ($1)
-           UNION SELECT logo FROM notenwart.ensembles WHERE logo = ANY ($1)"#,
-        documents
     )
     .fetch_all(db)
     .await
