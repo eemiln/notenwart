@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pages, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\"\n           FROM notenwart.annotations WHERE account = $1 AND part = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pages",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "notenwart.annotations",
+            "name": "pages"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "4a6b82e53428da32bc8fc9ed9196d9f76a994a5e12f9361edccbd54f47025723"
+}

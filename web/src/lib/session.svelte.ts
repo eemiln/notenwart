@@ -3,6 +3,7 @@
 import { api, endSession, message, signIn, type Role, type Status } from './api/index.js';
 import { notify } from './dialog.svelte.js';
 import { t } from './i18n/index.svelte.js';
+import { sendAll } from './markings.svelte.js';
 import { offline, remember, remembered, signedOut, sync } from './offline.svelte.js';
 
 export const session = $state<{
@@ -22,6 +23,7 @@ export async function loadSession() {
 		session.status = data ?? null;
 		// Without a session the browser is on its way to the sign-in page.
 		session.error = data || response.status === 401 ? '' : message(error);
+		if (data?.library) await sendAll().catch(() => {});
 		if (data?.library && offline.ensembles.length) {
 			const music = await api.GET('/notenwart/api/v1/music');
 			if (music.data) await sync(music.data);

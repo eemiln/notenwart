@@ -31,6 +31,9 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
 - Programmes are back: works and breaks in one order with start times, the running order for printing, and the set list
   for a performing rights society as print and CSV. Under "My music" only those still to come are listed; past ones stay
   with the ensemble.
+- Writing on parts is back: pens and a highlighter, for oneself or, by whoever leads, for everyone who plays the part. It works
+  without a connection. What two devices or two leaders write at the same time stays, both of it; before, the last one won.
+  A pen writes while the hand rests on the screen, and one writes zoomed in. "Print / PDF" has the markings on it.
 - Logos are back, for the library and for ensembles, with a symbol on a colour as the smaller way. People choose their
   picture with their account; an admin decides under "Settings" whether the library shows them.
 - Members do not learn who else is in the library, whichever interface they ask: aktujo's list of members and kernoid's list

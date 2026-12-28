@@ -4,6 +4,7 @@
 	import { api, API, message, type MyEnsemble } from '#lib/api/index.js';
 	import Viewer from '#lib/components/Viewer.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
+	import { Markings } from '#lib/markings.svelte.js';
 	import * as kept from '#lib/kept.js';
 	import { by, forget } from '#lib/offline.svelte.js';
 	import { Pdf } from '#lib/pdf.js';
@@ -12,6 +13,8 @@
 
 	interface Opened {
 		pdf: Pdf;
+		markings: Markings;
+		printed?: string;
 		title: string;
 		subtitle: string;
 	}
@@ -51,7 +54,7 @@
 			.catch(() => null);
 		if (!asked || asked.response.status >= 500) {
 			if (!here) throw new Refused(t('The server does not answer, and this part is not kept on this device.'));
-			return show(await fromDevice(part), here.title, [here.label, here.by]);
+			return show(part, await fromDevice(part), here.title, [here.label, here.by]);
 		}
 		const { data, error: failure } = asked;
 		if (!data) {
@@ -60,7 +63,7 @@
 			throw new Refused(message(failure));
 		}
 		const file = here?.updated_at === data.updated_at ? await fromDevice(part) : await fromServer(part);
-		return show(file, data.title, [data.label, by(data)]);
+		return { ...(await show(part, file, data.title, [data.label, by(data)])), printed: `${API}/parts/${part}/marked` };
 	}
 
 	async function fromDevice(part: string): Promise<ArrayBuffer> {
@@ -74,8 +77,9 @@
 		return response.arrayBuffer();
 	}
 
-	async function show(file: ArrayBuffer, title: string, about: string[]): Promise<Opened> {
-		return { pdf: await Pdf.open(file), title, subtitle: about.filter(Boolean).join(' · ') };
+	async function show(part: string, file: ArrayBuffer, title: string, about: string[]): Promise<Opened> {
+		const [pdf, markings] = await Promise.all([Pdf.open(file), Markings.open(part)]);
+		return { pdf, markings, title, subtitle: about.filter(Boolean).join(' · ') };
 	}
 
 	// Coming from an ensemble, its next piece follows the last page; from a concert, the next played there.

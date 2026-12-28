@@ -1983,6 +1983,314 @@
         }
       }
     },
+    "/notenwart/api/v1/parts/{part}/marked": {
+      "get": {
+        "tags": [
+          "works"
+        ],
+        "summary": "The PDF of a part with what is written on it, for printing.",
+        "operationId": "marked",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "path",
+            "description": "the part",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "own",
+            "in": "query",
+            "description": "One's own; they are if this is missing.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "shared",
+            "in": "query",
+            "description": "Those for the ensembles; they are if this is missing.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "description": "To save it, not to show it.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/parts/{part}/markings": {
+      "get": {
+        "tags": [
+          "works"
+        ],
+        "summary": "What is written on a part, for whoever sees it: one's own first, then for each ensemble one sees it through.",
+        "operationId": "markings",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "path",
+            "description": "the part",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LayerView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "works"
+        ],
+        "summary": "Writes on a part for oneself. If it was changed since – on another device –, nothing is written: `changed`.",
+        "operationId": "write",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "path",
+            "description": "the part",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMarkings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/parts/{part}/markings/{ensemble}": {
+      "put": {
+        "tags": [
+          "works"
+        ],
+        "summary": "Writes on a part for everyone who plays it in an ensemble, for the roles admin and library and whoever leads it. If it\nwas changed since, nothing is written: `changed`.",
+        "operationId": "write_shared",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "path",
+            "description": "the part",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMarkings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/people": {
       "get": {
         "tags": [
@@ -3893,6 +4201,58 @@
           "de"
         ]
       },
+      "LayerView": {
+        "type": "object",
+        "description": "What is written on a part for one circle of people.",
+        "required": [
+          "edits",
+          "pages"
+        ],
+        "properties": {
+          "edits": {
+            "type": "boolean",
+            "description": "Whether whoever asks may change it."
+          },
+          "ensemble": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The ensemble whose players see it; null for one's own."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Of the ensemble."
+          },
+          "pages": {
+            "type": "object",
+            "description": "Strokes by page, from 1.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Stroke"
+              }
+            },
+            "propertyNames": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Null as long as nobody wrote anything."
+          }
+        }
+      },
       "LibraryView": {
         "type": "object",
         "description": "The library, for someone in it.",
@@ -4019,6 +4379,14 @@
           },
           "label": {
             "type": "string"
+          },
+          "marked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When something was last written on it that whoever asks sees; null if there is nothing."
           },
           "pages": {
             "type": "integer",
@@ -4246,6 +4614,37 @@
               "null"
             ],
             "description": "An emoji."
+          }
+        }
+      },
+      "NewMarkings": {
+        "type": "object",
+        "description": "Everything someone writes on a part for one circle of people.",
+        "required": [
+          "pages"
+        ],
+        "properties": {
+          "pages": {
+            "type": "object",
+            "description": "Strokes by page, from 1; at most 5000.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Stroke"
+              }
+            },
+            "propertyNames": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `updated_at` of what it was written on, null if there was nothing."
           }
         }
       },
@@ -5155,6 +5554,47 @@
             "description": "Whether the organisation has a library."
           }
         }
+      },
+      "Stroke": {
+        "type": "object",
+        "required": [
+          "tool",
+          "colour",
+          "width",
+          "points"
+        ],
+        "properties": {
+          "colour": {
+            "type": "string",
+            "description": "As in CSS, `#rrggbb`."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Shares of the page across and down, from its top left corner; at most 2000."
+          },
+          "tool": {
+            "$ref": "#/components/schemas/StrokeTool"
+          },
+          "width": {
+            "type": "number",
+            "format": "double",
+            "description": "A share of the width of the page, at most 0.05."
+          }
+        }
+      },
+      "StrokeTool": {
+        "type": "string",
+        "enum": [
+          "pen",
+          "highlighter"
+        ]
       },
       "SuggestionsView": {
         "type": "object",

@@ -20,6 +20,8 @@ pub struct Visible {
     pub pages: i32,
     /// When its PDF was made, as in RFC 3339.
     pub updated_at: String,
+    /// When something was last written on it that they see, as in RFC 3339.
+    pub marked_at: Option<String>,
 }
 
 /// The parts an account sees through its ensembles, by title and in the order of the instruments; `leads`: whether its
@@ -29,7 +31,12 @@ pub async fn visible(db: impl PgExecutor<'_>, organisation: Uuid, account: Uuid,
         Visible,
         r#"SELECT v.ensemble AS "ensemble!", w.id AS work, w.title, w.composer, w.arranger, p.id AS part, p.label,
                   cardinality(p.pages) AS "pages!",
-                  to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updated_at!"
+                  to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updated_at!",
+                  to_char(greatest(
+                      (SELECT a.updated_at FROM notenwart.annotations a WHERE a.account = v.account AND a.part = p.id),
+                      (SELECT s.updated_at FROM notenwart.shared_annotations s
+                       WHERE s.ensemble = v.ensemble AND s.part = p.id)
+                  ) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS marked_at
            FROM notenwart.visible_parts v JOIN notenwart.parts p ON p.id = v.part
                 JOIN notenwart.works w ON w.id = p.work
                 LEFT JOIN notenwart.instruments i ON i.id = p.instrument

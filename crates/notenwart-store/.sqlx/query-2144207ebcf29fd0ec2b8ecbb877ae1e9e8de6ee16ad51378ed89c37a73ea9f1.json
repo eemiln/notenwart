@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.shared_annotations AS a (ensemble, part, pages, updated_by) VALUES ($1, $2, $3, $4)\n           ON CONFLICT (ensemble, part) DO UPDATE\n           SET pages = excluded.pages, updated_by = excluded.updated_by,\n               updated_at = greatest(now(), a.updated_at + interval '1 microsecond')\n           WHERE to_char(a.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') = $5\n           RETURNING to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"at!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2144207ebcf29fd0ec2b8ecbb877ae1e9e8de6ee16ad51378ed89c37a73ea9f1"
+}

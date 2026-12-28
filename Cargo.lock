@@ -3936,6 +3936,7 @@ name = "notenwart-core"
 version = "0.1.0"
 dependencies = [
  "lopdf",
+ "serde",
  "thiserror",
  "uuid",
 ]

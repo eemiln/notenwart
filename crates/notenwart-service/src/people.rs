@@ -14,7 +14,10 @@ use notenwart_core::{
     Role,
     import::{MAX_ROWS, Standing},
 };
-use notenwart_store::ensembles::{self, Plays};
+use notenwart_store::{
+    ensembles::{self, Plays},
+    markings,
+};
 use uuid::Uuid;
 
 use crate::{Error, Here, Refusal, Result, Service, blocking, person_of, role, role_of, uuid, valid_name};
@@ -213,6 +216,7 @@ impl Service {
         let mut tx = self.db.begin().await?;
         for account in &people {
             ensembles::leave_all(&mut *tx, here.id, *account).await?;
+            markings::forget(&mut *tx, here.id, *account).await?;
         }
         tx.commit().await?;
         let (space, staff) = (here.space.clone(), here.staff.clone());

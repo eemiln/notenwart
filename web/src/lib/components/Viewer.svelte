@@ -3,8 +3,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import type { Stroke } from '#lib/api/index.js';
 	import { t } from '#lib/i18n/index.svelte.js';
+	import type { Markings } from '#lib/markings.svelte.js';
 	import { Closed, type Pdf } from '#lib/pdf.js';
+	import { hit, pens, thin, toPage, widths, type Pages, type Point, type Tool } from '#lib/strokes.js';
 	import {
 		clampStep,
 		defaultMode,
@@ -24,6 +27,7 @@
 	} from '#lib/viewer.js';
 	import Icon from './Icon.svelte';
 	import Sheet, { type Detail } from './Sheet.svelte';
+	import WritingTools from './WritingTools.svelte';
 
 	interface Neighbour {
 		label: string;
@@ -37,9 +41,13 @@
 		atEnd?: boolean;
 		previous?: Neighbour | null;
 		next?: Neighbour | null;
+		/** What is written on it; without, nobody writes. */
+		markings?: Markings;
+		/** Where the PDF with the markings is. */
+		printed?: string;
 		onclose: () => void;
 	}
-	let { pdf, title, subtitle, atEnd = false, previous = null, next = null, onclose }: Props = $props();
+	let { pdf, title, subtitle, markings, printed, atEnd = false, previous = null, next = null, onclose }: Props = $props();
 
 	const MODE = 'notenwart.viewer.mode';
 	/** Around a page, in pixels. */
@@ -186,11 +194,15 @@
 		else previous?.go();
 	}
 
-	function setMode(chosen: Mode) {
+	function lay(chosen: Mode) {
 		const page = readingPage(shown);
 		mode = chosen;
 		zoom = unzoomed;
 		to(clampStep(chosen, stepForPage(chosen, page, pages), pages));
+	}
+
+	function setMode(chosen: Mode) {
+		lay(chosen);
 		localStorage.setItem(MODE, chosen);
 	}
 
@@ -203,11 +215,17 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
+		if (tool && (event.metaKey || event.ctrlKey) && event.key === 'z') {
+			event.preventDefault();
+			return undo();
+		}
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
+		if (event.target instanceof HTMLSelectElement) return;
 		// A pedal turns pages wherever the focus is; a focused button keeps the keys that press it.
 		const press = event.key === 'Enter' || event.key === ' ';
 		if (press && event.target instanceof HTMLButtonElement) return;
 		if (event.key === 'Tab') return show(true);
+		if (event.key === 'Escape' && tool) return writing(false);
 		if (event.key === 'Escape' && !document.fullscreenElement) return onclose();
 		const middle = { x: width / 2, y: height / 2 };
 		if (event.key === '+' || event.key === '-')
@@ -217,6 +235,95 @@
 		if (!way) return;
 		event.preventDefault();
 		if (!event.repeat) turn(way);
+	}
+
+	// Writing: one finger or a pen draws, two fingers still zoom and move.
+	let tool = $state.raw<Tool | null>(null);
+	let target = $state<string | null>(null);
+	let shared = $state(true);
+	let line = $state.raw<{ page: number; points: Point[] } | null>(null);
+	let undone = $state.raw<{ target: string | null; page: number; before: Stroke[]; after: Stroke[] }[]>([]);
+	/** The finger or pen that writes. */
+	let writes: number | null = null;
+	/** Whoever has a pen rests their hand on the screen. */
+	let penned = false;
+	let back: Mode | null = null;
+
+	const layers = $derived(markings?.layers ?? []);
+	const editable = $derived(layers.filter((layer) => layer.ensemble && layer.edits));
+	const hasShared = $derived(layers.some((layer) => layer.ensemble && Object.keys(layer.pages).length));
+	const written = $derived(layers.find((layer) => (layer.ensemble ?? null) === target)?.pages ?? {});
+
+	/** What is written on a page, one's own on top. */
+	function strokes(page: number): Stroke[] {
+		const seen = layers.filter((layer) => !layer.ensemble || shared || (tool && layer.ensemble === target));
+		const all = seen.toReversed().flatMap((layer) => layer.pages[page] ?? []);
+		return line?.page === page && tool && tool !== 'eraser' ? [...all, stroke(tool, line.points)] : all;
+	}
+	const stroke = (pen: Exclude<Tool, 'eraser'>, points: Point[]): Stroke => ({ ...pen, width: widths[pen.tool], points });
+
+	function write(page: number, after: Stroke[]) {
+		undone = [...undone, { target, page, before: written[page] ?? [], after }];
+		markings?.write(target, { ...written, [page]: after } satisfies Pages);
+	}
+
+	/** Takes back what was done last, and only that: strokes that came from elsewhere since stay. */
+	function undo() {
+		const last = undone.at(-1);
+		if (!last) return;
+		undone = undone.slice(0, -1);
+		target = last.target;
+		const now = written[last.page] ?? [];
+		const [was, is] = [last.before, last.after].map((strokes) => new Set(strokes.map((one) => JSON.stringify(one))));
+		const kept = now.filter((one) => was?.has(JSON.stringify(one)) || !is?.has(JSON.stringify(one)));
+		const there = new Set(now.map((one) => JSON.stringify(one)));
+		const again = last.before.filter((one) => !is?.has(JSON.stringify(one)) && !there.has(JSON.stringify(one)));
+		markings?.write(last.target, { ...written, [last.page]: [...kept, ...again] });
+	}
+
+	function writing(on: boolean) {
+		tool = on ? (pens[0] ?? null) : null;
+		if (!on) markings?.flush();
+		line = null;
+		writes = null;
+		if (on && mode === 'half') {
+			// Of a half page one would not know where one writes.
+			back = mode;
+			lay('single');
+		} else if (!on && back) {
+			lay(back);
+			back = null;
+		}
+		show(true);
+	}
+
+	/** Where on which page. */
+	function paper(event: PointerEvent, page?: number): { page: number; at: Point; aspect: number } | null {
+		const sheets = [...stage.querySelectorAll<HTMLElement>('[data-page]')];
+		for (const sheet of sheets) {
+			const { left, top, right, bottom, width, height } = sheet.getBoundingClientRect();
+			const { clientX: x, clientY: y } = event;
+			const number = Number(sheet.dataset.page);
+			if (page ? page !== number : x < left || x > right || y < top || y > bottom) continue;
+			return { page: number, at: toPage(x - left, y - top, width, height), aspect: height / width };
+		}
+		return null;
+	}
+
+	function draws(event: PointerEvent, begins: boolean) {
+		const on = paper(event, begins ? undefined : line?.page);
+		if (!on || !tool) return;
+		if (tool === 'eraser') {
+			const there = written[on.page] ?? [];
+			const index = hit(there, on.at, on.aspect);
+			if (index >= 0) write(on.page, there.toSpliced(index, 1));
+		} else if (begins) line = { page: on.page, points: [on.at] };
+		else if (line) {
+			// Between two events a pen is in more places; some browsers name none at all.
+			const all = event.getCoalescedEvents?.() ?? [];
+			const points = (all.length ? all : [event]).map((one) => paper(one, on.page)?.at ?? on.at);
+			line = { ...line, points: [...line.points, ...points] };
+		}
 	}
 
 	/** Where each finger is, and where the only one began. */
@@ -232,12 +339,18 @@
 		stage.setPointerCapture(event.pointerId);
 		fingers.set(event.pointerId, place(event));
 		began = fingers.size === 1 ? place(event) : null;
+		if (!tool) return;
+		penned ||= event.pointerType === 'pen';
+		writes = fingers.size === 1 && !(penned && event.pointerType === 'touch') ? event.pointerId : null;
+		line = null;
+		if (writes !== null) draws(event, true);
 	}
 	function onpointermove(event: PointerEvent) {
 		const before = fingers.get(event.pointerId);
 		if (!before) return;
 		const now = place(event);
 		fingers.set(event.pointerId, now);
+		if (writes === event.pointerId) return draws(event, false);
 		const other = [...fingers].find(([id]) => id !== event.pointerId)?.[1];
 		if (other) {
 			const apart = (at: { x: number; y: number }) => Math.max(10, Math.hypot(at.x - other.x, at.y - other.y));
@@ -248,6 +361,13 @@
 	}
 	function onpointerup(event: PointerEvent) {
 		if (!fingers.delete(event.pointerId) || !began) return;
+		if (tool) {
+			if (writes === event.pointerId && line && tool !== 'eraser')
+				write(line.page, [...(written[line.page] ?? []), stroke(tool, thin(line.points))]);
+			line = null;
+			writes = null;
+			return;
+		}
 		const now = place(event);
 		const [dx, dy] = [now.x - began.x, now.y - began.y];
 		began = null;
@@ -260,6 +380,8 @@
 	function onpointercancel(event: PointerEvent) {
 		fingers.delete(event.pointerId);
 		began = null;
+		line = null;
+		writes = null;
 	}
 	function onwheel(event: WheelEvent) {
 		event.preventDefault();
@@ -286,12 +408,16 @@
 		};
 		const changed = () => (fullscreen = document.fullscreenElement !== null);
 		void wake();
+		const flush = () => markings?.flush();
+		addEventListener('online', flush);
 		document.addEventListener('visibilitychange', wake);
 		document.addEventListener('fullscreenchange', changed);
 		changed();
 		return () => {
 			gone = true;
 			clearTimeout(hiding);
+			flush();
+			removeEventListener('online', flush);
 			void lock?.release();
 			document.removeEventListener('visibilitychange', wake);
 			document.removeEventListener('fullscreenchange', changed);
@@ -318,12 +444,14 @@
 		broken={broken.has(page)}
 		detail={details[page]}
 		{topHalf}
+		strokes={strokes(page)}
 	/>
 {/snippet}
 
 <div class="viewer" bind:this={viewer} tabindex="-1" role="dialog" aria-modal="true" aria-label={title}>
 	<div
 		class="stage"
+		class:writing={tool}
 		bind:this={stage}
 		bind:clientWidth={width}
 		bind:clientHeight={height}
@@ -349,7 +477,7 @@
 		{/if}
 	</div>
 
-	<div class="bar top" class:hidden={!controls} inert={!controls}>
+	<div class="bar top" class:hidden={!controls || tool} inert={!controls || !!tool}>
 		<button class="icon" onclick={onclose} title={t('Close')}><Icon name="x" label={t('Close')} /></button>
 		<div class="title">
 			<strong>{title}</strong>
@@ -365,6 +493,23 @@
 				{/each}
 			</div>
 		{/if}
+		{#if hasShared}
+			<button aria-pressed={shared} title={t('Markings shared by the leaders')} onclick={() => (shared = !shared)}
+				>{t('Leaders’ markings')}</button
+			>
+		{/if}
+		{#if layers.length}
+			<button onclick={() => writing(true)}><Icon name="edit" /> {t('Annotate')}</button>
+		{/if}
+		{#if printed}
+			<a
+				class="button"
+				href="{printed}{shared ? '' : '?shared=false'}"
+				target="_blank"
+				rel="noopener"
+				title={t('The part with the annotations shown, as a PDF to print or keep')}>{t('Print / PDF')}</a
+			>
+		{/if}
 		{#if document.fullscreenEnabled}
 			<button
 				onclick={() => {
@@ -375,7 +520,22 @@
 		{/if}
 	</div>
 
-	<div class="bar bottom" class:hidden={!controls} inert={!controls}>
+	{#if tool}
+		<div class="bar bottom">
+			<WritingTools
+				bind:tool
+				bind:target
+				{editable}
+				position={describe(shown, pages)}
+				waiting={markings?.waiting ?? false}
+				onundo={undone.length ? undo : undefined}
+				onturn={(way) => (way === 'next' ? step < stepCount(mode, pages) - 1 : step > 0) && turn(way)}
+				ondone={() => writing(false)}
+			/>
+		</div>
+	{/if}
+
+	<div class="bar bottom" class:hidden={!controls || tool} inert={!controls || !!tool}>
 		<span>
 			{#if previous}<button onclick={previous.go}><Icon name="chevronLeft" /> {previous.label}</button>{/if}
 		</span>
@@ -402,6 +562,11 @@
 		overflow: hidden;
 		touch-action: none;
 		outline: none;
+	}
+	/* Room for the tools. */
+	.writing {
+		bottom: 3.6rem;
+		cursor: crosshair;
 	}
 	.pages {
 		position: absolute;
@@ -461,13 +626,13 @@
 			transition: none;
 		}
 	}
-	.bar button {
+	.bar :global(:is(button, .button)) {
 		min-height: 2.5rem;
 		background: rgb(255 255 255 / 0.12);
 		border-color: rgb(255 255 255 / 0.2);
 		color: #fff;
 	}
-	.bar button[aria-pressed='true'] {
+	.bar :global(button[aria-pressed='true']) {
 		background: #d9a441;
 		border-color: #d9a441;
 		color: #121a2b;

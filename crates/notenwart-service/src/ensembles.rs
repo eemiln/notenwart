@@ -74,6 +74,8 @@ pub struct MyPart {
     pub pages: i32,
     /// When its PDF was made, as in RFC 3339.
     pub updated_at: String,
+    /// When something was last written on it that they see, as in RFC 3339.
+    pub marked_at: Option<String>,
 }
 
 /// Someone who can be put into an ensemble.
@@ -308,7 +310,13 @@ impl Service {
         }
         for seen in sharing::visible(&self.db, here.id, me, here.role.can_lead()).await? {
             let Some(ensemble) = mine.iter_mut().find(|mine| mine.view.ensemble.id == seen.ensemble) else { continue };
-            let part = MyPart { id: seen.part, label: seen.label, pages: seen.pages, updated_at: seen.updated_at };
+            let part = MyPart {
+                id: seen.part,
+                label: seen.label,
+                pages: seen.pages,
+                updated_at: seen.updated_at,
+                marked_at: seen.marked_at,
+            };
             // They come in the order of the works.
             match ensemble.works.last_mut().filter(|work| work.id == seen.work) {
                 Some(work) => work.parts.push(part),

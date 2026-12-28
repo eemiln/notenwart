@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use axum::http::StatusCode;
 use common::{Place, Running, page_widths, refused, sample_pdf, until};
 use kernoid_platform::jobs::kernoid_jobs::NewJob;
+use lopdf::Document;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgConnection};
 
@@ -497,5 +498,103 @@ async fn the_bin_is_emptied_after_a_month() {
     })
     .await;
     assert!(there(&band, "ada", &documents[1]).await);
+    band.end().await;
+}
+
+/// Strokes on the first page, each in its colour.
+fn strokes(colours: &[&str]) -> Value {
+    let stroke = |colour| json!({"tool": "pen", "colour": colour, "width": 0.004, "points": [[0.1, 0.1], [0.4, 0.2]]});
+    json!({"1": colours.iter().map(stroke).collect::<Vec<_>>()})
+}
+
+const RED: &str = "#ff0000";
+const BLUE: &str = "#0000ff";
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_written_on_a_part_is_for_those_who_play_it() {
+    let Some(mut band) = Band::new().await else { return };
+    band.is_in_step(&[LEA, HANA, HUGO, TINA]).await;
+    let horn = format!("/parts/{}/markings", band.parts["Horn 1"]);
+    let shared = format!("{horn}/{}", band.ensemble);
+
+    // For oneself, and nobody else sees it: not the leader and not the staff.
+    let write = |pages: Value, since: Value| json!({"pages": pages, "since": since});
+    let (status, mine) =
+        band.running.api("PUT", &horn, &band.tokens["hana"], write(strokes(&[RED]), Value::Null)).await;
+    assert_eq!(status, StatusCode::OK, "{mine}");
+    for (name, layers) in [("hana", 2), ("hugo", 2), ("lea", 2), ("lib", 2)] {
+        let (_, seen) = band.running.api("GET", &horn, &band.tokens[name], Value::Null).await;
+        assert_eq!(seen.as_array().unwrap().len(), layers, "{name}");
+        assert_eq!(seen[0]["pages"] == strokes(&[RED]), name == "hana", "{name}: {seen}");
+        assert_eq!(seen[1]["edits"], ["lea", "lib"].contains(&name), "{name}: {seen}");
+    }
+
+    // For everyone who plays it: written by whoever leads, and the staff.
+    let answer = band.running.api("PUT", &shared, &band.tokens["hana"], write(strokes(&[BLUE]), Value::Null)).await;
+    refused(&answer, StatusCode::FORBIDDEN, "needs_leading");
+    let (status, first) =
+        band.running.api("PUT", &shared, &band.tokens["lea"], write(strokes(&[BLUE]), Value::Null)).await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    for name in ["hana", "hugo"] {
+        let (_, seen) = band.running.api("GET", &horn, &band.tokens[name], Value::Null).await;
+        assert_eq!(seen[1]["pages"], strokes(&[BLUE]), "{name}");
+    }
+    // Only on what is there: one of two devices looks again.
+    let since = first["updated_at"].clone();
+    for old in [Value::Null, json!("2026-01-01T00:00:00.000000Z")] {
+        let answer = band.running.api("PUT", &shared, &band.tokens["lib"], write(strokes(&[]), old)).await;
+        refused(&answer, StatusCode::CONFLICT, "changed");
+    }
+    let (status, _) = band.running.api("PUT", &shared, &band.tokens["lib"], write(strokes(&[BLUE, BLUE]), since)).await;
+    assert_eq!(status, StatusCode::OK);
+    let answer = band.running.api("PUT", &horn, &band.tokens["hugo"], write(strokes(&["red"]), Value::Null)).await;
+    refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "markings");
+
+    // On paper: one's own, the shared, or both.
+    let printed = async |name: &str, query: &str| {
+        let path = format!("/parts/{}/marked{query}", band.parts["Horn 1"]);
+        let (status, _, bytes) = band.running.file(&path, &band.tokens[name]).await;
+        assert_eq!(status, StatusCode::OK, "{name} {query}");
+        let document = Document::load_mem(&bytes).unwrap();
+        let content = document.get_page_content(document.get_pages()[&1]);
+        let content = String::from_utf8_lossy(&content).into_owned();
+        [content.matches("1.000 0.000 0.000 RG").count(), content.matches("0.000 0.000 1.000 RG").count()]
+    };
+    assert_eq!(printed("hana", "").await, [1, 2]);
+    assert_eq!(printed("hana", "?own=false").await, [0, 2]);
+    assert_eq!(printed("hana", "?shared=false").await, [1, 0]);
+    assert_eq!(printed("hugo", "").await, [0, 2]);
+
+    // Whoever does not see the part sees nothing on it and writes nothing.
+    let marked = format!("/parts/{}/marked", band.parts["Horn 1"]);
+    let nothing = async |band: &Band, name: &str| {
+        for (method, path) in [("GET", &horn), ("GET", &marked), ("PUT", &horn), ("PUT", &shared)] {
+            let body = if method == "PUT" { write(strokes(&[RED]), Value::Null) } else { Value::Null };
+            let answer = band.running.api(method, path, &band.tokens[name], body).await;
+            refused(&answer, StatusCode::NOT_FOUND, "unknown_part");
+        }
+    };
+    for name in ["tina", "sam", "nora", "otto"] {
+        nothing(&band, name).await;
+    }
+    // Neither does who plays it no more; what was theirs comes back with the part.
+    band.member("hana", false, &[]).await;
+    nothing(&band, "hana").await;
+    band.member("hana", false, &[("Test horn", Some(1))]).await;
+    let (_, seen) = band.running.api("GET", &horn, &band.tokens["hana"], Value::Null).await;
+    assert_eq!(seen[0]["pages"], strokes(&[RED]));
+    // Whoever leads no more does not write for others.
+    band.member("lea", false, &[("Test horn", None)]).await;
+    let answer = band.running.api("PUT", &shared, &band.tokens["lea"], write(strokes(&[]), Value::Null)).await;
+    refused(&answer, StatusCode::FORBIDDEN, "needs_leading");
+    // The shared of an ensemble that does not play the work any more are seen by nobody, the staff included.
+    band.done("DELETE", &format!("/ensembles/{}/works/{}", band.ensemble, band.work), Value::Null).await;
+    let (_, seen) = band.running.api("GET", &horn, &band.tokens["lib"], Value::Null).await;
+    assert_eq!(seen.as_array().unwrap().len(), 1, "{seen}");
+    // Out of the library, what someone wrote for themselves goes.
+    band.done("DELETE", &format!("/people/{}", band.ids["hana"]), Value::Null).await;
+    let left: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM notenwart.annotations").fetch_one(&mut band.db).await.unwrap();
+    assert_eq!(left, 0);
     band.end().await;
 }

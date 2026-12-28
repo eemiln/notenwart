@@ -8,6 +8,7 @@ pub mod ensembles;
 pub mod instruments;
 pub mod libraries;
 pub mod logos;
+pub mod markings;
 pub mod privacy;
 pub mod programmes;
 pub mod sharing;

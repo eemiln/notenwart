@@ -4,7 +4,7 @@
 // The server decides what someone sees, and the device follows whenever it reaches it: parts they do not see any more
 // are removed, new versions fetched. Signing out removes everything, and so does another account signing in. A session
 // that has ended may be an account that was closed: the parts go, and come back when the same account signs in.
-import { API, type MyEnsemble, type Status } from './api/index.js';
+import { api, API, type MyEnsemble, type Status } from './api/index.js';
 import { t } from './i18n/index.svelte.js';
 import * as kept from './kept.js';
 import type { KeptPart } from './kept.js';
@@ -31,20 +31,27 @@ export function wanted(music: MyEnsemble[], ensembles: string[]): Map<string, Ke
 		if (!ensembles.includes(ensemble.id)) continue;
 		for (const work of works)
 			for (const { id, label, updated_at } of work.parts)
-				parts.set(id, { id, label, updated_at, work: work.id, title: work.title, by: by(work) });
+				parts.set(id, { id, label, updated_at, marked: '', work: work.id, title: work.title, by: by(work) });
 	}
+	// Through each ensemble they see it something else is written on a part, whichever ones they chose.
+	for (const { ensemble, works } of music)
+		for (const { id, marked_at } of works.flatMap((work) => work.parts)) {
+			const part = parts.get(id);
+			if (part) part.marked += `${ensemble.id} ${marked_at ?? '–'};`;
+		}
 	return parts;
 }
 
-/** What makes `there` what is wanted: parts to remove, to fetch, and to name anew. */
+/** What makes `there` what is wanted: parts to remove, to fetch, and to name anew; and whose markings to fetch. */
 export function plan(there: KeptPart[], wanted: Map<string, KeptPart>) {
 	const known = new Map(there.map((part) => [part.id, part]));
 	const same = (a: KeptPart, b: KeptPart) => a.label === b.label && a.title === b.title && a.by === b.by;
-	const todo = { remove: [] as string[], fetch: [] as KeptPart[], rename: [] as KeptPart[] };
+	const todo = { remove: [] as string[], fetch: [] as KeptPart[], mark: [] as KeptPart[], rename: [] as KeptPart[] };
 	for (const { id } of there) if (!wanted.has(id)) todo.remove.push(id);
 	for (const part of wanted.values()) {
 		const old = known.get(part.id);
 		if (old?.updated_at !== part.updated_at) todo.fetch.push(part);
+		else if (old.marked !== part.marked) todo.mark.push(part);
 		else if (!same(old, part)) todo.rename.push(part);
 	}
 	return todo;
@@ -118,11 +125,14 @@ async function run(music: MyEnsemble[]) {
 	await refresh();
 	let failed = 0;
 	try {
-		for (const [done, part] of todo.fetch.entries()) {
-			offline.progress = { done, total: todo.fetch.length };
-			const response = await fetch(`${API}/parts/${part.id}/file`);
-			if (response.status === 401) return await sessionEnded();
-			if (response.ok) await kept.putPart(turn, part, await response.arrayBuffer());
+		const all = [...todo.fetch, ...todo.mark];
+		for (const [done, part] of all.entries()) {
+			offline.progress = { done, total: all.length };
+			const file = done < todo.fetch.length ? await fetch(`${API}/parts/${part.id}/file`) : undefined;
+			if (file?.status === 401) return await sessionEnded();
+			const path = { part: part.id };
+			const { data } = await api.GET('/notenwart/api/v1/parts/{part}/markings', { params: { path } });
+			if (data && file?.ok !== false) await kept.putPart(turn, part, await file?.arrayBuffer(), data);
 			else failed += 1;
 		}
 	} catch {

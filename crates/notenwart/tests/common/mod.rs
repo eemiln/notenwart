@@ -18,6 +18,7 @@ use lopdf::{Document, Object, Stream, dictionary};
 use notenwart::Config;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
+use tokio::sync::{Semaphore, SemaphorePermit};
 use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -26,11 +27,15 @@ pub const HOST: &str = "music.example.org";
 pub const PASSWORD: &str = "correct horse battery staple";
 pub const API: &str = "/notenwart/api/v1";
 
+/// How many places there are at once: PostgreSQL takes a hundred connections unless told otherwise.
+static PLACES: Semaphore = Semaphore::const_new(4);
+
 /// Where a server of a test keeps everything.
 pub struct Place {
     postgres: String,
     database: String,
     folder: PathBuf,
+    _room: SemaphorePermit<'static>,
 }
 
 impl Place {
@@ -40,11 +45,13 @@ impl Place {
             eprintln!("NOTENWART_TEST_POSTGRES is not set: not tested");
             return None;
         };
+        let room = PLACES.acquire().await.unwrap();
         let id = Uuid::new_v4().simple().to_string();
         let place = Place {
             database: format!("notenwart_{id}"),
             folder: std::env::temp_dir().join(format!("notenwart-{id}")),
             postgres,
+            _room: room,
         };
         std::fs::create_dir_all(&place.folder).unwrap();
         place.admin(&format!("CREATE DATABASE {}", place.database)).await;

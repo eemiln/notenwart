@@ -103,6 +103,10 @@ pub enum Refusal {
     Unreadable,
     #[error("the ensemble plays no work with this part, or they are not in it")]
     NotGrantable,
+    #[error("somebody has written here meanwhile: look at it again")]
+    Changed,
+    #[error("a part has at most 5000 strokes of 1 to 2000 points on its pages, at most 0.05 wide")]
+    Markings,
     #[error("there is no such programme")]
     UnknownProgramme,
     #[error("a date is written as 2027-04-25")]
@@ -183,6 +187,8 @@ impl Refusal {
             Self::NotRead => "not_read",
             Self::Unreadable => "unreadable",
             Self::NotGrantable => "not_grantable",
+            Self::Changed => "changed",
+            Self::Markings => "markings",
             Self::UnknownProgramme => "unknown_programme",
             Self::Date => "date",
             Self::Time => "time",

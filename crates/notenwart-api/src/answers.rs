@@ -75,6 +75,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::NotReady
         | Refusal::NotRead
         | Refusal::Unreadable
+        | Refusal::Changed
         | Refusal::UploadedAlready(_) => StatusCode::CONFLICT,
         Refusal::MembersDoNotLead
         | Refusal::NoSuchSource
@@ -92,6 +93,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Time
         | Refusal::Venue
         | Refusal::Items
+        | Refusal::Markings
         | Refusal::Title
         | Refusal::Difficulty
         | Refusal::Duration

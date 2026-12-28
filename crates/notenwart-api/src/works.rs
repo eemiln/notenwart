@@ -347,7 +347,7 @@ pub(crate) struct Download {
     download: bool,
 }
 
-fn pdf(file: File, Download { download }: Download) -> Response {
+pub(crate) fn pdf(file: File, Download { download }: Download) -> Response {
     let shown = if download { "attachment" } else { "inline" };
     let headers = [
         (header::CONTENT_TYPE, "application/pdf".to_owned()),

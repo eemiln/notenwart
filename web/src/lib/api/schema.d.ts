@@ -393,6 +393,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/parts/{part}/marked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The PDF of a part with what is written on it, for printing. */
+        get: operations["marked"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/parts/{part}/markings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is written on a part, for whoever sees it: one's own first, then for each ensemble one sees it through. */
+        get: operations["markings"];
+        /** Writes on a part for oneself. If it was changed since – on another device –, nothing is written: `changed`. */
+        put: operations["write"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/parts/{part}/markings/{ensemble}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Writes on a part for everyone who plays it in an ensemble, for the roles admin and library and whoever leads it. If it
+         *     was changed since, nothing is written: `changed`.
+         */
+        put: operations["write_shared"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/people": {
         parameters: {
             query?: never;
@@ -905,6 +960,27 @@ export interface components {
          * @enum {string}
          */
         Language: "en" | "de";
+        /** @description What is written on a part for one circle of people. */
+        LayerView: {
+            /** @description Whether whoever asks may change it. */
+            edits: boolean;
+            /**
+             * Format: uuid
+             * @description The ensemble whose players see it; null for one's own.
+             */
+            ensemble?: string | null;
+            /** @description Of the ensemble. */
+            name?: string | null;
+            /** @description Strokes by page, from 1. */
+            pages: {
+                [key: string]: components["schemas"]["Stroke"][];
+            };
+            /**
+             * Format: date-time
+             * @description Null as long as nobody wrote anything.
+             */
+            updated_at?: string | null;
+        };
         /** @description The library, for someone in it. */
         LibraryView: {
             language: components["schemas"]["Language"];
@@ -948,6 +1024,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             label: string;
+            /**
+             * Format: date-time
+             * @description When something was last written on it that whoever asks sees; null if there is nothing.
+             */
+            marked_at?: string | null;
             /**
              * Format: int32
              * @description How many pages it has.
@@ -1018,6 +1099,15 @@ export interface components {
             colour?: string | null;
             /** @description An emoji. */
             symbol?: string | null;
+        };
+        /** @description Everything someone writes on a part for one circle of people. */
+        NewMarkings: {
+            /** @description Strokes by page, from 1; at most 5000. */
+            pages: {
+                [key: string]: components["schemas"]["Stroke"][];
+            };
+            /** @description The `updated_at` of what it was written on, null if there was nothing. */
+            since?: string | null;
         };
         /** @description How someone is in an ensemble. */
         NewMember: {
@@ -1292,6 +1382,20 @@ export interface components {
             /** @description Whether the organisation has a library. */
             set_up: boolean;
         };
+        Stroke: {
+            /** @description As in CSS, `#rrggbb`. */
+            colour: string;
+            /** @description Shares of the page across and down, from its top left corner; at most 2000. */
+            points: number[][];
+            tool: components["schemas"]["StrokeTool"];
+            /**
+             * Format: double
+             * @description A share of the width of the page, at most 0.05.
+             */
+            width: number;
+        };
+        /** @enum {string} */
+        StrokeTool: "pen" | "highlighter";
         /** @description What was written about works before, the most used first. */
         SuggestionsView: {
             arrangers: string[];
@@ -2923,6 +3027,215 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    marked: {
+        parameters: {
+            query?: {
+                /** @description One's own; they are if this is missing. */
+                own?: boolean;
+                /** @description Those for the ensembles; they are if this is missing. */
+                shared?: boolean;
+                /** @description To save it, not to show it. */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMarkings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    write_shared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the part */
+                part: string;
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMarkings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

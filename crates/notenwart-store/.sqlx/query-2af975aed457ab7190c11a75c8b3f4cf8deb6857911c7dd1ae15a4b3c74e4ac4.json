@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT v.ensemble AS \"ensemble!\", w.id AS work, w.title, w.composer, w.arranger, p.id AS part, p.label,\n                  cardinality(p.pages) AS \"pages!\",\n                  to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\"\n           FROM notenwart.visible_parts v JOIN notenwart.parts p ON p.id = v.part\n                JOIN notenwart.works w ON w.id = p.work\n                LEFT JOIN notenwart.instruments i ON i.id = p.instrument\n                LEFT JOIN notenwart.instrument_families f ON f.id = i.family\n           WHERE w.organisation = $1 AND v.account = $2 AND (v.plays OR (v.leads AND $3))\n           ORDER BY lower(w.title), w.created_at, w.id, f.sort NULLS FIRST, i.sort, lower(i.name),\n                    p.number NULLS FIRST, lower(p.label)",
+  "query": "SELECT v.ensemble AS \"ensemble!\", w.id AS work, w.title, w.composer, w.arranger, p.id AS part, p.label,\n                  cardinality(p.pages) AS \"pages!\",\n                  to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\",\n                  to_char(greatest(\n                      (SELECT a.updated_at FROM notenwart.annotations a WHERE a.account = v.account AND a.part = p.id),\n                      (SELECT s.updated_at FROM notenwart.shared_annotations s\n                       WHERE s.ensemble = v.ensemble AND s.part = p.id)\n                  ) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS marked_at\n           FROM notenwart.visible_parts v JOIN notenwart.parts p ON p.id = v.part\n                JOIN notenwart.works w ON w.id = p.work\n                LEFT JOIN notenwart.instruments i ON i.id = p.instrument\n                LEFT JOIN notenwart.instrument_families f ON f.id = i.family\n           WHERE w.organisation = $1 AND v.account = $2 AND (v.plays OR (v.leads AND $3))\n           ORDER BY lower(w.title), w.created_at, w.id, f.sort NULLS FIRST, i.sort, lower(i.name),\n                    p.number NULLS FIRST, lower(p.label)",
   "describe": {
     "columns": [
       {
@@ -91,6 +91,12 @@
         "name": "updated_at!",
         "type_info": "Text",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "marked_at",
+        "type_info": "Text",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -109,8 +115,9 @@
       false,
       false,
       null,
+      null,
       null
     ]
   },
-  "hash": "94b73ef4b3d229738b6694a7209be35fab6e39a31d9af0ac683a8e16ba7995ec"
+  "hash": "2af975aed457ab7190c11a75c8b3f4cf8deb6857911c7dd1ae15a4b3c74e4ac4"
 }

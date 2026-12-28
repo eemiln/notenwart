@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What goes over the wire.
 
+use std::collections::BTreeMap;
+
 use notenwart_service as service;
-use notenwart_service::core::{self, import, works::Details};
+use notenwart_service::core::{self, import, markings, works::Details};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -831,12 +833,15 @@ struct MyPart {
     /// When its PDF was made.
     #[schema(format = "date-time")]
     updated_at: String,
+    /// When something was last written on it that whoever asks sees; null if there is nothing.
+    #[schema(format = "date-time")]
+    marked_at: Option<String>,
 }
 
 impl From<service::MyPart> for MyPart {
     fn from(part: service::MyPart) -> Self {
-        let service::MyPart { id, label, pages, updated_at } = part;
-        Self { id, label, pages, updated_at }
+        let service::MyPart { id, label, pages, updated_at, marked_at } = part;
+        Self { id, label, pages, updated_at, marked_at }
     }
 }
 
@@ -942,6 +947,89 @@ impl From<service::Played> for PlayedWork {
     fn from(work: service::Played) -> Self {
         let service::Played { id, title, composer, arranger, duration_seconds } = work;
         Self { id, title, composer, arranger, duration_seconds }
+    }
+}
+
+/// What is written on a part for one circle of people.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct LayerView {
+    /// The ensemble whose players see it; null for one's own.
+    ensemble: Option<Uuid>,
+    /// Of the ensemble.
+    name: Option<String>,
+    /// Whether whoever asks may change it.
+    edits: bool,
+    /// Strokes by page, from 1.
+    pages: BTreeMap<u32, Vec<Stroke>>,
+    /// Null as long as nobody wrote anything.
+    #[schema(format = "date-time")]
+    updated_at: Option<String>,
+}
+
+impl From<service::Layer> for LayerView {
+    fn from(layer: service::Layer) -> Self {
+        let service::Layer { ensemble, edits, pages, updated_at } = layer;
+        let (ensemble, name) = ensemble.unzip();
+        let strokes = |strokes: Vec<markings::Stroke>| strokes.into_iter().map(Into::into).collect();
+        let pages = pages.into_iter().map(|(page, on_it)| (page, strokes(on_it))).collect();
+        Self { ensemble, name, edits, pages, updated_at }
+    }
+}
+
+/// Everything someone writes on a part for one circle of people.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewMarkings {
+    /// Strokes by page, from 1; at most 5000.
+    pages: BTreeMap<u32, Vec<Stroke>>,
+    /// The `updated_at` of what it was written on, null if there was nothing.
+    pub(crate) since: Option<String>,
+}
+
+impl NewMarkings {
+    pub(crate) fn pages(self) -> markings::Pages {
+        let strokes = |strokes: Vec<Stroke>| strokes.into_iter().map(Into::into).collect();
+        self.pages.into_iter().map(|(page, on_it)| (page, strokes(on_it))).collect()
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+struct Stroke {
+    tool: StrokeTool,
+    /// As in CSS, `#rrggbb`.
+    colour: String,
+    /// A share of the width of the page, at most 0.05.
+    width: f64,
+    /// Shares of the page across and down, from its top left corner; at most 2000.
+    points: Vec<[f64; 2]>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+enum StrokeTool {
+    Pen,
+    /// See-through, as on paper.
+    Highlighter,
+}
+
+impl From<markings::Stroke> for Stroke {
+    fn from(stroke: markings::Stroke) -> Self {
+        let markings::Stroke { tool, colour, width, points } = stroke;
+        let tool = match tool {
+            markings::Tool::Pen => StrokeTool::Pen,
+            markings::Tool::Highlighter => StrokeTool::Highlighter,
+        };
+        Self { tool, colour, width, points }
+    }
+}
+
+impl From<Stroke> for markings::Stroke {
+    fn from(stroke: Stroke) -> Self {
+        let Stroke { tool, colour, width, points } = stroke;
+        let tool = match tool {
+            StrokeTool::Pen => markings::Tool::Pen,
+            StrokeTool::Highlighter => markings::Tool::Highlighter,
+        };
+        Self { tool, colour, width, points }
     }
 }
 

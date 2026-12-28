@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.annotations a USING notenwart.parts p, notenwart.works w\n         WHERE p.id = a.part AND w.id = p.work AND w.organisation = $1 AND a.account = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "630ef9ef3a6ab7c8b1d3518c14d566ba91ae5b94b07263cac4925bb1655a7ff7"
+}

@@ -15,6 +15,7 @@ mod holder;
 mod import;
 mod library;
 mod logos;
+mod markings;
 mod people;
 mod pictures;
 mod programmes;
@@ -43,6 +44,7 @@ pub use error::{Error, Refusal, Result};
 pub use holder::Music;
 pub use import::Imported;
 pub use library::{LibraryView, Status};
+pub use markings::Layer;
 pub use notenwart_core as core;
 pub use notenwart_core::programmes::{Details as ConcertDetails, Entry};
 pub use notenwart_store::{

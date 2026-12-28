@@ -229,6 +229,16 @@ everything, another account signing in too. When a session has ended, the parts 
 was closed; the choice stays, and the same account finds its parts again after signing in. A device that never comes
 online again keeps what it has: nobody can take back what is on it.
 
+**Markings.** What people write on a part is strokes in shares of the page, one layer for each person and one for each ensemble
+that plays the work. One's own nobody else sees, not even an admin; an ensemble's is written by whoever leads it and by the staff,
+and seen by those who see the part through this ensemble. Whoever does not see the part gets neither, and one's own comes back
+with the part; it is deleted when someone leaves the library.
+
+A stroke is on the device first and goes to the server from there. Whoever writes says which state they wrote on; if that has
+changed, the server refuses, and the device does what it added and erased to the newer state and sends that. So nothing is
+lost between two devices or two leaders. What is not sent yet outlasts the end of a session, for the same account, but neither
+signing out nor another account signing in.
+
 A service worker below `/notenwart/` keeps the files of the app, nothing the API answers. The one 0.1.0 left at `/` is
 replaced by one that removes its caches, its database and itself, and leads on to the app.
 
@@ -243,7 +253,8 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 4a | groups and audiences, single parts for one member, "My music", downloads for members; the bin is emptied | this branch |
 | 4b | the viewer, offline, people in bulk, pictures | this branch |
 | 5a | programmes with their running order, the set list for a performing rights society | this branch |
-| 5 | markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
+| 5b | markings, one's own and shared, offline and on paper | this branch |
+| 5 | recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
 ### What 0.1.0 had and this branch does not have yet
@@ -257,7 +268,7 @@ it says so.
 **Phase 4 – ensembles and playing**
 
 **Phase 5 – around it**
-- markings of one's own and shared ones, offline edits, printing with markings
+- who plays a part is not told yet when a leader has written on it (with the notifications)
 - recordings with a player, speed and A–B repeat
 - loans with due dates and reminders
 - guest links with the viewer; wrong attempts are limited by kernoid

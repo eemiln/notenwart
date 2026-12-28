@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import type { MyEnsemble } from './api/index.js';
 import { plan, wanted } from './offline.svelte.js';
 
-const part = (id: string, updated_at = '1') => ({ id, label: `Horn ${id}`, pages: 1, updated_at });
+const part = (id: string, updated_at = '1') => ({ id, label: `Horn ${id}`, pages: 1, updated_at, marked_at: null as string | null });
 const work = (id: string, ...parts: ReturnType<typeof part>[]) => ({ id, title: id, composer: 'C', arranger: 'A', parts });
 const ensemble = (id: string, ...works: ReturnType<typeof work>[]) => ({ ensemble: { id }, works }) as unknown as MyEnsemble;
 
@@ -16,6 +16,7 @@ it('wants the parts of the chosen ensembles, each once', () => {
 		id: '3',
 		label: 'Horn 3',
 		updated_at: '1',
+		marked: 'choir –;',
 		work: 'song',
 		title: 'song',
 		by: 'C · arr. A'
@@ -33,5 +34,15 @@ it('removes what is not shown any more, fetches what is new and names the rest a
 	expect(todo.fetch.map(({ id }) => id)).toEqual(['2']);
 	expect(todo.rename.map(({ title }) => title)).toEqual(['Lied']);
 	expect(plan(before, new Map()).remove).toEqual(['1', '2', '3']);
-	expect(plan([...now.values()], now)).toEqual({ remove: [], fetch: [], rename: [] });
+	expect(plan([...now.values()], now)).toEqual({ remove: [], fetch: [], mark: [], rename: [] });
+});
+
+it('fetches the markings when they are others, also by leaving another ensemble', () => {
+	const marked = (id: string, at: string | null) => ensemble(id, work('march', { ...part('1'), marked_at: at }));
+	const before = [...wanted([marked('band', '1'), marked('choir', '2')], ['band']).values()];
+	const marks = (...music: MyEnsemble[]) => plan(before, wanted(music, ['band'])).mark.length;
+	expect(marks(marked('band', '1'), marked('choir', '2'))).toBe(0);
+	expect(marks(marked('band', '3'), marked('choir', '2'))).toBe(1);
+	expect(marks(marked('band', '1'))).toBe(1);
+	expect(marks(marked('band', null), marked('choir', '2'))).toBe(1);
 });

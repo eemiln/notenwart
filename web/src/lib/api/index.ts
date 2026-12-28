@@ -56,6 +56,8 @@ export type MyEnsemble = Schemas['MyEnsemble'];
 export type Programme = Schemas['ProgrammeView'];
 export type ProgrammeItem = Schemas['ItemView'];
 export type NewItem = Schemas['NewItem'];
+export type Layer = Schemas['LayerView'];
+export type Stroke = Schemas['Stroke'];
 export type Grant = Schemas['GrantView'];
 export type Candidate = Schemas['CandidateView'];
 export type Work = Schemas['WorkView'];
@@ -71,6 +73,8 @@ export type Proposal = Schemas['ProposalView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
+	changed: 'Somebody has written here meanwhile. Look at it again.',
+	markings: 'More does not fit on one part. What was written last was not saved.',
 	not_set_up: 'The organisation has no library yet.',
 	set_up_already: 'The library is set up already.',
 	not_in_library: 'You are not in the library of your organisation.',

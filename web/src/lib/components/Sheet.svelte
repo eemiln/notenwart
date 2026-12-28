@@ -12,7 +12,9 @@
 </script>
 
 <script lang="ts">
+	import type { Stroke } from '#lib/api/index.js';
 	import { t } from '#lib/i18n/index.svelte.js';
+	import { svgPath } from '#lib/strokes.js';
 
 	interface Props {
 		number: number;
@@ -24,8 +26,10 @@
 		detail: Detail | undefined;
 		/** Only the top half, above the rest of the page before. */
 		topHalf?: boolean;
+		/** What is written on it, the undermost first. */
+		strokes?: Stroke[];
 	}
-	let { number, width, height, bitmap, broken, detail, topHalf = false }: Props = $props();
+	let { number, width, height, bitmap, broken, detail, topHalf = false, strokes = [] }: Props = $props();
 
 	/** Shows a bitmap in a canvas; redrawn when it is another. */
 	function shows(bitmap: ImageBitmap | undefined) {
@@ -61,6 +65,18 @@
 				{@attach shows(detail.bitmap)}
 			></canvas>
 		{/if}
+		{#if strokes.length}
+			<svg viewBox="0 0 {width} {height}" aria-hidden="true">
+				{#each strokes as stroke, i (i)}
+					<path
+						class:highlighter={stroke.tool === 'highlighter'}
+						d={svgPath(stroke.points, width, height)}
+						stroke={stroke.colour}
+						stroke-width={stroke.width * width}
+					/>
+				{/each}
+			</svg>
+		{/if}
 	{/if}
 </div>
 
@@ -86,6 +102,22 @@
 	}
 	.detail {
 		position: absolute;
+	}
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+	path {
+		fill: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.highlighter {
+		opacity: 0.35;
+		mix-blend-mode: multiply;
 	}
 	p {
 		margin: 0;
