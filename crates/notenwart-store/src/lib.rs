@@ -11,6 +11,7 @@ pub mod libraries;
 pub mod loans;
 pub mod logos;
 pub mod markings;
+pub mod news;
 pub mod privacy;
 pub mod programmes;
 pub mod recordings;

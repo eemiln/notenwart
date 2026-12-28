@@ -64,6 +64,7 @@ async fn an_account_goes_with_what_is_its_own() {
                 VALUES (w, 'd3', 'Take', 'full', 'recorded', 'audio/mpeg', decode(repeat('00', 32), 'hex'), bob);
             INSERT INTO notenwart.guest_links (ensemble, name, token_hash, expires_on, created_by)
                 VALUES (e, 'Guest', 'x', current_date, bob);
+            INSERT INTO notenwart.news (kind, ensemble, part, by_whom, recipient) VALUES ('parts', e, p, bob, bob);
             INSERT INTO notenwart.loans (organisation, work, item, borrower, borrower_name, note)
                 VALUES (org, w, 'Tenor 2', bob, 'Bob', 'his own copy');
         END $$"
@@ -72,7 +73,7 @@ async fn an_account_goes_with_what_is_its_own() {
 
     let export = notenwart_store::privacy::export(&mut db, bob).await.unwrap();
     let kinds = export.as_object().unwrap();
-    assert!(kinds.len() == 8 && kinds.values().all(|kind| kind.as_array().unwrap().len() == 1), "{export}");
+    assert!(kinds.len() == 9 && kinds.values().all(|kind| kind.as_array().unwrap().len() == 1), "{export}");
     assert_eq!(export["ensembles"][0]["plays"][0], json!({"instrument": "Tenor", "number": 2}));
 
     // A request to erase the account is refused while something is lent to it, and while it is the library's only admin.

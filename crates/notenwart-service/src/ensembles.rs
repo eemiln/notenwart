@@ -9,7 +9,7 @@ use notenwart_core::{Role, works::check_number, works::text};
 use notenwart_store::{
     PgConnection,
     ensembles::{self, Ensemble, Played, Plays},
-    instruments, is_taken,
+    instruments, is_taken, news,
     sharing::{self, Granted},
 };
 use uuid::Uuid;
@@ -243,9 +243,11 @@ impl Service {
                 return Err(Refusal::UnknownWork.into());
             }
         }
-        if ensembles::add_works(db, here.id, id, works).await? != wanted.len() as i64 {
+        let (there, new) = ensembles::add_works(&mut *db, here.id, id, works).await?;
+        if there != wanted.len() as i64 {
             return Err(Refusal::UnknownWork.into());
         }
+        news::works_given(db, id, &new, uuid(&here.caller.account.id)?).await?;
         Ok(())
     }
 
@@ -275,9 +277,12 @@ impl Service {
     /// long as both stay.
     pub async fn grant(&self, caller: &Caller, id: Uuid, account: Uuid, part: Uuid) -> Result<()> {
         let here = self.managing(caller, id).await?;
-        if !sharing::grant(&self.db, id, account, part, uuid(&caller.account.id)?).await? {
+        let (by, mut tx) = (uuid(&caller.account.id)?, self.db.begin().await?);
+        if !sharing::grant(&mut *tx, id, account, part, by).await? {
             return Err(Refusal::NotGrantable.into());
         }
+        news::part_granted(&mut *tx, id, account, part, by).await?;
+        tx.commit().await?;
         self.share(&here).await;
         Ok(())
     }

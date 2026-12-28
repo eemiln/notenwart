@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.account AS \"account!\", p.id AS part, p.label, w.title\n           FROM notenwart.visible_parts v JOIN notenwart.parts p ON p.id = v.part JOIN notenwart.works w ON w.id = p.work\n           WHERE v.ensemble = $2 AND v.plays AND EXISTS (\n               SELECT FROM notenwart.news n WHERE n.id = ANY ($1) AND n.part = p.id\n               AND n.by_whom IS DISTINCT FROM v.account AND (n.recipient IS NULL OR n.recipient = v.account))\n           ORDER BY v.account, lower(w.title), w.id, p.number NULLS LAST, lower(p.label)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.visible_parts",
+            "name": "account"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "part",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.parts",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0d65e87c213afdfdd1b2e1a47ebfc5bc1d622379ba317247fc35013239e4f88c"
+}

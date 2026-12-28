@@ -8,15 +8,6 @@ use common::{band::Band, refused, until};
 use kernoid_platform::jobs::kernoid_jobs::NewJob;
 use serde_json::{Value, json};
 
-/// The titles of someone's notices from notenwart, the newest first.
-async fn told(band: &Band, name: &str) -> Vec<String> {
-    let path = "/v1/account/notifications";
-    let (status, inbox) = band.running.send("GET", path, &band.tokens[name], Value::Null).await;
-    assert_eq!(status, StatusCode::OK, "{inbox}");
-    let notices = inbox["notices"].as_array().unwrap_or_else(|| panic!("{inbox}")).iter();
-    notices.filter(|notice| notice["program"] == "notenwart").map(|notice| notice["title"].to_string()).collect()
-}
-
 /// Lets the reminders go now rather than within the hour, and waits until they have.
 async fn remind(band: &mut Band) {
     let queue = band.running.server.kernoid().unwrap().queue().clone();
@@ -86,7 +77,7 @@ async fn the_staff_lends_and_whoever_borrowed_is_reminded() {
 
     // Not yet; the day before; once more when it is late; and never twice.
     remind(&mut band).await;
-    assert!(told(&band, "hana").await.is_empty());
+    assert!(band.told("hana").await.is_empty());
     let path = format!("/loans/{}", lent["id"].as_str().unwrap());
     let due = async |band: &Band, due: &str| {
         let (status, changed) = band.running.api("PUT", &path, &band.tokens["lib"], loan(&band.ids["hana"], due)).await;
@@ -94,18 +85,18 @@ async fn the_staff_lends_and_whoever_borrowed_is_reminded() {
     };
     due(&band, &tomorrow).await;
     remind(&mut band).await;
-    assert_eq!(told(&band, "hana").await.len(), 1);
+    assert_eq!(band.told("hana").await.len(), 1);
     remind(&mut band).await;
-    let first = told(&band, "hana").await;
+    let first = band.told("hana").await;
     assert!(first.len() == 1 && first[0].contains("March"), "{first:?}");
     // She chose no language: the library's, which set the organisation's.
     assert!(first[0].contains("zurück"), "{first:?}");
     due(&band, &yesterday).await;
     remind(&mut band).await;
-    let second = told(&band, "hana").await;
+    let second = band.told("hana").await;
     assert!(second.iter().any(|title| !first.contains(title)), "{second:?}");
     for name in ["hugo", "lib", "ada"] {
-        assert!(told(&band, name).await.is_empty(), "{name}");
+        assert!(band.told(name).await.is_empty(), "{name}");
     }
 
     // Given back, it is off the list, and the work may go.

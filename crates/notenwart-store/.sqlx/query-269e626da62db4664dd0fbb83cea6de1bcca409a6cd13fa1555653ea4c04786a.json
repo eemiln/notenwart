@@ -1,0 +1,57 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.kind, n.ensemble, coalesce(n.part, n.programme) AS \"about!\", e.name FROM notenwart.news n JOIN notenwart.ensembles e ON e.id = n.ensemble\n           WHERE (n.first < now() - interval '30 minutes' OR n.last < now() - interval '5 minutes'\n                  AND NOT EXISTS (SELECT FROM notenwart.news o WHERE n.kind = 'parts' AND o.kind = 'parts'\n                                  AND o.ensemble = n.ensemble AND o.last >= now() - interval '5 minutes'))\n             AND NOT EXISTS (SELECT FROM notenwart.shared_annotations a WHERE n.kind = 'markings'\n                             AND a.ensemble = n.ensemble AND a.part = n.part\n                             AND a.notified_at >= now() - interval '30 minutes')\n           ORDER BY n.first, n.id LIMIT 1 FOR UPDATE OF n SKIP LOCKED",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.news",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ensemble",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.news",
+            "name": "ensemble"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "about!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.ensembles",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "269e626da62db4664dd0fbb83cea6de1bcca409a6cd13fa1555653ea4c04786a"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.news (kind, ensemble, part, by_whom, recipient) VALUES ('parts', $1, $2, $3, $4)\n         ON CONFLICT (kind, ensemble, part, programme, recipient) DO UPDATE SET last = now(), by_whom = excluded.by_whom",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "600c843fb3284c02e486e319e225241668668d4fb2eea3fdb522a7afc2063c5d"
+}

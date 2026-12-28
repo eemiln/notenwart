@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.news (kind, ensemble, part, by_whom)\n         SELECT 'parts', e.ensemble, p.id, $2 FROM notenwart.parts p JOIN notenwart.ensemble_works e ON e.work = p.work\n         WHERE p.id = $1\n         ON CONFLICT (kind, ensemble, part, programme, recipient) DO UPDATE SET last = now(), by_whom = excluded.by_whom",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4dfe134a36aa450b1bb6724f61977f3f6d3a312389a124a0168e4377b6e67ece"
+}

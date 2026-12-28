@@ -33,6 +33,7 @@ use crate::{Error, Notices, Result, parsed, role, uuid};
 const SHARE: &str = "notenwart.share";
 const EMPTY: &str = "notenwart.empty_bin";
 const REMIND: &str = "notenwart.remind";
+const NEWS: &str = "notenwart.news";
 /// How many days a document nothing names any more stays in the bin.
 const DAYS: i32 = 30;
 /// How many documents change at once: meanwhile nobody else gets to the space.
@@ -72,7 +73,7 @@ impl Upkeep {
 
     /// The handlers of the jobs, for kernoid's worker.
     pub fn handlers(self) -> Handlers {
-        let (emptying, reminding) = (self.clone(), self.clone());
+        let (emptying, reminding, telling) = (self.clone(), self.clone(), self.clone());
         Handlers::new()
             .on_with_limit(SHARE, 1, move |job: JobContext, asked: Value| {
                 let upkeep = self.clone();
@@ -86,13 +87,17 @@ impl Upkeep {
                 let upkeep = reminding.clone();
                 async move { outcome(upkeep.notices.remind(&upkeep.db, &job).await) }
             })
+            .on_with_limit(NEWS, 1, move |job: JobContext, _: Value| {
+                let upkeep = telling.clone();
+                async move { outcome(upkeep.notices.tell_news(&upkeep.db, &job).await) }
+            })
     }
 
     /// Lets the jobs run by themselves from now on.
     pub async fn schedule(queue: &Queue) -> Result<()> {
         let jobs = |error| Error::Jobs(format!("{error}"));
         let utc = time_zone("UTC").ok_or(Error::Broken)?;
-        for (kind, cron) in [(SHARE, "17 * * * *"), (EMPTY, "43 3 * * *"), (REMIND, "7 * * * *")] {
+        for (kind, cron) in [(SHARE, "17 * * * *"), (EMPTY, "43 3 * * *"), (REMIND, "7 * * * *"), (NEWS, "* * * * *")] {
             let cron = Cron::parse(cron).map_err(|error| Error::Jobs(error.to_string()))?;
             let schedule = NewSchedule::new(kind, kind, Schedule::cron(cron, utc.clone()));
             queue.schedule_now(schedule.max_attempts(1)).await.map_err(jobs)?;

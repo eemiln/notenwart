@@ -6,10 +6,15 @@ use std::sync::{Arc, OnceLock};
 
 use kernoid_platform::{
     jobs::worker::JobContext,
-    notify::{Cadence, Channel, KindSpec, NewContent, NewNotice, Notify, NotifyError, Texts, Urgency},
+    notify::{
+        Cadence, Channel, KindSpec, MAX_TEXT, MAX_TITLE, NewContent, NewNotice, Notify, NotifyError, Texts, Urgency,
+    },
 };
-use notenwart_core::{Language, guests::ending, loans::reminder};
-use notenwart_store::{PgConnection, PgPool, begin_with, guests, loans};
+use notenwart_core::{Language, guests::ending, loans::reminder, news as words};
+use notenwart_store::{
+    PgConnection, PgPool, begin_with, guests, loans,
+    news::{self, Batch, Played},
+};
 use uuid::Uuid;
 
 use crate::{Error, Result};
@@ -17,6 +22,9 @@ use crate::{Error, Result};
 /// The program the notices are from.
 const PROGRAM: &str = "notenwart";
 const LOAN_DUE: &str = "loan.due";
+const PARTS: &str = "parts.new";
+const PROGRAMME: &str = "programme.changed";
+const MARKINGS: &str = "markings.new";
 const LINK_ENDING: &str = "guest_link.ending";
 
 /// The way to people. Jobs have it before the server runs, and wait for [`Notices::begin`].
@@ -46,22 +54,33 @@ impl Notices {
         while !job.is_cancelled() {
             let mut tx = begin_with(db, &way.schema).await?;
             let Some(due) = loans::next_due(&mut tx).await? else { break };
-            let texts = |language| {
-                let (title, text) = reminder(language, &due.title, &due.item, &due.due_on, due.overdue);
-                Texts { title: shortened(title), text, actions: vec![] }
-            };
+            let texts = |language| said(reminder(language, &due.title, &due.item, &due.due_on, due.overdue));
             way.tell(&mut tx, due.borrower, LOAN_DUE, format!("loan:{}", due.id), "", texts).await?;
             tx.commit().await?;
         }
         while !job.is_cancelled() {
             let mut tx = begin_with(db, &way.schema).await?;
             let Some(link) = guests::next_ending(&mut tx).await? else { break };
-            let texts = |language| {
-                let (title, text) = ending(language, &link.name, &link.expires_on);
-                Texts { title: shortened(title), text, actions: vec![] }
-            };
+            let texts = |language| said(ending(language, &link.name, &link.expires_on));
             let page = format!("ensembles/{}", link.ensemble);
             way.tell(&mut tx, link.by, LINK_ENDING, format!("guest-link:{}", link.id), &page, texts).await?;
+            tx.commit().await?;
+        }
+        Ok(())
+    }
+
+    /// Tells the ensembles what is new, once it is quiet: who may see it now, not who might when it happened.
+    pub(crate) async fn tell_news(&self, db: &PgPool, job: &JobContext) -> Result<()> {
+        let way = self.0.get().ok_or(Error::NotYet)?;
+        while !job.is_cancelled() {
+            let mut tx = begin_with(db, &way.schema).await?;
+            let Some(batch) = news::next(&mut tx).await? else { break };
+            match batch.kind.as_str() {
+                "programme" => way.programme(&mut tx, &batch).await?,
+                "markings" => way.markings(&mut tx, &batch).await?,
+                _ => way.parts(&mut tx, &batch).await?,
+            }
+            news::told(&mut *tx, &batch).await?;
             tx.commit().await?;
         }
         Ok(())
@@ -69,6 +88,43 @@ impl Notices {
 }
 
 impl Way {
+    async fn parts(&self, tx: &mut PgConnection, batch: &Batch) -> Result<()> {
+        let played = news::players(&mut *tx, batch).await?;
+        for theirs in played.chunk_by(|one, next| one.account == next.account) {
+            let works: Vec<(String, Vec<String>)> = theirs
+                .chunk_by(|one, next| one.title == next.title)
+                .map(|parts| (parts[0].title.clone(), parts.iter().map(|part| part.label.clone()).collect()))
+                .collect();
+            let texts = |language| said(words::parts(language, &batch.ensemble_name, &works));
+            let page = if let [Played { part, .. }] = theirs { view(*part, batch) } else { String::new() };
+            let subject = format!("ensemble:{}", batch.ensemble);
+            self.tell(tx, theirs[0].account, PARTS, subject, &page, texts).await?;
+        }
+        Ok(())
+    }
+
+    async fn programme(&self, tx: &mut PgConnection, batch: &Batch) -> Result<()> {
+        for concert in news::members(&mut *tx, batch).await? {
+            let texts = |language| {
+                let (date, time) = (concert.date.as_deref(), concert.time.as_deref());
+                let venue = concert.venue.as_deref();
+                said(words::programme(language, &batch.ensemble_name, &concert.name, date, time, venue))
+            };
+            let page = format!("programmes/{}", batch.about);
+            self.tell(tx, concert.account, PROGRAMME, format!("programme:{}", batch.about), &page, texts).await?;
+        }
+        Ok(())
+    }
+
+    async fn markings(&self, tx: &mut PgConnection, batch: &Batch) -> Result<()> {
+        for played in news::players(&mut *tx, batch).await? {
+            let texts = |language| said(words::markings(language, &batch.ensemble_name, &played.title, &played.label));
+            let subject = format!("part:{}", batch.about);
+            self.tell(tx, played.account, MARKINGS, subject, &view(batch.about, batch), texts).await?;
+        }
+        Ok(())
+    }
+
     /// Tells someone in the transaction of what they are told about. Whoever cannot be told – their account is gone, or
     /// they got too many today – is left out.
     async fn tell(
@@ -87,7 +143,11 @@ impl Way {
             kind: kind.into(),
             subject,
             urgency: None,
-            content: NewContent::Texts { texts, link: Some(format!("{}{page}", self.home)) },
+            // kernoid takes links of https alone: a server without it, to try notenwart, tells without them.
+            content: NewContent::Texts {
+                texts,
+                link: self.home.starts_with("https:").then(|| format!("{}{page}", self.home)),
+            },
             expires: None,
         };
         match self.notify.send(tx, notice).await {
@@ -101,7 +161,7 @@ impl Way {
     }
 }
 
-fn kinds() -> [KindSpec; 2] {
+fn kinds() -> [KindSpec; 5] {
     let both = |en: &str, de: &str| [("en".to_owned(), en.to_owned()), ("de".to_owned(), de.to_owned())].into();
     let kind = |name: &str, title, group| KindSpec {
         name: name.into(),
@@ -115,6 +175,21 @@ fn kinds() -> [KindSpec; 2] {
     };
     [
         kind(
+            PARTS,
+            both("New music in your ensembles", "Neue Noten in Ihren Ensembles"),
+            both("{n} times new music", "{n}-mal neue Noten"),
+        ),
+        kind(
+            PROGRAMME,
+            both("New and changed programmes", "Neue und geänderte Programme"),
+            both("{n} programmes", "{n} Programme"),
+        ),
+        kind(
+            MARKINGS,
+            both("Markings of the leaders on your parts", "Eintragungen der Leitung in Ihren Stimmen"),
+            both("{n} parts with new markings", "{n} Stimmen mit neuen Eintragungen"),
+        ),
+        kind(
             LOAN_DUE,
             both("Printed parts to give back", "Geliehene Noten, die zurückgehen"),
             both("{n} reminders of borrowed parts", "{n} Erinnerungen an geliehene Noten"),
@@ -127,11 +202,20 @@ fn kinds() -> [KindSpec; 2] {
     ]
 }
 
-/// As long as a title may be: kernoid counts bytes.
-fn shortened(title: String) -> String {
-    if title.len() <= kernoid_platform::notify::MAX_TITLE {
-        return title;
+/// The page of a part in the viewer, with the ensemble's other pieces after it.
+fn view(part: Uuid, batch: &Batch) -> String {
+    format!("view/{part}?ensemble={}", batch.ensemble)
+}
+
+fn said((title, text): (String, String)) -> Texts {
+    Texts { title: shortened(title, MAX_TITLE), text: shortened(text, MAX_TEXT), actions: vec![] }
+}
+
+/// As long as it may be: kernoid counts bytes.
+fn shortened(text: String, most: usize) -> String {
+    if text.len() <= most {
+        return text;
     }
-    let end = title.floor_char_boundary(kernoid_platform::notify::MAX_TITLE - '…'.len_utf8());
-    format!("{}…", &title[..end])
+    let end = text.floor_char_boundary(most - '…'.len_utf8());
+    format!("{}…", &text[..end])
 }

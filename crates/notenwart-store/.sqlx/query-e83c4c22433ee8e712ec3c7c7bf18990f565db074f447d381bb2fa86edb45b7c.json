@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.news SET by_whom = NULL WHERE by_whom = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e83c4c22433ee8e712ec3c7c7bf18990f565db074f447d381bb2fa86edb45b7c"
+}

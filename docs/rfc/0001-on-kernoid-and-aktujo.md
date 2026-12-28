@@ -126,6 +126,7 @@ Everything is keyed by the organisation (`uuid` of kernoid's tenant) through its
 | `programmes`, `programme_items` | concerts: works and breaks in one order, each with a note |
 | `annotations`, `shared_annotations` | strokes of a person on a part, and of an ensemble's leaders |
 | `loans` | printed parts lent, to an account or a name |
+| `news` | what people are not told yet; a few minutes |
 | `guest_links`, `guest_link_parts` | parts for someone without an account; of the token only its hash |
 
 Not here, unlike 0.1.0: users, sessions, sign-in tokens, notifications and their settings, images of people, the record of
@@ -250,6 +251,14 @@ notenwart declares its kinds there, each person chooses in their account how the
 writes down that it went, so nobody is told twice or not at all. Someone without an account is not told. Whoever chose no
 language is told in the organisation's, which becomes the library's when a library is set up and there is none.
 
+What is new in an ensemble – parts, programmes, markings of its leaders – is written down with the change itself and told by a job
+that runs every minute: after five quiet minutes, or half an hour if it goes on, so that twenty new parts are one notice; markings
+of a part every half hour at most. Who is told is asked then, not when it happened: whoever plays the part, or is in the ensemble,
+as of now. Whoever did it is not told, and neither is anyone of a programme that is over or of what is gone again. A part granted
+to one person is told to them alone. kernoid keeps the notices;
+its own web app shows them only where it has mail and calendars too, so the bell counts them and leads to a page of notenwart that
+reads kernoid's inbox. Links in notices are of https alone: a server without it, to try notenwart, tells without them.
+
 **Guest links.** A link belongs to an ensemble; the staff and its leaders make, see and stop it, also after whoever made it left. It
 names parts, and shows those of them whose work the ensemble still plays – the tables say so with every request, for the list as
 for each file. A guest is nobody in aktujo's space: the server reads the file for them, and the secret opens nothing else,
@@ -276,7 +285,8 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 5c | recordings with a player, speed and A–B repeat | this branch |
 | 5d | loans with reminders | this branch |
 | 5e | guest links with the viewer | this branch |
-| 5 | notifications, export per person, terminal interface | OPEN |
+| 5f | notices of new parts, programmes and shared markings | this branch |
+| 5 | export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
 ### What 0.1.0 had and this branch does not have yet
@@ -290,8 +300,6 @@ it says so.
 **Phase 4 – ensembles and playing**
 
 **Phase 5 – around it**
-- who plays a part is not told yet when a leader has written on it (with the notifications)
-- notifications: new parts, programmes, shared markings
 - the system page with the checklist and a test mail
 - the terminal interface for the operator
 - links in one's own export to what is behind the ids

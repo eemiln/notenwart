@@ -5,10 +5,13 @@ use std::collections::HashMap;
 
 use aktujo_server::Caller;
 use notenwart_core::programmes::{Details, Entry, order};
-use notenwart_store::programmes::{self, Item, Programme};
+use notenwart_store::{
+    news,
+    programmes::{self, Item, Programme},
+};
 use uuid::Uuid;
 
-use crate::{Here, Refusal, Result, Service};
+use crate::{Here, Refusal, Result, Service, uuid};
 
 /// A concert with what is played there.
 #[derive(Debug, Clone)]
@@ -26,13 +29,19 @@ impl Service {
 
     pub async fn add_programme(&self, caller: &Caller, ensemble: Uuid, details: Details) -> Result<ProgrammeView> {
         self.managing(caller, ensemble).await?;
-        let id = programmes::insert(&self.db, ensemble, &details.clean()?).await?;
+        let mut tx = self.db.begin().await?;
+        let id = programmes::insert(&mut *tx, ensemble, &details.clean()?).await?;
+        news::programme_changed(&mut *tx, ensemble, id, uuid(&caller.account.id)?).await?;
+        tx.commit().await?;
         self.programme_of(ensemble, id).await
     }
 
     pub async fn change_programme(&self, caller: &Caller, id: Uuid, details: Details) -> Result<ProgrammeView> {
         let (_, ensemble) = self.managing_programme(caller, id).await?;
-        programmes::update(&self.db, id, &details.clean()?).await?;
+        let mut tx = self.db.begin().await?;
+        programmes::update(&mut *tx, id, &details.clean()?).await?;
+        news::programme_changed(&mut *tx, ensemble, id, uuid(&caller.account.id)?).await?;
+        tx.commit().await?;
         self.programme_of(ensemble, id).await
     }
 
@@ -55,6 +64,7 @@ impl Service {
         if !programmes::set_items(&mut tx, id, &entries).await? {
             return Err(Refusal::UnknownProgramme.into());
         }
+        news::programme_changed(&mut *tx, ensemble, id, uuid(&caller.account.id)?).await?;
         tx.commit().await?;
         self.share(&here).await;
         self.programme_of(ensemble, id).await

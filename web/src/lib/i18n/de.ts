@@ -644,5 +644,13 @@ export const de: Record<string, string> = {
 	'There is no such link any more.': 'Diesen Link gibt es nicht mehr.',
 	'A link has 1 to 200 parts of works the ensemble plays, and ends within a year.': 'Ein Link hat 1 bis 200 Stimmen aus Werken, die das Ensemble spielt, und endet innerhalb eines Jahres.',
 	'This link does not work, or not any more. Ask whoever gave it to you.': 'Dieser Link gilt nicht oder nicht mehr. Frag die Person, die ihn dir gegeben hat.',
-	'Too many links that do not work were tried from here. Wait a while and try again.': 'Von hier wurden zu viele ungültige Links versucht. Warte eine Weile und versuche es noch einmal.'
+	'Too many links that do not work were tried from here. Wait a while and try again.': 'Von hier wurden zu viele ungültige Links versucht. Warte eine Weile und versuche es noch einmal.',
+	'{n} new notice': '{n} neuer Hinweis',
+	'{n} new notices': '{n} neue Hinweise',
+	'Notices': 'Hinweise',
+	'Mark all as read': 'Alle als gelesen markieren',
+	'Nothing new.': 'Nichts Neues.',
+	'Choose which ones come, and how': 'Auswählen, welche kommen und wie',
+	'Read': 'Gelesen',
+	'No connection to the server.': 'Keine Verbindung zum Server.'
 };

@@ -1,11 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-	import { i18n, locales, setLocale, t } from '#lib/i18n/index.svelte.js';
+	import { i18n, locales, plural, setLocale, t } from '#lib/i18n/index.svelte.js';
 	import { at, goto, page, start, view } from '#lib/router.svelte.js';
 	import { isStaff, loadSession, readsLibrary, session, signOut, watchNetwork } from '#lib/session.svelte.js';
 	import { nextTheme, setTheme, theme } from '#lib/theme.svelte.js';
 	import { libraryLogo } from '#lib/looks.js';
 	import { pictureOf } from '#lib/pictures.svelte.js';
+	import { notices, watchNotices } from '#lib/notices.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import Look from '#lib/components/Look.svelte';
 	import Dialogs from '#lib/components/Dialogs.svelte';
@@ -28,6 +29,13 @@
 	});
 
 	const status = $derived(session.status);
+	const account = $derived(guest || session.offline ? undefined : status?.account.id);
+	$effect(() => {
+		if (account) return watchNotices();
+	});
+	const waiting = $derived(
+		notices.unread ? plural(notices.unread, '{n} new notice', '{n} new notices') : t('Notices')
+	);
 	const role = $derived(status?.library?.role);
 
 	// Before anything else, the library is set up.
@@ -103,6 +111,9 @@
 				{/if}
 			</nav>
 			<div class="account">
+				<a class="bell" href={at('/notices')} aria-current={current('/notices')} title={waiting} aria-label={waiting}>
+					<Icon name="bell" />{#if notices.unread}<span class="count">{notices.unread > 99 ? '99+' : notices.unread}</span>{/if}
+				</a>
 				<a class="me" href="/app/" title={t('Password, passkeys, picture, sessions and your data')}>
 					<Look name={status.account.name} url={pictureOf(status.account.id)} size={26} />
 					{status.account.name}
@@ -196,6 +207,21 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.4rem;
+	}
+	.bell {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.count {
+		min-width: 1.3rem;
+		padding: 0.05rem 0.35rem;
+		border-radius: 1rem;
+		background: var(--accent);
+		color: var(--accent-text);
+		font-size: 0.8rem;
+		font-weight: 600;
+		text-align: center;
 	}
 	nav a,
 	.account a {

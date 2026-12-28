@@ -6,12 +6,14 @@ use sqlx::{PgExecutor, PgPool, Result};
 use uuid::Uuid;
 
 /// Every column that names an account, `<table>.<column>`. [`export`] and [`erase`] go through all of them.
-pub const ACCOUNTS: [&str; 9] = [
+pub const ACCOUNTS: [&str; 11] = [
     "annotations.account",
     "ensemble_member_plays.account",
     "ensemble_members.account",
     "guest_links.created_by",
     "loans.borrower",
+    "news.by_whom",
+    "news.recipient",
     "part_grants.account",
     "part_grants.granted_by",
     "recordings.created_by",
@@ -58,7 +60,11 @@ pub async fn export(db: impl PgExecutor<'_>, account: Uuid) -> Result<Value> {
             'guest_links', (SELECT coalesce(jsonb_agg(jsonb_build_object('ensemble', e.name, 'for', g.name,
                     'expires_on', g.expires_on, 'created_at', g.created_at)), '[]')
                 FROM notenwart.guest_links g JOIN notenwart.ensembles e ON e.id = g.ensemble
-                WHERE g.created_by = $1)
+                WHERE g.created_by = $1),
+            'not_told_yet', (SELECT coalesce(jsonb_agg(jsonb_build_object('ensemble', e.name, 'kind', n.kind,
+                    'done_by_them', n.by_whom IS NOT DISTINCT FROM $1, 'at', n.last)), '[]')
+                FROM notenwart.news n JOIN notenwart.ensembles e ON e.id = n.ensemble
+                WHERE n.by_whom = $1 OR n.recipient = $1)
         ) AS "export!""#,
         account
     )
@@ -72,6 +78,8 @@ pub async fn erase(db: &PgPool, account: Uuid) -> Result<()> {
     // With it goes what they play and what they were granted.
     sqlx::query!("DELETE FROM notenwart.ensemble_members WHERE account = $1", account).execute(&mut *tx).await?;
     sqlx::query!("DELETE FROM notenwart.annotations WHERE account = $1", account).execute(&mut *tx).await?;
+    sqlx::query!("DELETE FROM notenwart.news WHERE recipient = $1", account).execute(&mut *tx).await?;
+    sqlx::query!("UPDATE notenwart.news SET by_whom = NULL WHERE by_whom = $1", account).execute(&mut *tx).await?;
     // That something was lent stays, to whom does not.
     sqlx::query!(
         "UPDATE notenwart.loans SET borrower = NULL, borrower_name = '–', note = NULL WHERE borrower = $1",

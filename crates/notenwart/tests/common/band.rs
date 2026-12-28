@@ -123,6 +123,19 @@ impl Band {
         self.done("PUT", &path, json!({"leads": leads, "plays": plays})).await;
     }
 
+    /// What notenwart told someone, the newest first.
+    pub async fn notices(&self, name: &str) -> Vec<Value> {
+        let path = "/v1/account/notifications";
+        let (status, inbox) = self.running.send("GET", path, &self.tokens[name], Value::Null).await;
+        assert_eq!(status, StatusCode::OK, "{inbox}");
+        let notices = inbox["notices"].as_array().unwrap().iter();
+        notices.filter(|notice| notice["program"] == "notenwart").cloned().collect()
+    }
+
+    pub async fn told(&self, name: &str) -> Vec<String> {
+        self.notices(name).await.iter().map(|notice| notice["title"].as_str().unwrap().to_owned()).collect()
+    }
+
     pub async fn is_in_step(&mut self, expected: &[(&'static str, &[&str])]) {
         let mut wanted: BTreeMap<&str, BTreeSet<String>> = self.tokens.keys().map(|name| (*name, set(&[]))).collect();
         wanted.insert("ada", set(&LABELS));

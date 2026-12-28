@@ -206,12 +206,6 @@ async fn whoever_tries_links_is_stopped_and_whoever_made_one_is_told_that_it_end
     assert!(shown(&band, &secret).await.is_some());
 
     // The one that ends tomorrow, once; one made today for tomorrow would be no news.
-    let notices = async |band: &Band, name: &str| -> Vec<String> {
-        let path = "/v1/account/notifications";
-        let (_, inbox) = band.running.send("GET", path, &band.tokens[name], Value::Null).await;
-        let notices = inbox["notices"].as_array().unwrap().iter().filter(|notice| notice["program"] == "notenwart");
-        notices.map(|notice| notice["title"].as_str().unwrap().to_owned()).collect()
-    };
     sqlx::query("UPDATE notenwart.guest_links SET created_at = now() - interval '3 days'")
         .execute(&mut band.db)
         .await
@@ -219,11 +213,11 @@ async fn whoever_tries_links_is_stopped_and_whoever_made_one_is_told_that_it_end
     let queue = band.running.server.kernoid().unwrap().queue().clone();
     for _ in 0..2 {
         queue.add_now(NewJob::new("notenwart.remind", Value::Null)).await.unwrap();
-        until("they were told", async || notices(&band, "lea").await.len() == 1).await;
+        until("they were told", async || band.told("lea").await.len() == 1).await;
     }
     tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-    let told = notices(&band, "lea").await;
+    let told = band.told("lea").await;
     assert!(told.len() == 1 && told[0].contains("Max"), "{told:?}");
-    assert!(notices(&band, "lib").await.is_empty());
+    assert!(band.told("lib").await.is_empty());
     band.end().await;
 }

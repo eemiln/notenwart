@@ -36,6 +36,9 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
   A pen writes while the hand rests on the screen, and one writes zoomed in. "Print / PDF" has the markings on it.
 - Loans of printed parts are back: the staff write down who has what until when. Whoever has an account here is told the day
   before, and once more when it is late – in the app, as push or by mail, as they chose for their account.
+- Notices are back: whoever plays them hears of new parts and of what leaders wrote on theirs, everyone in an ensemble of new
+  and changed programmes. What happens within a few minutes is one notice. Each person chooses in their account how they come:
+  in the app, as push or by mail. The bell in the menu counts them. On a server without https – to try notenwart – they have no links.
 - Guest links are back: whoever leads an ensemble, or the staff, give someone without an account chosen parts of its works until
   a day, in the viewer and as PDF. A link shows a part only as long as the ensemble plays its work, can be stopped at any time, and
   whoever made it is told the day before it ends. Its secret stays out of addresses and logs, and an address that tries

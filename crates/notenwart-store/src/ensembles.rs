@@ -169,23 +169,30 @@ pub async fn works(db: impl PgExecutor<'_>, ensemble: Uuid) -> Result<Vec<Played
 
 /// Gives works to an ensemble; those it has stay. Works that are not the organisation's are left out: returns how many
 /// of them are.
-pub async fn add_works(db: &mut PgConnection, organisation: Uuid, ensemble: Uuid, works: &[Uuid]) -> Result<i64> {
-    sqlx::query!(
+/// Gives works to an ensemble, those it has stay. How many of them there are, and which it did not have.
+pub async fn add_works(
+    db: &mut PgConnection,
+    organisation: Uuid,
+    ensemble: Uuid,
+    works: &[Uuid],
+) -> Result<(i64, Vec<Uuid>)> {
+    let new = sqlx::query_scalar!(
         "INSERT INTO notenwart.ensemble_works (ensemble, work)
-         SELECT $2, id FROM notenwart.works WHERE organisation = $1 AND id = ANY ($3) ON CONFLICT DO NOTHING",
+         SELECT $2, id FROM notenwart.works WHERE organisation = $1 AND id = ANY ($3) ON CONFLICT DO NOTHING RETURNING work",
         organisation,
         ensemble,
         works
     )
-    .execute(&mut *db)
+    .fetch_all(&mut *db)
     .await?;
-    sqlx::query_scalar!(
+    let there = sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM notenwart.works WHERE organisation = $1 AND id = ANY ($2)"#,
         organisation,
         works
     )
     .fetch_one(db)
-    .await
+    .await?;
+    Ok((there, new))
 }
 
 /// Takes a work from an ensemble: it leaves its programmes too, and single parts of it granted there are no longer.

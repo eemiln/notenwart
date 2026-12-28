@@ -9,6 +9,7 @@ pub mod instruments;
 pub mod loans;
 pub mod looks;
 pub mod markings;
+pub mod news;
 pub mod pdf;
 pub mod programmes;
 pub mod recognition;

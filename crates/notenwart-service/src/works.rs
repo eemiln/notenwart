@@ -8,7 +8,7 @@ use notenwart_core::{
     works::{Details, check_number, check_pages, file_name, label},
 };
 use notenwart_store::{
-    instruments, is_gone, is_taken, loans, sharing,
+    instruments, is_gone, is_taken, loans, news, sharing,
     works::{self, Cut, Listed, Part, Source, Work},
 };
 use uuid::Uuid;
@@ -218,7 +218,14 @@ impl Service {
         let id = Uuid::new_v4();
         let (name, bytes) = self.make(&here, &title, id, &cut, &source).await?;
         let document = self.add_document(&here, name, bytes).await?.to_string();
-        if let Err(error) = works::insert_part(&self.db, id, work, &document, &cut).await {
+        let by = uuid(&caller.account.id)?;
+        let insert = async {
+            let mut tx = self.db.begin().await?;
+            works::insert_part(&mut *tx, id, work, &document, &cut).await?;
+            news::part_added(&mut *tx, id, by).await?;
+            tx.commit().await
+        };
+        if let Err(error) = insert.await {
             let unused = sharing::bin(&self.db, here.id, &[document]).await?;
             self.drop_documents(&here, unused).await;
             return Err(if is_gone(&error) { Refusal::NoSuchSource.into() } else { error.into() });

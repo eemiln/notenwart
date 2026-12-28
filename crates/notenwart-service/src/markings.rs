@@ -9,7 +9,10 @@ use notenwart_core::{
     markings::{Pages, clean, draw},
     pdf,
 };
-use notenwart_store::markings::{self, Marked};
+use notenwart_store::{
+    markings::{self, Marked},
+    news,
+};
 use uuid::Uuid;
 
 use crate::{Error, File, Here, Refusal, Result, Service, uuid};
@@ -55,7 +58,16 @@ impl Service {
         let pages = clean(pages, count(&part.pages)).ok_or(Refusal::Markings)?;
         let (json, me) = (serde_json::to_value(&pages).map_err(|_| Error::Broken)?, uuid(&caller.account.id)?);
         let written = match ensemble {
-            Some(ensemble) => markings::write_shared(&self.db, ensemble, part.id, me, &json, since).await?,
+            Some(ensemble) => {
+                let mut tx = self.db.begin().await?;
+                let written = markings::write_shared(&mut *tx, ensemble, part.id, me, &json, since).await?;
+                // Rubbed out altogether is nothing to look at.
+                if written.is_some() && !pages.is_empty() {
+                    news::marked(&mut *tx, ensemble, part.id, me).await?;
+                }
+                tx.commit().await?;
+                written
+            }
             None => markings::write_own(&self.db, me, part.id, &json, since).await?,
         };
         Ok(Layer { pages, updated_at: Some(written.ok_or(Refusal::Changed)?), ..layer })

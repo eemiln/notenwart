@@ -295,6 +295,28 @@ CREATE TABLE notenwart.shared_annotations (
 CREATE INDEX shared_annotations_part ON notenwart.shared_annotations (part);
 CREATE INDEX shared_annotations_updated_by ON notenwart.shared_annotations (updated_by);
 
+-- What people are not told yet: new parts, changed programmes, what leaders wrote on parts. It waits a little, so that
+-- twenty new parts are one notice.
+CREATE TABLE notenwart.news (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kind       text NOT NULL CHECK (kind IN ('parts', 'programme', 'markings')),
+    ensemble   uuid NOT NULL REFERENCES notenwart.ensembles ON DELETE CASCADE,
+    part       uuid REFERENCES notenwart.parts ON DELETE CASCADE,
+    programme  uuid REFERENCES notenwart.programmes ON DELETE CASCADE,
+    -- Who did it, and needs not be told.
+    by_whom    uuid,
+    -- For one person alone: a part given to them.
+    recipient  uuid,
+    first      timestamptz NOT NULL DEFAULT now(),
+    last       timestamptz NOT NULL DEFAULT now(),
+    CHECK (CASE kind WHEN 'programme' THEN part IS NULL AND programme IS NOT NULL
+                     ELSE part IS NOT NULL AND programme IS NULL END),
+    UNIQUE NULLS NOT DISTINCT (kind, ensemble, part, programme, recipient)
+);
+CREATE INDEX news_ensemble ON notenwart.news (ensemble);
+CREATE INDEX news_part ON notenwart.news (part);
+CREATE INDEX news_programme ON notenwart.news (programme);
+
 -- Printed parts lent.
 CREATE TABLE notenwart.loans (
     id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
