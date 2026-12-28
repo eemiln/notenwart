@@ -93,15 +93,17 @@ fn mouse(console: &mut Console, kind: MouseEventKind, column: u16, row: u16) -> 
 
 #[test]
 fn everyone_has_what_their_role_may_do() {
+    // crossterm calls it Return on a Mac and Enter elsewhere.
+    let name = |code: KeyCode| if code == KeyCode::Enter { "Enter".to_owned() } else { code.to_string() };
     let keys = |role, tab| {
         let mut console = console(role, tab);
-        let keys = console.actions().into_iter().map(|(code, _)| code.to_string()).collect::<Vec<_>>();
+        let keys = console.actions().into_iter().map(|(code, _)| name(code)).collect::<Vec<_>>();
         (console.tabs().len(), keys.join(" "))
     };
     assert_eq!(keys(Role::Admin, '2'), (4, "/ n r l m q".into()), "nobody takes themselves out");
     assert_eq!(keys(Role::Library, '2'), (4, "/ m q".into()));
-    assert_eq!(keys(Role::Leader, '2'), (3, "Return m q".into()), "the ensembles");
-    assert_eq!(keys(Role::Member, '3'), (3, "/ Return m q".into()), "their music");
+    assert_eq!(keys(Role::Leader, '2'), (3, "Enter m q".into()), "the ensembles");
+    assert_eq!(keys(Role::Member, '3'), (3, "/ Enter m q".into()), "their music");
     // A key the bar does not offer does nothing.
     let mut staff = console(Role::Library, '2');
     for key in "nrldy".chars() {
