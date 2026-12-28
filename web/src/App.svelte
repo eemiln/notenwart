@@ -158,6 +158,10 @@
 		<p><a href={at('/')}>{t('Overview')}</a></p>
 	{/if}
 </main>
+<footer class="no-print">
+	{t('notenwart is free software.')}
+	<a href={at('/licenses.txt')} target="_blank">{t('Licences of what is in it')}</a>
+</footer>
 
 <style>
 	header {
@@ -283,6 +287,15 @@
 		padding: 0.5rem 1rem;
 		background: var(--selected);
 		text-align: center;
+	}
+	footer {
+		padding: 1rem;
+		color: var(--muted);
+		font-size: 0.85rem;
+		text-align: center;
+	}
+	footer a {
+		color: inherit;
 	}
 	main {
 		max-width: 72rem;

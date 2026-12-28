@@ -7,6 +7,9 @@ use aktujo_server::First;
 use kernoid_runtime::{cli, error::Result};
 use notenwart::Config;
 
+/// The licences of what others made and is in the program (`scripts/licenses.py`); the web app brings its own.
+const LICENSES: &str = include_str!("../licenses.txt");
+
 kernoid_runtime::commands! {
     /// Sheet music for choirs, orchestras and bands: a self-hosted library.
     struct Cli {
@@ -39,8 +42,16 @@ kernoid_runtime::commands! {
             #[arg(long)]
             name: Option<String>,
         },
+        /// Asks the running server whether it works, for the container: fails if it does not.
+        Healthcheck {
+            /// The file of settings.
+            #[arg(long, env = "NOTENWART_CONFIG", default = "notenwart.toml")]
+            config: PathBuf,
+        },
         /// Prints the description of the API (OpenAPI).
         Openapi,
+        /// Prints the licences of what others made and is in the program and its web app.
+        Licenses,
     }
 }
 
@@ -57,6 +68,12 @@ fn main() -> ExitCode {
     }
 }
 
+/// The licences of the program and of the web app in it.
+fn licenses() -> String {
+    // Without a build of web/ there is nothing of it in the program either.
+    notenwart_web::licenses().map_or(LICENSES.to_owned(), |web| format!("{LICENSES}{}\n{web}", "-".repeat(80)))
+}
+
 #[tokio::main]
 async fn run(command: Command) -> Result<()> {
     match command {
@@ -70,9 +87,29 @@ async fn run(command: Command) -> Result<()> {
             }
             Ok(())
         }
+        Command::Healthcheck { config } => notenwart::check(&Config::load(&config)?),
         Command::Openapi => {
             print!("{}", notenwart_api::openapi());
             Ok(())
         }
+        Command::Licenses => {
+            cli::print_text(&licenses());
+            Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::licenses;
+
+    #[test]
+    fn it_brings_the_licences_of_what_is_in_it() {
+        let all = licenses();
+        let has = |name: &str| all.lines().any(|line| line == name);
+        for name in ["Rust's standard library", "pdf.js (in hayro)", "tokio", "tract-core"] {
+            assert!(has(name), "{name}");
+        }
+        assert_eq!(has("svelte"), notenwart_web::licenses().is_some());
     }
 }

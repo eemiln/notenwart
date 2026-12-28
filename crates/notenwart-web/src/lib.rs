@@ -29,6 +29,11 @@ const NO_WEB_APP: &str = "<!doctype html><html lang=\"en\"><meta charset=\"utf-8
 /// showing it from its cache. This one takes its place, removes what it kept – sheet music too – and then itself.
 const LAST_WORKER: &str = include_str!("last-worker.js");
 
+/// The licences of what others made and is in the web app; nothing in a build without it.
+pub fn licenses() -> Option<&'static str> {
+    WEB_APP.get("licenses.txt").and_then(|file| std::str::from_utf8(file.data()).ok())
+}
+
 /// Everything below [`PATH`] that no other route has: a file of the app, or the app itself, which routes by the address.
 pub fn routes() -> Router {
     let last_worker = [(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")];
@@ -84,10 +89,12 @@ mod tests {
     #[tokio::test]
     async fn the_app_starts_without_a_network() {
         let Some(worker) = WEB_APP.get("service-worker.js") else { return };
-        let worker = String::from_utf8_lossy(worker.data());
-        // Every file but the page and the worker itself, by its name.
+        // The list is JSON in a string of JavaScript.
+        let worker = String::from_utf8_lossy(worker.data()).replace('\\', "");
+        // Every file by its name, but the page, the worker itself and what nobody needs to play.
         for path in WEB_APP.iter().map(|file| file.path()) {
-            assert!(worker.contains(path) != ["index.html", "service-worker.js"].contains(&path), "{path}");
+            let apart = path.ends_with(".map") || ["index.html", "service-worker.js", "licenses.txt"].contains(&path);
+            assert!(worker.contains(&format!("\"{path}\"")) != apart, "{path}");
         }
     }
 

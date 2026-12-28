@@ -2,26 +2,35 @@
 //! notenwart put together: aktujo's server with kernoid built in, notenwart's tables, API and web app on it.
 
 mod gate;
+mod health;
 mod settings;
 
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use aktujo_server::{Accounts, Brand, First, Made, Program, Server, Settings};
 use aktujo_service::Reader;
 use axum::Router;
 use kernoid_accounts::Identity;
 use kernoid_runtime::{
-    bail,
+    bail, ensure,
     error::{Context, Result},
 };
 use kernoid_store::events::EventStore;
 use notenwart_service::{Filing, Music, Notices, Service, Upkeep};
 use tokio_util::sync::CancellationToken;
 
+pub use health::check;
 pub use settings::Config;
 
 /// Sets up an empty server: its first organisation and the administrator.
 pub async fn set_up(settings: &Settings, first: First) -> Result<Made> {
+    // Else the organisation would be made, and then the key could not be – and the link is shown only once.
+    let folder = settings.key_file.parent().filter(|folder| !folder.as_os_str().is_empty());
+    ensure!(
+        folder.is_none_or(Path::is_dir),
+        "key_file: there is no folder {}",
+        folder.unwrap_or(Path::new("")).display()
+    );
     Ok(aktujo_server::set_up(settings, first).await?)
 }
 

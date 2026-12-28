@@ -78,7 +78,7 @@
 		},
 		backups: {
 			title: t('Back up regularly'),
-			text: t('The database, the files and the key of the server, every night, with a copy somewhere else.')
+			text: t('The database and the files of the server, every night, with a copy somewhere else. Its two keys are kept apart from them.')
 		}
 	});
 </script>

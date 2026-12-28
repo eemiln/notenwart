@@ -681,7 +681,7 @@ export const de: Record<string, string> = {
 	'Not done': 'Nicht erledigt',
 	'first pages with an AI': 'erste Seiten mit einer KI',
 	'on': 'an',
-	'The database, the files and the key of the server, every night, with a copy somewhere else.': 'Datenbank, Dateien und Schlüssel des Servers, jede Nacht, mit einer Kopie an einem anderen Ort.',
+	'The database and the files of the server, every night, with a copy somewhere else. Its two keys are kept apart from them.': 'Datenbank und Dateien des Servers, jede Nacht, mit einer Kopie an einem anderen Ort. Seine beiden Schlüssel werden getrennt davon aufbewahrt.',
 	'To yourself, on every way you chose for your account. Tick it when it has arrived everywhere.': 'An dich selbst, auf jedem Weg, den du für dein Konto gewählt hast. Hak es ab, wenn er überall angekommen ist.',
 	'Try a notice': 'Einen Hinweis ausprobieren',
 	'For notices by mail, the operator enters a mail server in the settings of this server.': 'Für Hinweise per E-Mail trägt der Betreiber einen Mailserver in die Einstellungen dieses Servers ein.',
@@ -693,6 +693,8 @@ export const de: Record<string, string> = {
 	'This step is recognised by itself.': 'Dieser Schritt wird von selbst erkannt.',
 	'Tick off': 'Abhaken',
 	'Data protection': 'Datenschutz',
+	'notenwart is free software.': 'notenwart ist freie Software.',
+	'Licences of what is in it': 'Lizenzen der Bestandteile',
 	'My data': 'Meine Daten',
 	'Requests of the organisation': 'Anträge der Organisation',
 	'Everyone gets a copy of their data, or asks for its deletion, in their own account. For somebody else, an administrator of the organisation does it.': 'Eine Kopie der eigenen Daten bekommen oder ihre Löschung verlangen kann jede Person in ihrem Konto. Für andere macht das eine Person, die die Organisation verwaltet.'

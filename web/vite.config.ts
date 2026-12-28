@@ -20,7 +20,7 @@ function shell(): Plugin {
 			const files: string[] = [];
 			const add = (name: string, content: string | Uint8Array) => {
 				hash.update(name).update(content);
-				if (name !== 'index.html' && name !== WORKER) files.push(name);
+				if (!APART.has(name) && !name.endsWith('.map')) files.push(name);
 			};
 			for (const [name, built] of Object.entries(bundle)) add(name, built.type === 'chunk' ? built.code : built.source);
 			for (const name of readdirSync('public')) add(name, readFileSync(`public/${name}`));
@@ -33,6 +33,8 @@ function shell(): Plugin {
 }
 
 const WORKER = 'service-worker.js';
+/** What is not kept on the device: the page is kept by its address, the rest nobody needs to play. */
+const APART = new Set(['index.html', WORKER, 'licenses.txt']);
 /** Where the list goes in it. */
 const LIST = /(['"`])%SHELL%\1/;
 
@@ -44,6 +46,8 @@ export default defineConfig({
 		outDir: '../crates/notenwart-web/web',
 		emptyOutDir: true,
 		assetsInlineLimit: 0,
+		// They say whose code is in the app (scripts/licenses.py).
+		sourcemap: true,
 		rolldownOptions: {
 			input: { index: 'index.html', 'service-worker': 'src/service-worker.ts' },
 			output: {
