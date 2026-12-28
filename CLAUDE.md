@@ -5,7 +5,7 @@
 notenwart: self-hosted sheet music library for choirs, orchestras, bands and music schools. Free software under
 **AGPL-3.0-or-later**, except `api/` (the OpenAPI description), which is **MIT**. GitHub organization `notenwart`,
 repository `notenwart`. A project of falkOSS – Falcon Lake Open Source Software gUG (haftungsbeschränkt) i. G.
-**Being rebuilt on kernoid and aktujo:** `docs/rfc/0001-on-kernoid-and-aktujo.md` has the design, the phases and the list
+**Built on kernoid and aktujo since 0.2.0:** `docs/rfc/0001-on-kernoid-and-aktujo.md` has the design, the phases and the list
 of what 0.1.0 had and is still missing – read it before any work and keep it up to date.
 
 ## Working rules
@@ -43,6 +43,9 @@ of what 0.1.0 had and is still missing – read it before any work and keep it u
   `[workspace.dependencies]`; what `Cargo.lock` has is at least 14 days old (`scripts/check-age.py`), a security fix may be
   younger (`SECURITY_FIXES` there). A `cargo deny` finding is ignored only with a written reason in `deny.toml`.
 - **Migrations** are append-only: never edit one that is on `main`; add a new one.
+- **Licences of what is in the program:** `licenses.toml` and `scripts/licenses.py` (an unchanged copy of kernoid's) write
+  `crates/notenwart/licenses.txt` and `web/public/licenses.txt`; again after every change of a dependency.
+- **User guide:** `docs/guide/` and `docs/de/` say the same; change both. Pictures show invented people and works only.
 - **Releases:** see `docs/contributing.md`.
 
 ## Layout
@@ -66,13 +69,16 @@ crates/notenwart-api/    lib.rs (routes; people), works.rs, music.rs (instrument
                          the wire), answers.rs (refusals → HTTP)
 crates/notenwart-wasm/   draws PDFs in the browser with hayro; scripts/build-wasm.sh builds it into web/ (git-ignored)
 crates/notenwart-web/    the web app's build in web/ (git-ignored), its headers
-crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), main.rs (serve, set-up, openapi),
+crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), health.rs, main.rs (serve, set-up, healthcheck, openapi, licenses),
                          tests/ (the whole server against PostgreSQL; size.rs measures large libraries)
 web/                     Vite + Svelte 5; src/App.svelte (shell), src/routes.ts, src/pages/, src/lib/
   src/lib/router.svelte.ts  page, goto, at() – the app is at /notenwart/, so every own path goes through at()
   src/lib/i18n/          t('English text') and the German dictionary de.ts – add every new UI string there
 api/openapi.json         API description, written by `notenwart openapi` (MIT); CI checks it matches the code
-deploy/notenwart.toml    settings to start from
-docs/                    the site for notenwart.dev (Jekyll + Just the Docs); docs/rfc/ the design decisions
+Dockerfile               the image: web app, program, licences; tried by scripts/image-check.sh in .github/workflows/image.yml
+deploy/                  compose.yaml with server.toml, env.example, Caddyfile, postgres-init.sh; backup.sh and restore.sh (POSIX sh,
+                         run under BusyBox in the image); notenwart.toml: settings to start from without containers
+scripts/rehearse.py      fills a new server with an invented library and compares what everyone gets later
+docs/                    the site for notenwart.dev (Jekyll + Just the Docs); guide/ and de/ the user guide, rfc/ the design decisions
 CHANGELOG.md             a line under [Unreleased] for every user-visible change
 ```

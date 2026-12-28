@@ -8,17 +8,23 @@ permalink: /
 
 # notenwart documentation
 
-notenwart is to be the sheet music library that a choir, orchestra, band or music school runs itself.
+notenwart is a sheet music library that a choir, orchestra, band or music school runs itself. PDFs are uploaded, split into parts
+and given to ensembles; everyone sees the parts they play – on a phone, a tablet or the music stand, also without a connection.
 {: .fs-5 .fw-300 }
 
-**Status: being rebuilt** on kernoid and aktujo. In this version the library staff keeps people, works, PDFs, parts,
-instruments and ensembles, and everyone opens and downloads the parts for what they play.
-[RFC 0001]({{ '/rfc/0001/' | relative_url }}) lists what is missing. The last version with
-everything is [0.1.0](https://github.com/notenwart/notenwart/tree/v0.1.0), with its documentation in `docs/` there.
+Works, parts and ensembles, programmes with a running order, markings of one's own and for everyone, recordings to practise with,
+loans of printed parts, guest links for substitutes. All of it is in the one program, for every server.
+
+[Handbuch auf Deutsch]({{ '/de/' | relative_url }}){: .btn } [User guide]({{ '/guide/' | relative_url }}){: .btn }
+
+![My music: an ensemble with a programme and the parts of one member]({{ '/assets/screenshots/my-music-en.png' | relative_url }})
 
 | Page | What it covers |
 |---|---|
-| [Running a server]({{ '/operations/' | relative_url }}) | settings, setting up, roles, what a backup needs |
+| [User guide]({{ '/guide/' | relative_url }}) | playing, leading an ensemble, looking after the library, administration |
+| [Handbuch auf Deutsch]({{ '/de/' | relative_url }}) | dasselbe auf Deutsch |
+| [Running a server]({{ '/operations/' | relative_url }}) | installing, HTTPS, updating, backup and restoring |
+| [Configuration]({{ '/configuration/' | relative_url }}) | every setting |
 | [API]({{ '/api/' | relative_url }}) | the HTTP API and its OpenAPI description |
 | [Contributing]({{ '/contributing/' | relative_url }}) | build, test and the rules of the repository |
 | [Design]({{ '/rfc/' | relative_url }}) | the decisions, one RFC each |

@@ -7,7 +7,7 @@ permalink: /rfc/0001/
 
 # 0001 On kernoid and aktujo: notenwart keeps what is about sheet music
 
-State: accepted on 2026-12-25, being built. Replaces the design of 0.1.0; its code and its specification are on the branch
+State: accepted on 2026-12-25, built with 0.2.0 but for what is OPEN below. Replaces the design of 0.1.0; its code and its specification are on the branch
 `pre-aktujo`. What is not verified or not decided is marked OPEN.
 
 ## Summary
@@ -297,25 +297,17 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 5f | notices of new parts, programmes and shared markings | this branch |
 | 5g | the system page with the steps of setting up and a notice to try; export and erasure tried from end to end | this branch |
 | 5 | terminal interface | OPEN |
-| 6 | container, backup, handbook, release 0.2.0 | OPEN |
+| 6 | container image, Compose, backup and restore, user guide in English and German, settings, licences, release 0.2.0 | this branch; OPEN: the image was not built yet, CI does it (`image.yml`) |
 
-### What 0.1.0 had and this branch does not have yet
+### What 0.1.0 had and 0.2.0 does not have
 
-The tables are there; the code of 0.1.0 and its tests are on `pre-aktujo` and move over in these phases. Nothing here is given up unless
-it says so.
+The code of 0.1.0 and its tests are on `pre-aktujo`. Nothing here is given up unless it says so.
 
-**Phase 3b – filling the library**
+**Still missing**
 - answers are not compressed: 0.1.0 compressed lists, and had a test for it (K5)
-
-**Phase 4 – ensembles and playing**
-
-**Phase 5 – around it**
 - the terminal interface for the operator. It cannot move over as it was: it worked on the database beside the running server and asked
   nobody to sign in, and now one process alone holds the documents (aktujo's lease). OPEN, for the maintainer: a client of the API that
   signs in like everyone else, or none, as every page of it is in the web app too
-
-**Phase 6 – running it**
-- the container image, Compose, backup and restore, the user guide in English and German
 
 **Given up**
 - signing in with a link by mail: a password, a passkey or single sign-on instead; invitations are links to choose a
@@ -343,7 +335,24 @@ it says so.
 | A11 | older versions of a document for the staff alone | **OPEN**: see "Files as documents" |
 | A14 | answering `Range` for a file of a document: aktujo has it for its own interface, but does not hand it out | **OPEN**: notenwart reads the header itself |
 | K6 | leading on into the program after a password was chosen by a link, not to `/app/` | **OPEN** |
+| K13 | erasing people again after an old backup was restored: kernoid keeps the list with the originals, but no command of a program with kernoid in it adds to that list | **OPEN**: by hand, see [Running a server]({{ '/operations/' | relative_url }}#restoring) |
+
 ## Backup
 
 A backup holds PostgreSQL, the originals and **two** keys: kernoid's `encryption.main_key` and aktujo's `key_file`. Without
 both, every sheet is lost. The public address cannot be changed after the first start (OPEN in aktujo).
+
+**While the server runs.** An original is stored before the database names it, and removed only after the database has forgotten it.
+So `backup.sh` copies the originals, dumps the database, and then copies what came meanwhile: every file the dump names is there,
+and one too many does no harm. OPEN: a file that is added and purged for good within these seconds is named by nobody a restored
+server would miss, but this was reasoned from the source, not tried.
+
+**The keys are never in a backup.** The script prints them on their own. `restore.sh` checks both against the first 16 digits of a
+SHA-256 of each that the backup carries, so a wrong key is told before anything is written. The keys are 32 random bytes, which
+nobody can guess from that.
+
+**Into an empty place only.** Restoring over data that is there would mix two libraries or destroy one. If a step fails, what was
+restored is taken back.
+
+`scripts/rehearse.py` fills a server with an invented library – parts, markings, loans, a guest link, recordings –, writes down what
+every person gets from every address, and compares it after restoring; `scripts/image-check.sh` does all of it with the image.

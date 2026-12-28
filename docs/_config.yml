@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # notenwart.dev – the documentation, built from this folder with Jekyll and the remote theme Just the Docs by
-# .github/workflows/pages.yml (GitHub Actions, not a branch): running a server, the API, contributing, design and
-# changelog. The files in assets/ are copies from notenwart/brand.
+# .github/workflows/pages.yml (GitHub Actions, not a branch): the user guide in English and German, running a server,
+# configuration, the API, contributing, design and changelog. The files in assets/ are copies from notenwart/brand.
 title: notenwart
 description: Documentation – a self-hosted sheet music library for choirs, orchestras, bands and music schools
 url: https://notenwart.dev

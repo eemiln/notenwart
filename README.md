@@ -9,28 +9,31 @@
 
 Self-hosted sheet music library for choirs, orchestras, bands and music schools.
 
-> **Status: being rebuilt.** This branch puts notenwart on [kernoid](https://github.com/kernoid/kernoid) (accounts,
-> sign-in) and [aktujo](https://github.com/aktujo/aktujo) (documents). The library, its people and ensembles, playing from the
-> screen with one's own markings, programmes, recordings, loans and guest links are there; the system page and the container image
-> are not yet. What is missing and in which order it comes is in
-> [RFC 0001](docs/rfc/0001-on-kernoid-and-aktujo.md). To use notenwart today, take
-> [version 0.1.0](https://github.com/notenwart/notenwart/tree/v0.1.0). There is no way yet to move its data over.
+PDFs are uploaded, split into parts and given to ensembles; everyone sees the parts they play – on a phone, a tablet or the
+music stand, also without a connection. With programmes, markings, recordings to practise with, loans of printed parts and guest
+links for substitutes. The web app speaks German and English.
+
+![My music: an ensemble with a programme and the parts of one member](docs/assets/screenshots/my-music-en.png)
+
+> **Status: early.** 0.2.0 stands on [kernoid](https://github.com/kernoid/kernoid) (accounts, sign-in) and
+> [aktujo](https://github.com/aktujo/aktujo) (documents), other than 0.1.0, whose data cannot be taken over. Until 1.0 every
+> minor version may change the API and the settings. It has no interface for the terminal.
 
 A project of [falkOSS](https://falkoss.org).
 
-## Trying it
+## Running it
 
-notenwart is one program; it needs PostgreSQL 18. Build it as described in
-[Contributing](docs/contributing.md), then:
+With Docker, in the folder [`deploy/`](deploy/):
 
 ```sh
-cp deploy/notenwart.toml notenwart.toml   # fill in the database, the paths and the key
-notenwart set-up --organisation "Town Band" --administrator anna@example.org
-notenwart serve
+cp env.example .env             # fill in every value; it says how
+docker compose run --rm notenwart set-up --organisation "Town Band" --administrator anna@example.org --name Anna
+docker compose up -d
 ```
 
-`set-up` prints a link where the administrator chooses a password. Then open <http://notenwart.localhost:18080/notenwart/> and set
-up the library. More in [Running a server](docs/operations.md).
+`set-up` prints a link where the administrator chooses a password. HTTPS, backups, restoring and running it without
+containers are in [Running a server](docs/operations.md), the settings in [Configuration](docs/configuration.md); how to use it in
+the [user guide](docs/guide/index.md), [auf Deutsch](docs/de/index.md). To build it: [Contributing](docs/contributing.md).
 
 ## What is where
 
@@ -41,10 +44,11 @@ up the library. More in [Running a server](docs/operations.md).
 | `crates/notenwart-service/` | Every command and query, with the caller's role checked |
 | `crates/notenwart-api/` | The HTTP API under `/notenwart/api/v1` |
 | `crates/notenwart-web/` | The built web app, in the binary |
-| `crates/notenwart/` | The program: `serve`, `set-up`, `openapi` |
+| `crates/notenwart/` | The program: `serve`, `set-up`, `healthcheck`, `openapi`, `licenses` |
 | `web/` | The web app's source (Vite, Svelte 5, TypeScript) |
 | `api/openapi.json` | The description of the API, written by `notenwart openapi` – **MIT-licensed**, the base for every client |
-| `docs/` | The documentation, with the design decisions in `docs/rfc/` |
+| `deploy/` | Docker Compose, settings to start from, backup and restore |
+| `docs/` | The documentation: user guide in English and German, running a server, design decisions in `docs/rfc/` |
 
 ## The name
 
@@ -61,7 +65,7 @@ a part is missing. Say *NOH-ten-vart*.
 
 notenwart is free software under the [GNU AGPL-3.0-or-later](LICENSE). The API description in `api/` is under the
 [MIT licence](api/LICENSE), so clients can be written under any licence. The name and logo are not covered by these
-licences.
+licences. The licences of what others made and is in the program: `notenwart licenses`.
 
 Operators are responsible for the rights to the sheet music they upload and share; notenwart only provides the
 software.

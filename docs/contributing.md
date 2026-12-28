@@ -1,6 +1,6 @@
 ---
 title: Contributing
-nav_order: 6
+nav_order: 7
 permalink: /contributing/
 ---
 
@@ -51,6 +51,7 @@ scripts/build-wasm.sh                   # once, and after changing crates/notenw
 pnpm --dir web check
 pnpm --dir web test
 pnpm --dir web build
+python3 scripts/licenses.py --check     # after the build; without --check it writes the files anew
 ```
 
 The tests of the server need a PostgreSQL in which they may make databases and roles; without it they do nothing and
@@ -59,6 +60,11 @@ say so. Each makes its own database:
 ```sh
 export NOTENWART_TEST_POSTGRES=postgres://postgres@127.0.0.1:5432/postgres
 ```
+
+**The container image** is built and tried by CI, for x86-64 and ARM64. With Docker: `docker build -t notenwart:local .`, then
+`scripts/image-check.sh` – it fills a library with `scripts/rehearse.py`, backs it up, restores it and compares everything.
+`rehearse.py` works with any new server on this machine. After a change to `deploy/*.sh` try both ways without the image, too:
+the scripts run under BusyBox there, whose tools take less than others.
 
 ## Rules
 
@@ -93,12 +99,13 @@ git commit -s
 
 ## Releases
 
-Raise the version in `Cargo.toml`, write `api/openapi.json` again (it carries the version), turn `[Unreleased]` in
-`CHANGELOG.md` into the version's section with its date, and check with `scripts/release-check.sh X.Y.Z`. A tag `vX.Y.Z`
-on a commit of `main` starts the release; it waits for a maintainer's approval before anything is published: every crate
-on crates.io, the container image, the release on GitHub. Try the crates before with `cargo publish --workspace
---dry-run`, after `pnpm --dir web build` – `notenwart-web` is packed with the web app in it. A new crate needs its
-placeholder on crates.io first (falkoss/starterpack, `docs/setup.md`).
+Raise the version in `Cargo.toml`, `web/package.json` and the image in `deploy/` and `docs/`, write `api/openapi.json`
+again (it carries the version), turn `[Unreleased]` in `CHANGELOG.md` into the version's section with its date – the day
+of the tag, so set it last –, and check with `scripts/release-check.sh X.Y.Z`. A tag `vX.Y.Z` on a commit of `main`
+starts the release: it builds and tries the container image and waits for a maintainer's approval before anything is
+published: every crate on crates.io, the container image, the release on GitHub. Try the crates before with `cargo
+publish --workspace --dry-run --allow-dirty`, after `pnpm --dir web build` – `notenwart-web` is packed with the web app in it. A new
+crate needs its placeholder on crates.io first (falkoss/starterpack, `docs/setup.md`).
 
 ## This documentation
 
@@ -106,4 +113,5 @@ The site on notenwart.dev is built from `docs/` with Jekyll and the Just the Doc
 Actions (`.github/workflows/pages.yml`, the shared workflow of falkoss/starterpack); pull requests only build it. Pages have
 front matter with `title`, `nav_order` and `permalink`.
 `docs/assets/` holds copies from [notenwart/brand](https://github.com/notenwart/brand) – copy them again after a
-change there, never edit them here. The documentation's text is under CC BY 4.0.
+change there, never edit them here. The user guide is there twice, in `docs/guide/` and `docs/de/`: change both. The pictures in
+`docs/assets/screenshots/` show invented people and works only. The documentation's text is under CC BY 4.0.

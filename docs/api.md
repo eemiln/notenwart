@@ -1,6 +1,6 @@
 ---
 title: API
-nav_order: 5
+nav_order: 6
 permalink: /api/
 ---
 
@@ -52,6 +52,21 @@ The accounts, sessions and documents are not in it: a notenwart answers kernoid'
 | `POST /ensembles`, `DELETE /ensembles/{ensemble}` | adds, deletes one | `admin`, `library` |
 | `PUT /ensembles/{ensemble}`, `…/candidates`, `…/members/{account}`, `…/works` | name, people to add, members, works | `admin`, `library`, whoever leads it |
 | `GET /ensembles/{ensemble}/grants`, `PUT` and `DELETE …/{account}/{part}` | single parts for one member | `admin`, `library`, whoever leads it |
+| `POST /ensembles/{ensemble}/programmes`, `PUT` and `DELETE /programmes/{programme}`, `PUT …/items` | concerts and what is played | `admin`, `library`, whoever leads it |
+| `GET /programmes/{programme}` | one with its order | `admin`, `library`, whoever is in the ensemble |
+| `GET /parts/{part}/markings`, `PUT …`, `GET /parts/{part}/marked` | what is written on it, writing for oneself, the PDF with it | whoever sees the part |
+| `PUT /parts/{part}/markings/{ensemble}` | writing for everyone who plays it there | `admin`, `library`, whoever leads it |
+| `GET /works/{work}/recordings`, `/recordings/{recording}/file` | the recordings, one with `Range` | whoever sees a part of the work |
+| `POST /works/{work}/recordings`, `PATCH` and `DELETE /recordings/{recording}` | adds, changes, deletes one | `admin`, `library`, whoever leads an ensemble that plays the work |
+| `GET /loans`, `/works/{work}/loans`, `POST …`, `PUT` and `DELETE /loans/{loan}` | printed parts lent | `admin`, `library` |
+| `GET /music/loans` | what one has to bring back oneself | everyone in the library |
+| `GET` and `POST /ensembles/{ensemble}/guest-links`, `DELETE /guest-links/{link}` | links for people without an account | `admin`, `library`, whoever leads it |
+| `GET /guest`, `/guest/parts/{part}/file` | what a link shows; its secret comes in a header | whoever has the link |
+| `GET /library/logo`, `/ensembles/{ensemble}/logo` | the logos | everyone in the library; the staff and whoever is in it |
+| `PUT` and `DELETE` of them, `PUT /ensembles/{ensemble}/look` | sets them, a symbol and a colour | `admin` for the library's; else `admin`, `library`, whoever leads it |
+| `PATCH /library` | changes the library | `admin` |
+| `POST /people/changes` | many people at once, all or none | `admin`, `library`; roles and who is in the library `admin` alone |
+| `GET /system`, `PUT /system/steps/{step}`, `POST /system/notice` | version, steps of setting up, a notice to oneself | `admin` |
 
-Everything else is still to come ([RFC 0001]({{ '/rfc/0001/' | relative_url }})). Until 1.0 the API may change with every
+The description has every field. Until 1.0 the API may change with every
 minor version; the [changelog]({{ '/changelog/' | relative_url }}) says how.
