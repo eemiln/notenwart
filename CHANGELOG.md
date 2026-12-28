@@ -28,6 +28,8 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
 - Several people are changed at once: into an ensemble with an instrument, out of one, their role, out of the library – all
   of them or none. Links to choose a password come as a file. Members without an ensemble are selected with one click;
   who has not signed in for a year is not known any more.
+- Logos are back, for the library and for ensembles, with a symbol on a colour as the smaller way. People choose their
+  picture with their account; an admin decides under "Settings" whether the library shows them.
 - Members do not learn who else is in the library, whichever interface they ask: aktujo's list of members and kernoid's list
   of pictures with addresses are closed to them.
 - The viewer is back: full screen, half-page turns, two pages side by side, pedals and keys, the next piece after the last

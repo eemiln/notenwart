@@ -14,6 +14,7 @@ mod error;
 mod holder;
 mod import;
 mod library;
+mod logos;
 mod people;
 mod pictures;
 mod recognition;
@@ -45,6 +46,7 @@ pub use notenwart_core as core;
 pub use notenwart_store::{
     ensembles::{Ensemble, Played, Plays},
     instruments::{Instrument, InstrumentFamily, Written},
+    logos::Logo,
     sharing::Granted,
     works::{Cut, Listed, Part, Source, Work},
 };
@@ -95,6 +97,9 @@ pub(crate) struct Here {
     pub(crate) staff: StreamId,
     pub(crate) language: Language,
     pub(crate) role: Role,
+    pub(crate) pictures: bool,
+    /// The version of the library's logo.
+    pub(crate) logo: Option<String>,
 }
 
 /// What someone may know of the others in their organisation.
@@ -103,6 +108,8 @@ pub struct Known {
     pub account: String,
     /// Whether they may know who else is there: whoever can lead has to.
     pub others: bool,
+    /// Whether the pictures the others chose for their accounts are shown to them.
+    pub pictures: bool,
     library: Option<SpaceId>,
 }
 
@@ -160,6 +167,8 @@ impl Service {
             staff: parsed(&library.staff)?,
             language: Language::of_code(&library.language).ok_or(Error::Broken)?,
             role: role.ok_or(Refusal::NotInLibrary)?,
+            pictures: library.pictures,
+            logo: library.logo,
         })
     }
 
@@ -185,14 +194,19 @@ impl Service {
     pub async fn may_know(&self, caller: &Caller) -> Result<Known> {
         let account = caller.account.id.clone();
         let library = match self.here(caller).await {
-            Ok(here) => return Ok(Known { account, others: here.role.can_lead(), library: Some(here.space) }),
+            Ok(here) => {
+                let others = here.role.can_lead();
+                return Ok(Known { account, others, pictures: others && here.pictures, library: Some(here.space) });
+            }
             // As kernoid and aktujo have it.
-            Err(Error::Refused(Refusal::NotSetUp)) => return Ok(Known { account, others: true, library: None }),
+            Err(Error::Refused(Refusal::NotSetUp)) => {
+                return Ok(Known { account, others: true, pictures: true, library: None });
+            }
             Err(Error::Refused(Refusal::NotInLibrary)) => libraries::find(&self.db, uuid(caller.organisation.name())?),
             Err(error) => return Err(error),
         };
         let library = library.await?.ok_or(Refusal::NotSetUp)?;
-        Ok(Known { account, others: false, library: Some(parsed(&library.space)?) })
+        Ok(Known { account, others: false, pictures: false, library: Some(parsed(&library.space)?) })
     }
 
     /// Has the space show everything to whom it is for, after a change of members, works, parts or instruments. What

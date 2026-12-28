@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.logos (organisation, ensemble, media_type, bytes) VALUES ($1, $2, $3, $4)\n         ON CONFLICT (organisation, ensemble) DO UPDATE SET media_type = excluded.media_type, bytes = excluded.bytes",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d72135f788113f97cb7331d50a389d1084ad87c1bcacb6662eb4f0a3b22b717"
+}

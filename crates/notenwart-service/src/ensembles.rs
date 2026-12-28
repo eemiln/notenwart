@@ -315,7 +315,7 @@ impl Service {
     }
 
     /// The library, for whoever looks after an ensemble.
-    async fn managing(&self, caller: &Caller, id: Uuid) -> Result<Here> {
+    pub(crate) async fn managing(&self, caller: &Caller, id: Uuid) -> Result<Here> {
         let here = self.here(caller).await?;
         if self.seen(&here, id).await?.manages { Ok(here) } else { Err(Refusal::NeedsLeading.into()) }
     }

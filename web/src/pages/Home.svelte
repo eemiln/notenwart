@@ -2,6 +2,8 @@
 <!-- The music of whoever is signed in: their ensembles with the parts they play from. -->
 <script lang="ts">
 	import { api, API, message, type Ensemble, type MyEnsemble } from '#lib/api/index.js';
+	import { ensembleLogo } from '#lib/looks.js';
+	import Look from '#lib/components/Look.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { at } from '#lib/router.svelte.js';
 	import { notify } from '#lib/dialog.svelte.js';
@@ -69,7 +71,19 @@
 		{/if}
 		{#each music as { ensemble, works } (ensemble.id)}
 			<section>
-				<h2><a href={at(`/ensembles/${ensemble.id}`)}>{ensemble.name}</a></h2>
+				<h2>
+					<a class="named" href={at(`/ensembles/${ensemble.id}`)}>
+						<Look
+							name={ensemble.name}
+							url={session.offline ? null : ensembleLogo(ensemble)}
+							symbol={ensemble.symbol}
+							colour={ensemble.colour}
+							size={32}
+							square
+						/>
+						{ensemble.name}
+					</a>
+				</h2>
 				{#if works.length && !session.offline}
 					<label class="keep">
 						<input
@@ -146,6 +160,11 @@
 {/if}
 
 <style>
+	.named {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
 	h2 {
 		margin-top: 2rem;
 		font-size: 1.2rem;

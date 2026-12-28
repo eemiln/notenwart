@@ -4,7 +4,10 @@
 	import { at, goto, page, start, view } from '#lib/router.svelte.js';
 	import { isStaff, loadSession, readsLibrary, session, signOut, watchNetwork } from '#lib/session.svelte.js';
 	import { nextTheme, setTheme, theme } from '#lib/theme.svelte.js';
+	import { libraryLogo } from '#lib/looks.js';
+	import { pictureOf } from '#lib/pictures.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import Look from '#lib/components/Look.svelte';
 	import Dialogs from '#lib/components/Dialogs.svelte';
 	import { routes } from './routes.js';
 
@@ -58,9 +61,14 @@
 <header class="site">
 	<a class="brand" href={at('/')}>
 		<!-- Both marks are loaded; the colour scheme (system or chosen) shows one. -->
-		<img class="mark-light" src={at('/notenwart-mark-on-light.svg')} alt="" width="28" height="28" />
-		<img class="mark-dark" src={at('/notenwart-mark-on-dark.svg')} alt="" width="28" height="28" />
-		notenwart
+		{#if libraryLogo(status?.library) && status?.library}
+			<Look name={status.library.name} url={libraryLogo(status.library)} size={28} square />
+			{status.library.name}
+		{:else}
+			<img class="mark-light" src={at('/notenwart-mark-on-light.svg')} alt="" width="28" height="28" />
+			<img class="mark-dark" src={at('/notenwart-mark-on-dark.svg')} alt="" width="28" height="28" />
+			notenwart
+		{/if}
 	</a>
 	{#if status}
 		<button
@@ -85,9 +93,15 @@
 				{#if isStaff()}
 					<a href={at('/people')} aria-current={current('/people')}>{t('People')}</a>
 				{/if}
+				{#if role === 'admin'}
+					<a href={at('/settings')} aria-current={current('/settings')}>{t('Settings')}</a>
+				{/if}
 			</nav>
 			<div class="account">
-				<a href="/app/" title={t('Password, passkeys, sessions and your data')}>{status.account.name}</a>
+				<a class="me" href="/app/" title={t('Password, passkeys, picture, sessions and your data')}>
+					<Look name={status.account.name} url={pictureOf(status.account.id)} size={26} />
+					{status.account.name}
+				</a>
 				<button class="link" onclick={signOut}>{t('Sign out')}</button>
 			</div>
 		</div>
@@ -170,6 +184,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 1rem;
+	}
+	.me {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
 	}
 	nav a,
 	.account a {

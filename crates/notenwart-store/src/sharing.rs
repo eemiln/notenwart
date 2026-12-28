@@ -284,7 +284,6 @@ pub async fn bin(db: impl PgExecutor<'_>, organisation: Uuid, documents: &[Strin
          WHERE NOT EXISTS (SELECT FROM notenwart.sources WHERE document = d)
            AND NOT EXISTS (SELECT FROM notenwart.parts WHERE document = d)
            AND NOT EXISTS (SELECT FROM notenwart.recordings WHERE document = d)
-           AND NOT EXISTS (SELECT FROM notenwart.ensembles WHERE logo = d)
          ON CONFLICT (document) DO UPDATE SET since = now(), is_there = false RETURNING document",
         organisation,
         documents

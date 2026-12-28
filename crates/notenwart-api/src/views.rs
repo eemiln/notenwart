@@ -106,6 +106,10 @@ struct LibraryView {
     language: Language,
     /// The role of whoever asks.
     role: Role,
+    /// Whether the pictures people chose for their accounts are shown to those who may know them.
+    pictures: bool,
+    /// The version of its logo, null without one.
+    logo: Option<String>,
 }
 
 impl From<service::Status> for StatusView {
@@ -118,6 +122,8 @@ impl From<service::Status> for StatusView {
                 name: library.name,
                 language: library.language.into(),
                 role: library.role.into(),
+                pictures: library.pictures,
+                logo: library.logo,
             }),
             may_set_up,
             largest_upload,
@@ -132,6 +138,13 @@ pub(crate) struct NewLibrary {
     #[schema(min_length = 1, max_length = 120)]
     pub(crate) name: String,
     pub(crate) language: Language,
+}
+
+/// What of the library changes.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct ChangedLibrary {
+    /// Whether the pictures people chose for their accounts are shown to those who may know them.
+    pub(crate) pictures: bool,
 }
 
 /// Someone in the library.
@@ -731,6 +744,12 @@ pub(crate) struct EnsembleView {
     id: Uuid,
     name: String,
     description: Option<String>,
+    /// An emoji.
+    symbol: Option<String>,
+    /// As in CSS, `#rrggbb`.
+    colour: Option<String>,
+    /// The version of its logo, null without one.
+    logo: Option<String>,
     /// How many are in it.
     members: i64,
     /// How many works it plays.
@@ -743,8 +762,9 @@ pub(crate) struct EnsembleView {
 
 impl From<service::EnsembleView> for EnsembleView {
     fn from(view: service::EnsembleView) -> Self {
-        let service::Ensemble { id, name, description, members, works, leads, .. } = view.ensemble;
-        Self { id, name, description, members, works, leads, manages: view.manages }
+        let service::Ensemble { id, name, description, symbol, colour, logo, members, works, leads, .. } =
+            view.ensemble;
+        Self { id, name, description, symbol, colour, logo, members, works, leads, manages: view.manages }
     }
 }
 
@@ -753,6 +773,15 @@ pub(crate) struct NewEnsemble {
     #[schema(min_length = 1, max_length = 120)]
     pub(crate) name: String,
     pub(crate) description: Option<String>,
+}
+
+/// How an ensemble looks without a logo; what is missing is cleared.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewLook {
+    /// An emoji.
+    pub(crate) symbol: Option<String>,
+    /// As in CSS, `#rrggbb`.
+    pub(crate) colour: Option<String>,
 }
 
 /// An ensemble whoever asks is in, with the works they have parts of there.

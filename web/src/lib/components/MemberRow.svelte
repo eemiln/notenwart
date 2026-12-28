@@ -3,6 +3,8 @@
 	import type { EnsembleMember, Instrument, Plays } from '#lib/api/index.js';
 	import { instrumentOptions } from '#lib/instruments.js';
 	import { t } from '#lib/i18n/index.svelte.js';
+	import { pictureOf } from '#lib/pictures.svelte.js';
+	import Look from '#lib/components/Look.svelte';
 	import Select from '#lib/components/Select.svelte';
 
 	interface Props {
@@ -37,7 +39,7 @@
 
 <tr>
 	<td>
-		{member.name}
+		<span class="named"><Look name={member.name} url={pictureOf(member.account)} size={26} />{member.name}</span>
 		{#if member.leads && !staff}<span class="badge">{t('Leader')}</span>{/if}
 	</td>
 	<td>
@@ -97,6 +99,11 @@
 </tr>
 
 <style>
+	.named {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
 	td {
 		padding: 0.5rem 0.5rem 0.5rem 0;
 		border-bottom: 1px solid var(--line);

@@ -10,6 +10,9 @@
 		type Plays,
 		type WorkEntry
 	} from '#lib/api/index.js';
+	import { ensembleLogo } from '#lib/looks.js';
+	import EnsembleLook from '#lib/components/EnsembleLook.svelte';
+	import Look from '#lib/components/Look.svelte';
 	import MemberRow from '#lib/components/MemberRow.svelte';
 	import SingleParts from '#lib/components/SingleParts.svelte';
 	import { isStaff, readsLibrary, session } from '#lib/session.svelte.js';
@@ -175,9 +178,20 @@
 					>{/if}
 			</div>
 		</form>
+		<EnsembleLook {ensemble} onchange={load} />
 	{:else}
 		<header class="title">
-			<h1>{ensemble.name}</h1>
+			<h1>
+				<Look
+					name={ensemble.name}
+					url={ensembleLogo(ensemble)}
+					symbol={ensemble.symbol}
+					colour={ensemble.colour}
+					size={44}
+					square
+				/>
+				{ensemble.name}
+			</h1>
 			{#if ensemble.manages}<button onclick={startEditing}>{t('Edit')}</button>{/if}
 		</header>
 		{#if ensemble.description}<p class="muted">{ensemble.description}</p>{/if}
@@ -276,6 +290,9 @@
 		gap: 1rem;
 	}
 	h1 {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
 		margin: 0;
 	}
 	h2 {

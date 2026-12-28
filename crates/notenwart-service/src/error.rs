@@ -42,6 +42,12 @@ pub enum Refusal {
     AddressInUse,
     #[error("one import has 1 to 2000 rows")]
     Rows,
+    #[error("there is no logo")]
+    NoLogo,
+    #[error("this is no picture: PNG, JPEG or WebP of at most 1 MiB")]
+    NoPicture,
+    #[error("a symbol is an emoji, a colour as #1d2b45")]
+    Look,
     #[error("one change is for 1 to 2000 people")]
     People,
     #[error("this takes the role leader, library or admin in the library")]
@@ -136,6 +142,9 @@ impl Refusal {
             Self::AddressInUse => "address_in_use",
             Self::Rows => "rows",
             Self::People => "people",
+            Self::NoLogo => "no_logo",
+            Self::NoPicture => "no_picture",
+            Self::Look => "look",
             Self::NeedsLeader => "needs_leader",
             Self::NeedsLeading => "needs_leading",
             Self::MembersDoNotLead => "members_do_not_lead",

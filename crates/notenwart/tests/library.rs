@@ -41,7 +41,10 @@ async fn an_administrator_sets_the_library_up_once() {
     assert_eq!(running.api("POST", "/library", &ada, library.clone()).await.0, StatusCode::NO_CONTENT);
     refused(&running.api("POST", "/library", &ada, library).await, StatusCode::CONFLICT, "set_up_already");
     let (_, status) = running.api("GET", "/status", &ada, Value::Null).await;
-    assert_eq!(status["library"], json!({"name": "Notes", "language": "de", "role": "admin"}));
+    assert_eq!(
+        status["library"],
+        json!({"name": "Notes", "language": "de", "role": "admin", "pictures": true, "logo": null})
+    );
     assert_eq!(status["may_set_up"], json!(false));
 
     let (_, instruments) = running.api("GET", "/instruments", &ada, Value::Null).await;
@@ -348,6 +351,99 @@ async fn people_are_changed_together_or_not_at_all() {
     assert_eq!(people().await, [is("ada", "admin", 0), is("lea", "leader", 0), is("lib", "library", 0)]);
     let (_, detail) = running.api("GET", &format!("/ensembles/{choir}"), &lib, Value::Null).await;
     assert_eq!(detail["members"], json!([]));
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn logos_are_for_those_who_belong_there() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let lib = running.person(&ada, "lib@one.example", "library").await;
+    let lea = running.person(&ada, "lea@one.example", "leader").await;
+    let cem = running.person(&ada, "cem@one.example", "member").await;
+    let dan = running.person(&ada, "dan@one.example", "member").await;
+    running.organisation("Two", "two.example", "eve@two.example").await;
+    let eve = running.sign_in("eve@two.example").await;
+    let choir = running.add("/ensembles", &ada, json!({"name": "Choir"})).await;
+    for (address, leads) in [("lea@one.example", true), ("cem@one.example", false)] {
+        let path = format!("/ensembles/{choir}/members/{}", running.account(address).await);
+        let put = running.api("PUT", &path, &ada, json!({"leads": leads, "plays": []})).await;
+        assert_eq!(put.0, StatusCode::OK, "{}", put.1);
+    }
+    let (library, ensemble) = ("/library/logo".to_owned(), format!("/ensembles/{choir}/logo"));
+    let at = |path: &str| format!("{}{path}", common::API);
+    let png = b"\x89PNG\r\n\x1a\n one".as_slice();
+
+    refused(&running.api("GET", &library, &cem, Value::Null).await, StatusCode::NOT_FOUND, "no_logo");
+    for token in [&lib, &lea, &cem] {
+        assert_eq!(running.put_bytes(&at(&library), token, png).await, StatusCode::FORBIDDEN);
+    }
+    assert_eq!(running.put_bytes(&at(&library), &ada, png).await, StatusCode::NO_CONTENT);
+    assert_eq!(running.put_bytes(&at(&ensemble), &cem, png).await, StatusCode::FORBIDDEN);
+    assert_eq!(running.put_bytes(&at(&ensemble), &dan, png).await, StatusCode::NOT_FOUND);
+    let jpeg = [0xff, 0xd8, 0xff, 0xe0, 1];
+    assert_eq!(running.put_bytes(&at(&ensemble), &lea, &jpeg).await, StatusCode::NO_CONTENT);
+    // What a browser would run is no picture, nor is what is too large.
+    let svg = b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>";
+    assert_eq!(running.put_bytes(&at(&library), &ada, svg).await, StatusCode::UNPROCESSABLE_ENTITY);
+    let large = [png, &vec![0; 1024 * 1024]].concat();
+    assert_eq!(running.put_bytes(&at(&library), &ada, &large).await, StatusCode::PAYLOAD_TOO_LARGE);
+
+    let (status, headers, bytes) = running.file(&library, &cem).await;
+    assert_eq!((status, &bytes[..], &headers["content-type"]), (StatusCode::OK, png, &"image/png".parse().unwrap()));
+    assert_eq!(headers["x-content-type-options"], "nosniff");
+    let seen = [(&ada, 200), (&lib, 200), (&lea, 200), (&cem, 200), (&dan, 404), (&eve, 409)];
+    for (token, status) in seen {
+        assert_eq!(running.file(&ensemble, token).await.0.as_u16(), status);
+    }
+    assert_eq!(running.file(&library, &eve).await.0, StatusCode::CONFLICT);
+    assert_eq!(running.file(&library, "").await.0, StatusCode::UNAUTHORIZED);
+
+    // Another picture has another version; the ensemble's is not the library's.
+    let (_, status) = running.api("GET", "/status", &cem, Value::Null).await;
+    let first = status["library"]["logo"].clone();
+    let (_, list) = running.api("GET", "/ensembles", &cem, Value::Null).await;
+    assert!(first.is_string() && list[0]["logo"].is_string() && first != list[0]["logo"], "{status} {list}");
+    assert_eq!(running.put_bytes(&at(&library), &ada, &jpeg).await, StatusCode::NO_CONTENT);
+    let (_, status) = running.api("GET", "/status", &cem, Value::Null).await;
+    assert_eq!(status["library"]["logo"], list[0]["logo"]);
+
+    // A symbol on a colour, for whoever leads.
+    let look = format!("/ensembles/{choir}/look");
+    let trumpet = json!({"symbol": "🎺", "colour": "#1D2B45"});
+    let (status, choir_now) = running.api("PUT", &look, &lea, trumpet.clone()).await;
+    assert_eq!((status, &choir_now["symbol"]), (StatusCode::OK, &json!("🎺")), "{choir_now}");
+    refused(&running.api("PUT", &look, &cem, trumpet).await, StatusCode::FORBIDDEN, "needs_leading");
+    for wrong in [json!({"symbol": "Choir"}), json!({"colour": "red;background:url(//x)"})] {
+        refused(&running.api("PUT", &look, &lea, wrong).await, StatusCode::UNPROCESSABLE_ENTITY, "look");
+    }
+
+    // Whoever leaves sees it no more; removed, it is gone for all.
+    let gone = format!("/ensembles/{choir}/members/{}", running.account("cem@one.example").await);
+    assert_eq!(running.api("DELETE", &gone, &ada, Value::Null).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(running.file(&ensemble, &cem).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(running.api("DELETE", &ensemble, &lea, Value::Null).await.0, StatusCode::NO_CONTENT);
+    refused(&running.api("GET", &ensemble, &ada, Value::Null).await, StatusCode::NOT_FOUND, "no_logo");
+
+    // The pictures people chose are shown to nobody else where the library says so.
+    for token in [&ada, &lea, &cem] {
+        assert_eq!(running.put_bytes("/v1/account/avatar", token, png).await, StatusCode::NO_CONTENT);
+    }
+    let pictures =
+        async |token: &str| running.send("GET", "/v1/avatars", token, Value::Null).await.1.as_array().unwrap().len();
+    assert_eq!((pictures(&ada).await, pictures(&lea).await, pictures(&cem).await), (3, 3, 1));
+    let off = json!({"pictures": false});
+    refused(&running.api("PATCH", "/library", &lib, off.clone()).await, StatusCode::FORBIDDEN, "needs_admin");
+    assert_eq!(running.api("PATCH", "/library", &ada, off).await.0, StatusCode::NO_CONTENT);
+    assert_eq!((pictures(&ada).await, pictures(&lea).await, pictures(&cem).await), (1, 1, 1));
+    let cems = format!("/v1/avatars/{}", running.account("cem@one.example").await);
+    assert_eq!(running.send("GET", &cems, &ada, Value::Null).await.0, StatusCode::NOT_FOUND);
+    // That is about pictures: who is there, the staff still knows.
+    let (_, spaces) = running.send("GET", "/aktujo/api/v1/spaces", &ada, Value::Null).await;
+    let members = format!("/aktujo/api/v1/spaces/{}/members", spaces[0]["id"].as_str().unwrap());
+    assert_eq!(running.send("GET", &members, &ada, Value::Null).await.0, StatusCode::OK);
     running.server.stop().await.unwrap();
     place.remove().await;
 }

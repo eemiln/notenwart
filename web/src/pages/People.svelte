@@ -16,6 +16,8 @@
 	import { download } from '#lib/download.js';
 	import { instrumentOptions } from '#lib/instruments.js';
 	import { confirm, notify } from '#lib/dialog.svelte.js';
+	import { pictureOf } from '#lib/pictures.svelte.js';
+	import Look from '#lib/components/Look.svelte';
 	import DataTable, { type Column } from '#lib/components/DataTable.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ImportPeople from '#lib/components/ImportPeople.svelte';
@@ -292,7 +294,7 @@
 	{/snippet}
 	{#snippet cell(person, column)}
 		{#if column.id === 'name'}
-			{person.name}
+			<span class="named"><Look name={person.name} url={pictureOf(person.account)} size={26} />{person.name}</span>
 			{#if !person.active}<span class="muted">({t('deactivated')})</span>{/if}
 		{:else if column.id === 'role' && admin}
 			<Select
@@ -352,6 +354,11 @@
 		flex: 1;
 		font-family: ui-monospace, monospace;
 		font-size: 0.85em;
+	}
+	.named {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
 	}
 	.number {
 		width: 5rem;

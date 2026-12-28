@@ -4,6 +4,8 @@
 	import { api, message, type Ensemble } from '#lib/api/index.js';
 	import { isStaff, session } from '#lib/session.svelte.js';
 	import { t } from '#lib/i18n/index.svelte.js';
+	import { ensembleLogo } from '#lib/looks.js';
+	import Look from '#lib/components/Look.svelte';
 	import DataTable, { type Column } from '#lib/components/DataTable.svelte';
 
 	let ensembles = $state<Ensemble[] | null>(null);
@@ -67,7 +69,17 @@
 	>
 		{#snippet cell(ensemble, column)}
 			{#if column.id === 'name'}
-				<a href={at(`/ensembles/${ensemble.id}`)}><strong>{ensemble.name}</strong></a>
+				<a class="named" href={at(`/ensembles/${ensemble.id}`)}>
+					<Look
+						name={ensemble.name}
+						url={ensembleLogo(ensemble)}
+						symbol={ensemble.symbol}
+						colour={ensemble.colour}
+						size={28}
+						square
+					/>
+					<strong>{ensemble.name}</strong>
+				</a>
 			{:else if column.id === 'description'}
 				<span class="muted">{ensemble.description ?? ''}</span>
 			{:else}
@@ -86,6 +98,11 @@
 	}
 	.create input {
 		flex: 1 1 16rem;
+	}
+	.named {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
 	}
 	a {
 		color: var(--text);

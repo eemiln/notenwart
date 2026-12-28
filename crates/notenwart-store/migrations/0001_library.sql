@@ -134,13 +134,25 @@ CREATE TABLE notenwart.ensembles (
     organisation  uuid NOT NULL REFERENCES notenwart.libraries ON DELETE CASCADE,
     name          text NOT NULL CHECK (length(name) BETWEEN 1 AND 120),
     description   text,
-    -- An emoji on a colour, or a picture (a document).
+    -- An emoji on a colour, unless there is a logo.
     symbol        text CHECK (length(symbol) BETWEEN 1 AND 16),
     colour        text CHECK (colour ~ '^#[0-9a-fA-F]{6}$'),
-    logo          text UNIQUE,
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX ensembles_name ON notenwart.ensembles (organisation, lower(name));
+
+-- Small pictures that say nothing about a person: here and not in the space, whose documents are music.
+
+CREATE TABLE notenwart.logos (
+    organisation  uuid NOT NULL REFERENCES notenwart.libraries ON DELETE CASCADE,
+    -- None: the library's own.
+    ensemble      uuid REFERENCES notenwart.ensembles ON DELETE CASCADE,
+    media_type    text NOT NULL,
+    bytes         bytea NOT NULL CHECK (length(bytes) <= 1048576),
+    -- Another picture, another version: its address may be kept for good.
+    version       text NOT NULL GENERATED ALWAYS AS (left(encode(sha256(bytes), 'hex'), 16)) STORED,
+    UNIQUE NULLS NOT DISTINCT (organisation, ensemble)
+);
 
 CREATE TABLE notenwart.ensemble_members (
     ensemble    uuid NOT NULL REFERENCES notenwart.ensembles ON DELETE CASCADE,

@@ -11,6 +11,12 @@ pub struct Ensemble {
     pub id: Uuid,
     pub name: String,
     pub description: Option<String>,
+    /// An emoji.
+    pub symbol: Option<String>,
+    /// As in CSS, `#rrggbb`.
+    pub colour: Option<String>,
+    /// The version of its logo.
+    pub logo: Option<String>,
     pub members: i64,
     pub works: i64,
     /// Whether whoever asks is in it, and leads it.
@@ -58,11 +64,11 @@ pub async fn list(
 ) -> Result<Vec<Ensemble>> {
     sqlx::query_as!(
         Ensemble,
-        r#"SELECT e.id, e.name, e.description,
+        r#"SELECT e.id, e.name, e.description, e.symbol, e.colour, g.version AS "logo?",
                   (SELECT count(*) FROM notenwart.ensemble_members o WHERE o.ensemble = e.id) AS "members!",
                   (SELECT count(*) FROM notenwart.ensemble_works w WHERE w.ensemble = e.id) AS "works!",
                   m.account IS NOT NULL AS "is_in!", coalesce(m.leads, false) AS "leads!"
-           FROM notenwart.ensembles e
+           FROM notenwart.ensembles e LEFT JOIN notenwart.logos g ON g.ensemble = e.id
                 LEFT JOIN notenwart.ensemble_members m ON m.ensemble = e.id AND m.account = $2
            WHERE e.organisation = $1 AND ($3::uuid IS NULL OR e.id = $3) ORDER BY lower(e.name)"#,
         organisation,
@@ -200,6 +206,14 @@ pub async fn remove_work(db: &mut PgConnection, ensemble: Uuid, work: Uuid) -> R
 
 pub async fn update(db: impl PgExecutor<'_>, id: Uuid, name: &str, description: Option<&str>) -> Result<()> {
     sqlx::query!("UPDATE notenwart.ensembles SET name = $2, description = $3 WHERE id = $1", id, name, description)
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
+/// Gives it a symbol and a colour, or takes them away.
+pub async fn set_look(db: impl PgExecutor<'_>, id: Uuid, symbol: Option<&str>, colour: Option<&str>) -> Result<()> {
+    sqlx::query!("UPDATE notenwart.ensembles SET symbol = $2, colour = $3 WHERE id = $1", id, symbol, colour)
         .execute(db)
         .await?;
     Ok(())

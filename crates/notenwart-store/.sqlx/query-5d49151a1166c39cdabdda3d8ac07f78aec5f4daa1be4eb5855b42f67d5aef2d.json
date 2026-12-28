@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT space, staff, language FROM notenwart.libraries WHERE organisation = $1",
+  "query": "SELECT space, staff, language, pictures, g.version AS \"logo?\"\n           FROM notenwart.libraries l LEFT JOIN notenwart.logos g ON g.organisation = l.organisation AND g.ensemble IS NULL\n           WHERE l.organisation = $1",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,28 @@
             "name": "language"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "pictures",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "notenwart.libraries",
+            "name": "pictures"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "logo?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.logos",
+            "name": "version"
+          }
+        }
       }
     ],
     "parameters": {
@@ -45,8 +67,10 @@
     "nullable": [
       false,
       false,
-      false
+      false,
+      false,
+      true
     ]
   },
-  "hash": "55a81c24f7b952f494c6f67ea630f0df3e02957aef872ea9e43933e3fc99f805"
+  "hash": "5d49151a1166c39cdabdda3d8ac07f78aec5f4daa1be4eb5855b42f67d5aef2d"
 }

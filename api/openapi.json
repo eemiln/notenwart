@@ -500,6 +500,243 @@
         }
       }
     },
+    "/notenwart/api/v1/ensembles/{ensemble}/logo": {
+      "get": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "An ensemble's logo, for the staff and whoever is in it.",
+        "operationId": "ensemble_logo",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "description": "its version, so that a cache tells one from the next",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Sets an ensemble's logo, for the roles admin and library and whoever leads it: a PNG, JPEG or WebP of at most 1 MiB.",
+        "operationId": "set_ensemble_logo",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/*": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {},
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ensembles"
+        ],
+        "operationId": "remove_ensemble_logo",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/ensembles/{ensemble}/look": {
+      "put": {
+        "tags": [
+          "ensembles"
+        ],
+        "summary": "Gives an ensemble a symbol and a colour, for the roles admin and library and whoever leads it. A logo comes before\nboth.",
+        "operationId": "set_look",
+        "parameters": [
+          {
+            "name": "ensemble",
+            "in": "path",
+            "description": "the ensemble",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLook"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnsembleView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/ensembles/{ensemble}/members/{account}": {
       "put": {
         "tags": [
@@ -1268,6 +1505,151 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Changes the library, for an admin.",
+        "operationId": "change_library",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangedLibrary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/library/logo": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "summary": "The library's logo, for everyone in it.",
+        "operationId": "library_logo",
+        "parameters": [
+          {
+            "name": "v",
+            "in": "query",
+            "description": "its version, so that a cache tells one from the next",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Sets the library's logo, for an admin: a PNG, JPEG or WebP of at most 1 MiB.",
+        "operationId": "set_library_logo",
+        "requestBody": {
+          "content": {
+            "image/*": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {},
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "remove_library_logo",
+        "responses": {
+          "204": {},
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2809,6 +3191,19 @@
           }
         }
       },
+      "ChangedLibrary": {
+        "type": "object",
+        "description": "What of the library changes.",
+        "required": [
+          "pictures"
+        ],
+        "properties": {
+          "pictures": {
+            "type": "boolean",
+            "description": "Whether the pictures people chose for their accounts are shown to those who may know them."
+          }
+        }
+      },
       "ChangedPeople": {
         "type": "object",
         "description": "People to change, and how.",
@@ -2871,6 +3266,13 @@
           "manages"
         ],
         "properties": {
+          "colour": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As in CSS, `#rrggbb`."
+          },
           "description": {
             "type": [
               "string",
@@ -2885,6 +3287,13 @@
             "type": "boolean",
             "description": "Whether whoever asks leads it."
           },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version of its logo, null without one."
+          },
           "manages": {
             "type": "boolean",
             "description": "Whether whoever asks may change it, its members and works."
@@ -2896,6 +3305,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An emoji."
           },
           "works": {
             "type": "integer",
@@ -3097,14 +3513,26 @@
         "required": [
           "name",
           "language",
-          "role"
+          "role",
+          "pictures"
         ],
         "properties": {
           "language": {
             "$ref": "#/components/schemas/Language"
           },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version of its logo, null without one."
+          },
           "name": {
             "type": "string"
+          },
+          "pictures": {
+            "type": "boolean",
+            "description": "Whether the pictures people chose for their accounts are shown to those who may know them."
           },
           "role": {
             "$ref": "#/components/schemas/Role",
@@ -3342,6 +3770,26 @@
             "type": "string",
             "maxLength": 120,
             "minLength": 1
+          }
+        }
+      },
+      "NewLook": {
+        "type": "object",
+        "description": "How an ensemble looks without a logo; what is missing is cleared.",
+        "properties": {
+          "colour": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As in CSS, `#rrggbb`."
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An emoji."
           }
         }
       },

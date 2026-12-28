@@ -15,6 +15,10 @@ pub struct LibraryView {
     pub name: String,
     pub language: Language,
     pub role: Role,
+    /// Whether pictures of people are shown.
+    pub pictures: bool,
+    /// The version of its logo.
+    pub logo: Option<String>,
 }
 
 /// Where someone who signed in stands.
@@ -44,7 +48,16 @@ impl Service {
                     Ok(spaces.into_iter().find(|info| info.id == space).and_then(|info| info.name))
                 });
                 let name = name.await?.unwrap_or_default();
-                (true, Some(LibraryView { name, language: here.language, role: here.role }))
+                (
+                    true,
+                    Some(LibraryView {
+                        name,
+                        language: here.language,
+                        role: here.role,
+                        pictures: here.pictures,
+                        logo: here.logo,
+                    }),
+                )
             }
             Err(Error::Refused(Refusal::NotInLibrary)) => (true, None),
             Err(Error::Refused(Refusal::NotSetUp)) => (false, None),
@@ -74,10 +87,8 @@ impl Service {
         // The library is what the table says, written last: a space from a run that failed before stays unused.
         let made = blocking(caller, move |organisation, account| found(organisation, account, &title, language));
         let (space, staff) = made.await?;
-        let library =
-            libraries::Library { space: space.to_string(), staff: staff.to_string(), language: language.code().into() };
         let mut tx = self.db.begin().await?;
-        libraries::insert(&mut tx, id, &library).await?;
+        libraries::insert(&mut tx, id, &space.to_string(), &staff.to_string(), language.code()).await?;
         instruments::insert(&mut tx, id, &built_in(language)).await?;
         tx.commit().await?;
         Ok(())

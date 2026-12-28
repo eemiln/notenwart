@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.libraries SET pictures = $2 WHERE organisation = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f88da946da3d5e9eea6408340f97e4466caea6d6fd0c04a7b1e607e55fdbbd03"
+}

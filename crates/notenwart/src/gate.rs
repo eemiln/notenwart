@@ -77,13 +77,13 @@ impl Gate {
         (StatusCode::FORBIDDEN, Json(json!({ "error": why }))).into_response()
     }
 
-    /// The list of pictures, down to one's own for whoever is not to know the others.
+    /// The list of pictures, down to one's own for whoever is not shown the others'.
     async fn pictures(&self, mut request: Request, next: Next) -> Response {
         let known = match self.known(asking(&request)).await {
             Ok(known) => known,
             Err(refused) => return refused,
         };
-        if known.others {
+        if known.pictures {
             return next.run(request).await;
         }
         // It is read here: as it is, not packed.
@@ -103,7 +103,7 @@ impl Gate {
             Ok(known) => known,
             Err(refused) => return refused,
         };
-        if known.others || account == known.account {
+        if known.pictures || account == known.account {
             return next.run(request).await;
         }
         // As if there were none.

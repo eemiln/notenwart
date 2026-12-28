@@ -99,6 +99,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/ensembles/{ensemble}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An ensemble's logo, for the staff and whoever is in it. */
+        get: operations["ensemble_logo"];
+        /** Sets an ensemble's logo, for the roles admin and library and whoever leads it: a PNG, JPEG or WebP of at most 1 MiB. */
+        put: operations["set_ensemble_logo"];
+        post?: never;
+        delete: operations["remove_ensemble_logo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/ensembles/{ensemble}/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Gives an ensemble a symbol and a colour, for the roles admin and library and whoever leads it. A logo comes before
+         *     both.
+         */
+        put: operations["set_look"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/ensembles/{ensemble}/members/{account}": {
         parameters: {
             query?: never;
@@ -261,6 +299,25 @@ export interface paths {
         /** Sets up the library of the organisation, for an administrator of it, who becomes its first admin. */
         post: operations["set_up"];
         delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the library, for an admin. */
+        patch: operations["change_library"];
+        trace?: never;
+    };
+    "/notenwart/api/v1/library/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The library's logo, for everyone in it. */
+        get: operations["library_logo"];
+        /** Sets the library's logo, for an admin: a PNG, JPEG or WebP of at most 1 MiB. */
+        put: operations["set_library_logo"];
+        post?: never;
+        delete: operations["remove_library_logo"];
         options?: never;
         head?: never;
         patch?: never;
@@ -652,6 +709,11 @@ export interface components {
             account: string;
             name: string;
         };
+        /** @description What of the library changes. */
+        ChangedLibrary: {
+            /** @description Whether the pictures people chose for their accounts are shown to those who may know them. */
+            pictures: boolean;
+        };
         /** @description People to change, and how. */
         ChangedPeople: {
             change: components["schemas"]["PeopleChange"];
@@ -667,11 +729,15 @@ export interface components {
             works: components["schemas"]["PlayedWork"][];
         };
         EnsembleView: {
+            /** @description As in CSS, `#rrggbb`. */
+            colour?: string | null;
             description?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Whether whoever asks leads it. */
             leads: boolean;
+            /** @description The version of its logo, null without one. */
+            logo?: string | null;
             /** @description Whether whoever asks may change it, its members and works. */
             manages: boolean;
             /**
@@ -680,6 +746,8 @@ export interface components {
              */
             members: number;
             name: string;
+            /** @description An emoji. */
+            symbol?: string | null;
             /**
              * Format: int64
              * @description How many works it plays.
@@ -760,7 +828,11 @@ export interface components {
         /** @description The library, for someone in it. */
         LibraryView: {
             language: components["schemas"]["Language"];
+            /** @description The version of its logo, null without one. */
+            logo?: string | null;
             name: string;
+            /** @description Whether the pictures people chose for their accounts are shown to those who may know them. */
+            pictures: boolean;
             /** @description The role of whoever asks. */
             role: components["schemas"]["Role"];
         };
@@ -843,6 +915,13 @@ export interface components {
         NewLibrary: {
             language: components["schemas"]["Language"];
             name: string;
+        };
+        /** @description How an ensemble looks without a logo; what is missing is cleared. */
+        NewLook: {
+            /** @description As in CSS, `#rrggbb`. */
+            colour?: string | null;
+            /** @description An emoji. */
+            symbol?: string | null;
         };
         /** @description How someone is in an ensemble. */
         NewMember: {
@@ -1554,6 +1633,187 @@ export interface operations {
             };
         };
     };
+    ensemble_logo: {
+        parameters: {
+            query?: {
+                /** @description its version, so that a cache tells one from the next */
+                v?: string;
+            };
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_ensemble_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": number[];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_ensemble_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_look: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the ensemble */
+                ensemble: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLook"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnsembleView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     put_member: {
         parameters: {
             query?: never;
@@ -2160,6 +2420,141 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_library: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedLibrary"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    library_logo: {
+        parameters: {
+            query?: {
+                /** @description its version, so that a cache tells one from the next */
+                v?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_library_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": number[];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_library_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

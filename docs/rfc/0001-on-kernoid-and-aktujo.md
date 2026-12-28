@@ -84,7 +84,8 @@ The role is one per organisation; *leading* is per ensemble and needs the role `
 is a member: pupils are often minors. aktujo tells everyone in a space who else is, and kernoid everyone in an organisation who
 has a picture, with their addresses. So notenwart stands before both (`gate.rs`): in the library a member reads the
 documents they are shown and nothing else, not the members, groups or settings, and links no device of their own; of the
-pictures they get their own.
+pictures they get their own. Others' pictures go to whoever can lead, and to nobody where the library shows none. A picture
+is the account's, chosen at `/app/`; notenwart keeps none.
 
 New documents belong to the space and are shown to the group **staff** – everyone with the role `admin` or `library` –, so
 that nothing is shown to all by accident, whichever interface it comes through.
@@ -110,12 +111,13 @@ Everything is keyed by the organisation (`uuid` of kernoid's tenant) through its
 | Table | What |
 |---|---|
 | `libraries` | an organisation's space, its staff group, language, whether pictures of people are shown, steps ticked off |
+| `logos` | the logo of a library or an ensemble, in the table: small, and nothing about a person |
 | `instrument_families`, `instruments` | the organisation's catalogue, a copy of the built-in one to begin with |
 | `works` | title, composer, arranger, lyricist, publisher, instrumentation, difficulty, duration, source, notes, tags, number at the performing rights society, place in the paper archive |
 | `sources` | the PDFs uploaded for a work: document, hash of the file and number of pages |
 | `parts` | label, instrument, number, pages of a source, and the document they became |
 | `recordings` | document, full or practice, recorded or generated, and the part or voice it is of |
-| `ensembles` | name, description, symbol, colour, logo |
+| `ensembles` | name, description, symbol, colour |
 | `ensemble_members`, `ensemble_member_plays` | who is in it, who leads, instruments and numbers (none: every number) |
 | `ensemble_works` | what it plays |
 | `ensemble_groups` | the groups of the space that stand for an ensemble's leaders and for each instrument and number |
@@ -239,7 +241,7 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 3a | the library: works, instruments, ensembles, upload, splitting, search | this branch |
 | 3b | recognition, "Recognise parts", import of a folder or ZIP | this branch |
 | 4a | groups and audiences, single parts for one member, "My music", downloads for members; the bin is emptied | this branch |
-| 4b | the viewer, offline, people in bulk, pictures | this branch; people in bulk and pictures OPEN |
+| 4b | the viewer, offline, people in bulk, pictures | this branch |
 | 5 | programmes, set list, markings, recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
@@ -252,8 +254,6 @@ it says so.
 - answers are not compressed: 0.1.0 compressed lists, and had a test for it (K5)
 
 **Phase 4 – ensembles and playing**
-- people in bulk: add to or remove from an ensemble, change roles, select former members
-- pictures: logo of the organisation, logo and symbol of an ensemble, pictures of people
 
 **Phase 5 – around it**
 - programmes with breaks, times and running order; the set list for a performing rights society, as print and CSV
