@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.loans SET item = $2, quantity = $3, borrower = $4, borrower_name = $5,\n             lent_on = coalesce($6::text::date, lent_on), due_on = $7::text::date, returned_on = $8::text::date, note = $9,\n             reminded_at = CASE WHEN (due_on, borrower) IS NOT DISTINCT FROM ($7::text::date, $4) THEN reminded_at END,\n             overdue_reminded_at =\n                 CASE WHEN (due_on, borrower) IS NOT DISTINCT FROM ($7::text::date, $4) THEN overdue_reminded_at END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d414c05e68768e90d1644ab01d7ea621c89f85ac33e946ad174bc5deb7d092ed"
+}

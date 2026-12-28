@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.loans l\n           SET reminded_at = coalesce(reminded_at, now()),\n               overdue_reminded_at = CASE WHEN due_on < current_date THEN now() END\n           FROM notenwart.works w\n           WHERE w.id = l.work AND l.id = (\n               SELECT id FROM notenwart.loans\n               WHERE returned_on IS NULL AND borrower IS NOT NULL\n                 AND ((reminded_at IS NULL AND due_on <= current_date + 1)\n                   OR (overdue_reminded_at IS NULL AND due_on < current_date))\n               ORDER BY due_on, id LIMIT 1 FOR UPDATE SKIP LOCKED)\n           RETURNING l.id, l.borrower AS \"borrower!\", w.title, l.item, to_char(l.due_on, 'YYYY-MM-DD') AS \"due_on!\",\n                     l.due_on < current_date AS \"overdue!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.loans",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "borrower!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.loans",
+            "name": "borrower"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "item",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.loans",
+            "name": "item"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "due_on!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "overdue!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "d478b359d52031a026e5073c30fac0b9ce669c883babfd6ead244a3d490fa3c8"
+}

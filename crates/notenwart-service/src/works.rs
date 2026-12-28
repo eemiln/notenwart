@@ -8,7 +8,7 @@ use notenwart_core::{
     works::{Details, check_number, check_pages, file_name, label},
 };
 use notenwart_store::{
-    instruments, is_gone, is_taken, sharing,
+    instruments, is_gone, is_taken, loans, sharing,
     works::{self, Cut, Listed, Part, Source, Work},
 };
 use uuid::Uuid;
@@ -115,6 +115,10 @@ impl Service {
         let _filing = self.filing.0.lock().await;
         let mut tx = self.db.begin().await?;
         let documents = works::documents(&mut *tx, id).await?;
+        // Or nobody would know any more who has the paper.
+        if loans::is_lent(&mut *tx, id).await? {
+            return Err(Refusal::Lent.into());
+        }
         if !works::remove(&mut *tx, here.id, id).await? {
             return Err(Refusal::UnknownWork.into());
         }

@@ -15,7 +15,7 @@ use kernoid_runtime::{
     error::{Context, Result},
 };
 use kernoid_store::events::EventStore;
-use notenwart_service::{Filing, Music, Service, Upkeep};
+use notenwart_service::{Filing, Music, Notices, Service, Upkeep};
 use tokio_util::sync::CancellationToken;
 
 pub use settings::Config;
@@ -59,19 +59,25 @@ pub async fn start_with(
     few.max_connections = 2;
     let reading = Identity::new(EventStore::new(kernoid_store::connect(&few).await.context("the accounts")?));
     let (tables, kept, filing) = (db.clone(), db.clone(), Filing::default());
-    let held = filing.clone();
+    let (held, notices) = (filing.clone(), Notices::default());
+    let telling = notices.clone();
     let program = program
         .brand(brand()?)
         .reader(reader.clone())
         // The library is the one space there is; an administrator sets it up.
         .without_own_spaces()
         .holder(move |organisations| Arc::new(Music::new(tables, reading, organisations.clone())))
-        .jobs(move |organisations| Upkeep::new(kept, organisations.clone(), held).handlers())
+        .jobs(move |organisations| Upkeep::new(kept, organisations.clone(), held, telling).handlers())
         .web_app(notenwart_web::PATH);
     let server = Server::start_with(settings, program, shutdown).await?;
     let kernoid = server.kernoid().context("the server has no accounts of its own")?;
     let queue = kernoid.queue().clone();
     Upkeep::schedule(&queue).await.context("the jobs")?;
+    if let Some(notify) = kernoid.notify() {
+        let home = format!("{public_url}{}", notenwart_web::PATH);
+        let schema = few.schema.clone().unwrap_or_else(|| "public".into());
+        notices.begin(notify.clone(), schema, home).await.context("the kinds of notices")?;
+    }
     let service = Service::new(db, kernoid.state().identity.clone(), queue, filing, &public_url, reader, choices);
     let (quick, transfers) = notenwart_api::routes(service.clone());
     let quick = quick.merge(notenwart_web::routes()).merge(gate::routes(service));

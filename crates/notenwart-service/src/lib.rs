@@ -14,8 +14,10 @@ mod error;
 mod holder;
 mod import;
 mod library;
+mod loans;
 mod logos;
 mod markings;
+mod notices;
 mod people;
 mod pictures;
 mod programmes;
@@ -51,12 +53,14 @@ pub use notenwart_core::programmes::{Details as ConcertDetails, Entry};
 pub use notenwart_store::{
     ensembles::{Ensemble, Played, Plays},
     instruments::{Instrument, InstrumentFamily, Written},
+    loans::Loan,
     logos::Logo,
     programmes::{Item, Programme},
     recordings::Recording,
     sharing::Granted,
     works::{Cut, Listed, Part, Source, Work},
 };
+pub use notices::Notices;
 pub use people::{Added, Change, Link, NewPerson, Person};
 pub use pictures::{Picture, Size};
 pub use programmes::ProgrammeView;

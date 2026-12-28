@@ -19,7 +19,7 @@ aktujo-service = { workspace = true, features = ["ocr"] }
 kernoid-accounts.workspace = true
 kernoid-codec = { workspace = true, features = ["base64"] }
 kernoid-http = { workspace = true, features = ["json"] }
-kernoid-platform = { workspace = true, features = ["jobs", "privacy"] }
+kernoid-platform = { workspace = true, features = ["jobs", "notify", "privacy"] }
 notenwart-core.workspace = true
 notenwart-store.workspace = true
 serde.workspace = true

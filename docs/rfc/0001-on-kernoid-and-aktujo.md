@@ -244,6 +244,12 @@ else. Leaders only read in the space; when one adds or deletes a recording of a 
 notenwart's tables say who did. The type is told by the first bytes, never by what the browser says, and only audio is taken.
 Players ask for some of the bytes, which aktujo reads without the whole file. Recordings are not kept on the device.
 
+**Loans and notices.** A loan is a row of notenwart alone: the staff keep them, everyone sees their own. A work that has something
+out is not deleted, and neither is the account of whoever has it. An hourly job tells borrowers through kernoid's notifications:
+notenwart declares its kinds there, each person chooses in their account how they come, and a notice goes in the transaction that
+writes down that it went, so nobody is told twice or not at all. Someone without an account is not told. Whoever chose no
+language is told in the organisation's, which becomes the library's when a library is set up and there is none.
+
 A service worker below `/notenwart/` keeps the files of the app, nothing the API answers. The one 0.1.0 left at `/` is
 replaced by one that removes its caches, its database and itself, and leads on to the app.
 
@@ -260,7 +266,8 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 5a | programmes with their running order, the set list for a performing rights society | this branch |
 | 5b | markings, one's own and shared, offline and on paper | this branch |
 | 5c | recordings with a player, speed and A–B repeat | this branch |
-| 5 | loans, guest links, notifications, export per person, terminal interface | OPEN |
+| 5d | loans with reminders | this branch |
+| 5 | guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
 ### What 0.1.0 had and this branch does not have yet
@@ -275,9 +282,8 @@ it says so.
 
 **Phase 5 – around it**
 - who plays a part is not told yet when a leader has written on it (with the notifications)
-- loans with due dates and reminders
 - guest links with the viewer; wrong attempts are limited by kernoid
-- notifications: new parts, programmes, loans, shared markings, guest links that end
+- notifications: new parts, programmes, shared markings, guest links that end
 - the system page with the checklist and a test mail
 - the terminal interface for the operator
 - links in one's own export to what is behind the ids

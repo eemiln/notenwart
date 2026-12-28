@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use notenwart_service as service;
-use notenwart_service::core::{self, import, markings, recordings, works::Details};
+use notenwart_service::core::{self, import, loans, markings, recordings, works::Details};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -1313,5 +1313,69 @@ impl From<core::recognition::Proposal> for ProposalView {
     fn from(proposal: core::recognition::Proposal) -> Self {
         let core::recognition::Proposal { printed, instrument, number, score, pages } = proposal;
         Self { printed, instrument, number, score, pages }
+    }
+}
+
+/// Something lent from the archive.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct LoanView {
+    id: Uuid,
+    work: Uuid,
+    /// Of the work.
+    title: String,
+    item: String,
+    quantity: i32,
+    /// The account, if whoever borrowed it has one here.
+    borrower: Option<Uuid>,
+    /// Their name when it was lent.
+    borrower_name: String,
+    #[schema(format = "date")]
+    lent_on: String,
+    #[schema(format = "date")]
+    due_on: Option<String>,
+    #[schema(format = "date")]
+    returned_on: Option<String>,
+    note: Option<String>,
+}
+
+impl From<service::Loan> for LoanView {
+    fn from(loan: service::Loan) -> Self {
+        let service::Loan { id, work, title, item, quantity, borrower, borrower_name, lent_on, .. } = loan;
+        let service::Loan { due_on, returned_on, note, .. } = loan;
+        Self { id, work, title, item, quantity, borrower, borrower_name, lent_on, due_on, returned_on, note }
+    }
+}
+
+/// Something to lend.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct NewLoan {
+    /// As on the paper: "Trompete 2", "complete set"; 1 to 120 characters.
+    item: String,
+    /// 1 to 999 copies.
+    #[serde(default = "one")]
+    quantity: i32,
+    /// Someone in the library.
+    borrower: Option<Uuid>,
+    /// Or the name of someone else.
+    borrower_name: Option<String>,
+    /// Today, if it is missing.
+    #[schema(format = "date")]
+    lent_on: Option<String>,
+    #[schema(format = "date")]
+    due_on: Option<String>,
+    #[schema(format = "date")]
+    returned_on: Option<String>,
+    /// At most 300 characters.
+    note: Option<String>,
+}
+
+fn one() -> i32 {
+    1
+}
+
+impl From<NewLoan> for loans::Details {
+    fn from(new: NewLoan) -> Self {
+        let NewLoan { item, quantity, borrower, borrower_name, lent_on, due_on, returned_on, note } = new;
+        Self { item, quantity, borrower, borrower_name, lent_on, due_on, returned_on, note }
     }
 }

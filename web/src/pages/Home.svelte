@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- The music of whoever is signed in: their ensembles with the parts they play from. -->
 <script lang="ts">
-	import { api, API, message, type Ensemble, type MyEnsemble, type Programme } from '#lib/api/index.js';
+	import { api, API, message, type Ensemble, type Loan, type MyEnsemble, type Programme } from '#lib/api/index.js';
 	import { formatDate, today } from '#lib/dates.js';
+	import { lent, overdue } from '#lib/loans.js';
 	import { played } from '#lib/programmes.js';
 	import { ensembleLogo } from '#lib/looks.js';
 	import Look from '#lib/components/Look.svelte';
@@ -18,6 +19,7 @@
 	let music = $state<MyEnsemble[] | null>(null);
 	let others = $state<Ensemble[]>([]);
 	let error = $state('');
+	let loans = $state.raw<Loan[]>([]);
 
 	$effect(() => {
 		if (library) load(isStaff());
@@ -33,6 +35,7 @@
 			const { data, error: failure } = await api.GET('/notenwart/api/v1/music');
 			if (!data) return (error = message(failure));
 			[music, error] = [data, ''];
+			loans = (await api.GET('/notenwart/api/v1/music/loans')).data ?? [];
 			if (!staff) return;
 			const all = await api.GET('/notenwart/api/v1/ensembles');
 			others = (all.data ?? []).filter((one) => !data.some((mine) => mine.ensemble.id === one.id));
@@ -79,6 +82,23 @@
 			</p>
 		{:else if offline.failed && !session.offline}
 			<p class="error">{t('Not every part could be fetched yet. The rest comes the next time you open notenwart.')}</p>
+		{/if}
+		{#if loans.length}
+			<section>
+				<h2>{t('Borrowed from the archive')}</h2>
+				<ul>
+					{#each loans as loan (loan.id)}
+						<li>
+							<strong>{loan.title}</strong> – {lent(loan)}
+							{#if loan.due_on}
+								<span class={overdue(loan) ? 'error' : 'muted'}
+									>· {t('please return by {date}', { date: formatDate(loan.due_on) })}</span
+								>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
 		{/if}
 		{#each music as { ensemble, works, programmes } (ensemble.id)}
 			<section>

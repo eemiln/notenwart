@@ -1730,6 +1730,158 @@
         }
       }
     },
+    "/notenwart/api/v1/loans": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "What is lent, the longest out first, for the roles admin and library.",
+        "operationId": "loans",
+        "parameters": [
+          {
+            "name": "returned",
+            "in": "query",
+            "description": "Those returned, too.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoanView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/loans/{loan}": {
+      "put": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Writes a loan anew – returned, with the day –, for the roles admin and library.",
+        "operationId": "change_loan",
+        "parameters": [
+          {
+            "name": "loan",
+            "in": "path",
+            "description": "the loan",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLoan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Deletes a loan from the list, for the roles admin and library.",
+        "operationId": "remove_loan",
+        "parameters": [
+          {
+            "name": "loan",
+            "in": "path",
+            "description": "the loan",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/music": {
       "get": {
         "tags": [
@@ -1745,6 +1897,38 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/MyEnsemble"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/music/loans": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "What whoever asks has to bring back.",
+        "operationId": "borrowed",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoanView"
                   }
                 }
               }
@@ -3765,6 +3949,126 @@
         }
       }
     },
+    "/notenwart/api/v1/works/{work}/loans": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Every loan of a work, returned ones last, for the roles admin and library.",
+        "operationId": "work_loans",
+        "parameters": [
+          {
+            "name": "work",
+            "in": "path",
+            "description": "the work",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoanView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Lends something of a work, for the roles admin and library. Someone with an account is reminded the day before it is\ndue, and once more when that day has passed.",
+        "operationId": "lend",
+        "parameters": [
+          {
+            "name": "work",
+            "in": "path",
+            "description": "the work",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLoan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/works/{work}/parts": {
       "post": {
         "tags": [
@@ -4770,6 +5074,76 @@
           }
         }
       },
+      "LoanView": {
+        "type": "object",
+        "description": "Something lent from the archive.",
+        "required": [
+          "id",
+          "work",
+          "title",
+          "item",
+          "quantity",
+          "borrower_name",
+          "lent_on"
+        ],
+        "properties": {
+          "borrower": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The account, if whoever borrowed it has one here."
+          },
+          "borrower_name": {
+            "type": "string",
+            "description": "Their name when it was lent."
+          },
+          "due_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item": {
+            "type": "string"
+          },
+          "lent_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returned_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "title": {
+            "type": "string",
+            "description": "Of the work."
+          },
+          "work": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "MemberView": {
         "type": "object",
         "description": "Someone in an ensemble.",
@@ -5078,6 +5452,68 @@
             "type": "string",
             "maxLength": 120,
             "minLength": 1
+          }
+        }
+      },
+      "NewLoan": {
+        "type": "object",
+        "description": "Something to lend.",
+        "required": [
+          "item"
+        ],
+        "properties": {
+          "borrower": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Someone in the library."
+          },
+          "borrower_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Or the name of someone else."
+          },
+          "due_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "item": {
+            "type": "string",
+            "description": "As on the paper: \"Trompete 2\", \"complete set\"; 1 to 120 characters."
+          },
+          "lent_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Today, if it is missing."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "At most 300 characters."
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 999 copies."
+          },
+          "returned_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },
@@ -6455,6 +6891,10 @@
     {
       "name": "recordings",
       "description": "Recordings of works, to listen to and to practise with"
+    },
+    {
+      "name": "loans",
+      "description": "Printed parts lent from the archive"
     },
     {
       "name": "instruments",

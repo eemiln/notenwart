@@ -7,6 +7,7 @@ export const routes: Route[] = [
 	{ pattern: at('/works'), load: () => import('./pages/Works.svelte') },
 	{ pattern: at('/works/import'), load: () => import('./pages/WorksImport.svelte') },
 	{ pattern: at('/works/[id]'), load: () => import('./pages/Work.svelte') },
+	{ pattern: at('/loans'), load: () => import('./pages/Loans.svelte') },
 	{ pattern: at('/ensembles'), load: () => import('./pages/Ensembles.svelte') },
 	{ pattern: at('/ensembles/[id]'), load: () => import('./pages/Ensemble.svelte') },
 	{ pattern: at('/programmes/[id]'), load: () => import('./pages/RunningOrder.svelte') },

@@ -58,6 +58,7 @@ export type ProgrammeItem = Schemas['ItemView'];
 export type NewItem = Schemas['NewItem'];
 export type Layer = Schemas['LayerView'];
 export type Stroke = Schemas['Stroke'];
+export type Loan = Schemas['LoanView'];
 export type Recording = Schemas['RecordingView'];
 export type AboutRecording = Schemas['AboutRecording'];
 export type Grant = Schemas['GrantView'];
@@ -75,6 +76,10 @@ export type Proposal = Schemas['ProposalView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
+	unknown_loan: 'There is no such loan.',
+	loan: 'Say what is lent, 1 to 999 copies of it, and at most 300 characters as a note.',
+	borrower: 'Say who borrows it: someone in the library, or a name.',
+	lent: 'Printed parts of the work are lent. Take them back first.',
 	not_audio: 'This is no audio file: MP3, M4A, AAC, WAV, FLAC, Ogg, Opus, WebM or AIFF.',
 	unknown_recording: 'There is no such recording.',
 	changed: 'Somebody has written here meanwhile. Look at it again.',

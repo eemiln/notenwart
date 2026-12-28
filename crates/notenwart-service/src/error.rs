@@ -3,7 +3,7 @@
 use aktujo_server::ServerError;
 use aktujo_service::AppError;
 use kernoid_accounts::IdentityError;
-use notenwart_core::{pdf::PdfError, programmes, works::Wrong};
+use notenwart_core::{loans, pdf::PdfError, programmes, works::Wrong};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -113,6 +113,14 @@ pub enum Refusal {
     NotAudio,
     #[error("the file ends before")]
     Beyond,
+    #[error("there is no such loan")]
+    UnknownLoan,
+    #[error("say what is lent, in 1 to 120 characters, 1 to 999 copies of it, and a note of at most 300 characters")]
+    Loan,
+    #[error("say who borrows it: someone in the library, or a name of at most 120 characters")]
+    Borrower,
+    #[error("printed parts of the work are lent: take them back first")]
+    Lent,
     #[error("there is no such programme")]
     UnknownProgramme,
     #[error("a date is written as 2027-04-25")]
@@ -198,6 +206,10 @@ impl Refusal {
             Self::UnknownRecording => "unknown_recording",
             Self::NotAudio => "not_audio",
             Self::Beyond => "beyond",
+            Self::UnknownLoan => "unknown_loan",
+            Self::Loan => "loan",
+            Self::Borrower => "borrower",
+            Self::Lent => "lent",
             Self::UnknownProgramme => "unknown_programme",
             Self::Date => "date",
             Self::Time => "time",
@@ -228,6 +240,10 @@ pub enum Error {
     Broken,
     #[error("the jobs: {0}")]
     Jobs(String),
+    #[error("telling people: {0}")]
+    Notify(#[from] kernoid_platform::notify::NotifyError),
+    #[error("the server is still starting")]
+    NotYet,
     #[error("the server is stopping")]
     Stopped,
     #[error("{0} documents are not shown to whom they are for; the log says which")]
@@ -264,6 +280,17 @@ impl From<programmes::Wrong> for Error {
             programmes::Wrong::Time => Refusal::Time,
             programmes::Wrong::Venue => Refusal::Venue,
             programmes::Wrong::Items => Refusal::Items,
+        };
+        refusal.into()
+    }
+}
+
+impl From<loans::Wrong> for Error {
+    fn from(wrong: loans::Wrong) -> Self {
+        let refusal = match wrong {
+            loans::Wrong::Item => Refusal::Loan,
+            loans::Wrong::Borrower => Refusal::Borrower,
+            loans::Wrong::Date => Refusal::Date,
         };
         refusal.into()
     }

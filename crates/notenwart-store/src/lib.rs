@@ -7,6 +7,7 @@
 pub mod ensembles;
 pub mod instruments;
 pub mod libraries;
+pub mod loans;
 pub mod logos;
 pub mod markings;
 pub mod privacy;
@@ -18,6 +19,7 @@ pub mod works;
 use kernoid_config::Database;
 use sqlx::migrate::{MigrateError, Migrator};
 pub use sqlx::{Error, PgConnection, PgPool};
+use sqlx::{Postgres, Transaction};
 
 /// Append-only: one that was released is never changed.
 static MIGRATOR: Migrator = sqlx::migrate!();
@@ -62,6 +64,14 @@ async fn make(owner: &PgPool, role: &str) -> Result<(), StoreError> {
         sqlx::query!("SELECT notenwart.let_use($1)", role).execute(owner).await?;
     }
     Ok(())
+}
+
+/// Starts a transaction in which a part of kernoid finds its tables, too, in the schema `kernoid`. Those here are always
+/// named with their own.
+pub async fn begin_with(db: &PgPool, kernoid: &str) -> Result<Transaction<'static, Postgres>, Error> {
+    let mut tx = db.begin().await?;
+    sqlx::query!("SELECT set_config('search_path', $1, true)", kernoid).fetch_one(&mut *tx).await?;
+    Ok(tx)
 }
 
 /// Whether an error is that something of this name is there already.

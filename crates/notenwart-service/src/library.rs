@@ -87,6 +87,10 @@ impl Service {
         // The library is what the table says, written last: a space from a run that failed before stays unused.
         let made = blocking(caller, move |organisation, account| found(organisation, account, &title, language));
         let (space, staff) = made.await?;
+        // Notices to people who chose no language are in the organisation's.
+        if self.identity.tenant_language(id).await?.is_none() {
+            self.identity.set_tenant_language(id, Some(language.code()), &caller.account.id).await?;
+        }
         let mut tx = self.db.begin().await?;
         libraries::insert(&mut tx, id, &space.to_string(), &staff.to_string(), language.code()).await?;
         instruments::insert(&mut tx, id, &built_in(language)).await?;

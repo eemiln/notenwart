@@ -6,6 +6,7 @@
 	import { formatPages } from '#lib/pages.js';
 	import { workInput } from '#lib/works.js';
 	import { uploadSource } from '#lib/upload.js';
+	import PaperArchive from '#lib/components/PaperArchive.svelte';
 	import Recordings from '#lib/components/Recordings.svelte';
 	import SourceSplitter from '#lib/components/SourceSplitter.svelte';
 	import WorkForm from '#lib/components/WorkForm.svelte';
@@ -197,7 +198,7 @@
 					.filter(Boolean)
 					.join(' · ') || t('No composer yet')}
 			</p>
-			{#if work.archive_location}
+			{#if !staff && work.archive_location}
 				<p class="muted">{t('Kept in: {place}', { place: work.archive_location })}</p>
 			{/if}
 		</div>
@@ -293,6 +294,11 @@
 	</section>
 
 	{#if staff}
+		<section>
+			<h2>{t('Paper archive')}</h2>
+			<PaperArchive work={id} place={work.archive_location} labels={detail.parts.map(({ label }) => label)} />
+		</section>
+
 		<section>
 			<h2>{t('Files')}</h2>
 			<label

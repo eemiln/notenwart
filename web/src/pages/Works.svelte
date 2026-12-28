@@ -151,6 +151,7 @@
 		/>
 		<button class="primary" disabled={busy || !title.trim()}>{t('Add work')}</button>
 		<a class="button" href={at('/works/import')}>{t('Import a folder')}</a>
+		<a class="button" href={at('/loans')}>{t('Loans')}</a>
 	</form>
 {/if}
 

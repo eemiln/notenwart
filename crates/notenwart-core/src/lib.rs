@@ -5,6 +5,7 @@
 
 pub mod import;
 pub mod instruments;
+pub mod loans;
 pub mod looks;
 pub mod markings;
 pub mod pdf;

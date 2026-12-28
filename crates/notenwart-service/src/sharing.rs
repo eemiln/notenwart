@@ -27,11 +27,12 @@ use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-use crate::{Error, Result, parsed, role, uuid};
+use crate::{Error, Notices, Result, parsed, role, uuid};
 
 /// The kinds of the jobs.
 const SHARE: &str = "notenwart.share";
 const EMPTY: &str = "notenwart.empty_bin";
+const REMIND: &str = "notenwart.remind";
 /// How many days a document nothing names any more stays in the bin.
 const DAYS: i32 = 30;
 /// How many documents change at once: meanwhile nobody else gets to the space.
@@ -59,18 +60,19 @@ pub struct Upkeep {
     db: PgPool,
     organisations: Arc<Organisations>,
     filing: Filing,
+    notices: Notices,
     /// One library at a time: each run reads what is wanted, and writes until the space is so.
     busy: Arc<Mutex<()>>,
 }
 
 impl Upkeep {
-    pub fn new(db: PgPool, organisations: Arc<Organisations>, filing: Filing) -> Self {
-        Self { db, organisations, filing, busy: Arc::default() }
+    pub fn new(db: PgPool, organisations: Arc<Organisations>, filing: Filing, notices: Notices) -> Self {
+        Self { db, organisations, filing, notices, busy: Arc::default() }
     }
 
     /// The handlers of the jobs, for kernoid's worker.
     pub fn handlers(self) -> Handlers {
-        let emptying = self.clone();
+        let (emptying, reminding) = (self.clone(), self.clone());
         Handlers::new()
             .on_with_limit(SHARE, 1, move |job: JobContext, asked: Value| {
                 let upkeep = self.clone();
@@ -80,13 +82,17 @@ impl Upkeep {
                 let upkeep = emptying.clone();
                 async move { outcome(upkeep.empty_bins(&job).await) }
             })
+            .on_with_limit(REMIND, 1, move |job: JobContext, _: Value| {
+                let upkeep = reminding.clone();
+                async move { outcome(upkeep.notices.remind(&upkeep.db, &job).await) }
+            })
     }
 
     /// Lets the jobs run by themselves from now on.
     pub async fn schedule(queue: &Queue) -> Result<()> {
         let jobs = |error| Error::Jobs(format!("{error}"));
         let utc = time_zone("UTC").ok_or(Error::Broken)?;
-        for (kind, cron) in [(SHARE, "17 * * * *"), (EMPTY, "43 3 * * *")] {
+        for (kind, cron) in [(SHARE, "17 * * * *"), (EMPTY, "43 3 * * *"), (REMIND, "7 * * * *")] {
             let cron = Cron::parse(cron).map_err(|error| Error::Jobs(error.to_string()))?;
             let schedule = NewSchedule::new(kind, kind, Schedule::cron(cron, utc.clone()));
             queue.schedule_now(schedule.max_attempts(1)).await.map_err(jobs)?;

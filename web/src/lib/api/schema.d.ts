@@ -340,6 +340,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is lent, the longest out first, for the roles admin and library. */
+        get: operations["loans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/loans/{loan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Writes a loan anew – returned, with the day –, for the roles admin and library. */
+        put: operations["change_loan"];
+        post?: never;
+        /** Deletes a loan from the list, for the roles admin and library. */
+        delete: operations["remove_loan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/music": {
         parameters: {
             query?: never;
@@ -349,6 +384,23 @@ export interface paths {
         };
         /** The music of whoever asks: their ensembles by name, with the works and parts they see there. */
         get: operations["music"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/music/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What whoever asks has to bring back. */
+        get: operations["borrowed"];
         put?: never;
         post?: never;
         delete?: never;
@@ -800,6 +852,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/works/{work}/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every loan of a work, returned ones last, for the roles admin and library. */
+        get: operations["work_loans"];
+        put?: never;
+        /**
+         * Lends something of a work, for the roles admin and library. Someone with an account is reminded the day before it is
+         *     due, and once more when that day has passed.
+         */
+        post: operations["lend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/works/{work}/parts": {
         parameters: {
             query?: never;
@@ -1072,6 +1145,32 @@ export interface components {
             /** @description The role of whoever asks. */
             role: components["schemas"]["Role"];
         };
+        /** @description Something lent from the archive. */
+        LoanView: {
+            /**
+             * Format: uuid
+             * @description The account, if whoever borrowed it has one here.
+             */
+            borrower?: string | null;
+            /** @description Their name when it was lent. */
+            borrower_name: string;
+            /** Format: date */
+            due_on?: string | null;
+            /** Format: uuid */
+            id: string;
+            item: string;
+            /** Format: date */
+            lent_on: string;
+            note?: string | null;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: date */
+            returned_on?: string | null;
+            /** @description Of the work. */
+            title: string;
+            /** Format: uuid */
+            work: string;
+        };
         /** @description Someone in an ensemble. */
         MemberView: {
             /** Format: uuid */
@@ -1172,6 +1271,34 @@ export interface components {
         NewLibrary: {
             language: components["schemas"]["Language"];
             name: string;
+        };
+        /** @description Something to lend. */
+        NewLoan: {
+            /**
+             * Format: uuid
+             * @description Someone in the library.
+             */
+            borrower?: string | null;
+            /** @description Or the name of someone else. */
+            borrower_name?: string | null;
+            /** Format: date */
+            due_on?: string | null;
+            /** @description As on the paper: "Trompete 2", "complete set"; 1 to 120 characters. */
+            item: string;
+            /**
+             * Format: date
+             * @description Today, if it is missing.
+             */
+            lent_on?: string | null;
+            /** @description At most 300 characters. */
+            note?: string | null;
+            /**
+             * Format: int32
+             * @description 1 to 999 copies.
+             */
+            quantity?: number;
+            /** Format: date */
+            returned_on?: string | null;
         };
         /** @description How an ensemble looks without a logo; what is missing is cleared. */
         NewLook: {
@@ -2941,6 +3068,122 @@ export interface operations {
             };
         };
     };
+    loans: {
+        parameters: {
+            query?: {
+                /** @description Those returned, too. */
+                returned?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_loan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the loan */
+                loan: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLoan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_loan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the loan */
+                loan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     music: {
         parameters: {
             query?: never;
@@ -2956,6 +3199,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyEnsemble"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    borrowed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"][];
                 };
             };
             403: {
@@ -4471,6 +4741,94 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    work_loans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    lend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLoan"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
