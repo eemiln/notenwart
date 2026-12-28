@@ -15,14 +15,14 @@ use axum::{
     http::StatusCode,
     routing::{get, patch, post},
 };
-use notenwart_service::Service;
+use notenwart_service::{Change, Service};
 use utoipa::OpenApi;
 use uuid::Uuid;
 
 use answers::{Answer, Refused, to_the_end};
 use views::{
-    AddedPerson, ImportResult, ImportedTable, NewLibrary, NewPerson, NewRole, PasswordLink, PersonView, Problem,
-    StatusView,
+    AddedPerson, ChangedPeople, ImportResult, ImportedTable, NewLibrary, NewPerson, NewRole, PasswordLink, PersonView,
+    Problem, StatusView,
 };
 
 /// Where the API is.
@@ -44,7 +44,7 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         license(name = "MIT", identifier = "MIT")
     ),
     paths(
-        status, set_up, people, add_person, change_person, remove_person, make_link, import_people,
+        status, set_up, people, add_person, change_person, remove_person, make_link, change_people, import_people,
         works::works, works::suggestions, works::add_work, works::work, works::change_work, works::remove_work,
         works::upload, works::recognise, works::recognise_source, works::proposals, works::remove_source, works::source_file, works::source_page, works::add_part,
         works::part, works::change_part, works::remove_part, works::part_file, music::instruments, music::add_instrument,
@@ -83,6 +83,7 @@ pub fn routes(service: Service) -> (Router, Router) {
         .route(&at("/people"), get(people).post(add_person))
         .route(&at("/people/{account}"), patch(change_person).delete(remove_person))
         .route(&at("/people/{account}/link"), post(make_link))
+        .route(&at("/people/changes"), post(change_people))
         .merge(works::quick())
         .merge(music::quick())
         .with_state(service.clone());
@@ -148,7 +149,7 @@ async fn change_person(
     body: Body<NewRole>,
 ) -> Answer<StatusCode> {
     let Json(new) = body?;
-    to_the_end(async move { service.give_role(&caller, account, new.role.into()).await }).await?;
+    to_the_end(async move { service.change_people(&caller, &[account], Change::Role(new.role.into())).await }).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -162,7 +163,7 @@ async fn remove_person(
     caller: Caller,
     Path(account): Path<Uuid>,
 ) -> Answer<StatusCode> {
-    to_the_end(async move { service.remove_person(&caller, account).await }).await?;
+    to_the_end(async move { service.change_people(&caller, &[account], Change::Remove).await }).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -178,6 +179,21 @@ async fn make_link(
     Path(account): Path<Uuid>,
 ) -> Answer<Json<PasswordLink>> {
     Ok(Json(service.link(&caller, account).await?.into()))
+}
+
+/// Changes people of the library, all of them or none, for the roles admin and library; roles and who is in the library are
+/// an admin's.
+#[utoipa::path(post, path = "/notenwart/api/v1/people/changes", tag = "people", request_body = ChangedPeople,
+    responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem),
+        (status = 409, body = Problem), (status = 422, body = Problem)))]
+async fn change_people(
+    State(service): State<Service>,
+    caller: Caller,
+    body: Body<ChangedPeople>,
+) -> Answer<StatusCode> {
+    let Json(ChangedPeople { people, change }) = body?;
+    to_the_end(async move { service.change_people(&caller, &people, change.into()).await }).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Imports people with their ensembles and instruments from a table, for an admin. With a problem in any row nothing is

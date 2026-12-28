@@ -340,6 +340,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/people/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changes people of the library, all of them or none, for the roles admin and library; roles and who is in the library are
+         *     an admin's.
+         */
+        post: operations["change_people"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/people/import": {
         parameters: {
             query?: never;
@@ -632,6 +652,12 @@ export interface components {
             account: string;
             name: string;
         };
+        /** @description People to change, and how. */
+        ChangedPeople: {
+            change: components["schemas"]["PeopleChange"];
+            /** @description Their accounts. */
+            people: string[];
+        };
         /** @description An ensemble with who is in it and what it plays. */
         EnsembleDetail: {
             ensemble: components["schemas"]["EnsembleView"];
@@ -896,6 +922,31 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             url: string;
+        };
+        PeopleChange: {
+            /** @enum {string} */
+            do: "role";
+            role: components["schemas"]["Role"];
+        } | {
+            /** @enum {string} */
+            do: "join";
+            /** Format: uuid */
+            ensemble: string;
+            /** Format: uuid */
+            instrument?: string | null;
+            /**
+             * Format: int32
+             * @description The number of the part; every one if it is missing.
+             */
+            number?: number | null;
+        } | {
+            /** @enum {string} */
+            do: "leave";
+            /** Format: uuid */
+            ensemble: string;
+        } | {
+            /** @enum {string} */
+            do: "remove";
         };
         /** @description Someone in the library. */
         PersonView: {
@@ -2359,6 +2410,59 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedPeople"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

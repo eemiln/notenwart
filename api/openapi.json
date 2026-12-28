@@ -1619,6 +1619,64 @@
         }
       }
     },
+    "/notenwart/api/v1/people/changes": {
+      "post": {
+        "tags": [
+          "people"
+        ],
+        "summary": "Changes people of the library, all of them or none, for the roles admin and library; roles and who is in the library are\nan admin's.",
+        "operationId": "change_people",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangedPeople"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/people/import": {
       "post": {
         "tags": [
@@ -2751,6 +2809,29 @@
           }
         }
       },
+      "ChangedPeople": {
+        "type": "object",
+        "description": "People to change, and how.",
+        "required": [
+          "people",
+          "change"
+        ],
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/PeopleChange"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Their accounts.",
+            "maxItems": 2000,
+            "minItems": 1
+          }
+        }
+      },
       "EnsembleDetail": {
         "type": "object",
         "description": "An ensemble with who is in it and what it plays.",
@@ -3520,6 +3601,100 @@
             "type": "string"
           }
         }
+      },
+      "PeopleChange": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Gives them this role, for an admin.",
+            "required": [
+              "role",
+              "do"
+            ],
+            "properties": {
+              "do": {
+                "type": "string",
+                "enum": [
+                  "role"
+                ]
+              },
+              "role": {
+                "$ref": "#/components/schemas/Role"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Puts them into an ensemble, or has them play one more instrument there.",
+            "required": [
+              "ensemble",
+              "do"
+            ],
+            "properties": {
+              "do": {
+                "type": "string",
+                "enum": [
+                  "join"
+                ]
+              },
+              "ensemble": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "instrument": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "number": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32",
+                "description": "The number of the part; every one if it is missing.",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Takes them out of an ensemble.",
+            "required": [
+              "ensemble",
+              "do"
+            ],
+            "properties": {
+              "do": {
+                "type": "string",
+                "enum": [
+                  "leave"
+                ]
+              },
+              "ensemble": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Takes them out of the library and its ensembles, for an admin. Their accounts stay.",
+            "required": [
+              "do"
+            ],
+            "properties": {
+              "do": {
+                "type": "string",
+                "enum": [
+                  "remove"
+                ]
+              }
+            }
+          }
+        ]
       },
       "PersonView": {
         "type": "object",

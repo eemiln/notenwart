@@ -42,6 +42,8 @@ pub enum Refusal {
     AddressInUse,
     #[error("one import has 1 to 2000 rows")]
     Rows,
+    #[error("one change is for 1 to 2000 people")]
+    People,
     #[error("this takes the role leader, library or admin in the library")]
     NeedsLeader,
     #[error("this takes leading the ensemble, or the role admin or library in the library")]
@@ -133,6 +135,7 @@ impl Refusal {
             Self::Address => "address",
             Self::AddressInUse => "address_in_use",
             Self::Rows => "rows",
+            Self::People => "people",
             Self::NeedsLeader => "needs_leader",
             Self::NeedsLeading => "needs_leading",
             Self::MembersDoNotLead => "members_do_not_lead",

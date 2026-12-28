@@ -202,6 +202,47 @@ pub(crate) struct NewRole {
     pub(crate) role: Role,
 }
 
+/// People to change, and how.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct ChangedPeople {
+    /// Their accounts.
+    #[schema(min_items = 1, max_items = 2000)]
+    pub(crate) people: Vec<Uuid>,
+    pub(crate) change: PeopleChange,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub(crate) enum PeopleChange {
+    /// Gives them this role, for an admin.
+    Role { role: Role },
+    /// Puts them into an ensemble, or has them play one more instrument there.
+    Join {
+        ensemble: Uuid,
+        instrument: Option<Uuid>,
+        /// The number of the part; every one if it is missing.
+        #[schema(minimum = 1)]
+        number: Option<i16>,
+    },
+    /// Takes them out of an ensemble.
+    Leave { ensemble: Uuid },
+    /// Takes them out of the library and its ensembles, for an admin. Their accounts stay.
+    Remove,
+}
+
+impl From<PeopleChange> for service::Change {
+    fn from(change: PeopleChange) -> Self {
+        match change {
+            PeopleChange::Role { role } => Self::Role(role.into()),
+            PeopleChange::Join { ensemble, instrument, number } => {
+                Self::Join { ensemble, plays: instrument.map(|instrument| service::Plays { instrument, number }) }
+            }
+            PeopleChange::Leave { ensemble } => Self::Leave { ensemble },
+            PeopleChange::Remove => Self::Remove,
+        }
+    }
+}
+
 /// People to import.
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct ImportedTable {

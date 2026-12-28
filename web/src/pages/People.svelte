@@ -1,8 +1,20 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-	import { api, message, type PasswordLink, type Person, type Role } from '#lib/api/index.js';
+	import {
+		api,
+		message,
+		type Ensemble,
+		type Instrument,
+		type PasswordLink,
+		type PeopleChange,
+		type Person,
+		type Role
+	} from '#lib/api/index.js';
 	import { roleNames, session } from '#lib/session.svelte.js';
-	import { i18n, t } from '#lib/i18n/index.svelte.js';
+	import { i18n, plural, t } from '#lib/i18n/index.svelte.js';
+	import { toCsv } from '#lib/csv.js';
+	import { download } from '#lib/download.js';
+	import { instrumentOptions } from '#lib/instruments.js';
 	import { confirm, notify } from '#lib/dialog.svelte.js';
 	import DataTable, { type Column } from '#lib/components/DataTable.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -18,9 +30,22 @@
 	let role = $state<Role>('member');
 	let busy = $state(false);
 
+	// Several people at once.
+	let selected = $state<string[]>([]);
+	let action = $state<'' | 'role' | 'join' | 'leave'>('');
+	let ensembles = $state<Ensemble[]>([]);
+	let instruments = $state<Instrument[]>([]);
+	let chosenRole = $state<Role>('member');
+	let ensemble = $state('');
+	let instrument = $state('');
+	let number = $state<number | null>(null);
+
 	const admin = $derived(session.status?.library?.role === 'admin');
 	const roles = Object.keys(roleNames) as Role[];
 	const roleOptions = $derived(roles.map((r) => ({ value: r, label: t(roleNames[r]) })));
+
+	const ensembleOptions = $derived(ensembles.map((e) => ({ value: e.id, label: e.name })));
+	const notMe = (person: Person) => person.account !== session.status?.account.id;
 
 	const columns = $derived<Column<Person>[]>([
 		{ id: 'name', label: t('Name'), value: (p) => p.name },
@@ -32,12 +57,83 @@
 
 	$effect(() => {
 		load();
+		api.GET('/notenwart/api/v1/ensembles').then(({ data }) => (ensembles = data ?? []));
+		api.GET('/notenwart/api/v1/instruments').then(({ data }) => (instruments = data ?? []));
 	});
 
 	async function load() {
 		const { data, error: failure } = await api.GET('/notenwart/api/v1/people');
-		if (data) people = data;
-		else error = message(failure);
+		if (!data) return (error = message(failure));
+		people = data;
+		selected = selected.filter((account) => data.some((person) => person.account === account));
+	}
+
+	/** Changes everyone selected, or nobody. */
+	async function changeSelected(change: PeopleChange) {
+		busy = true;
+		const { error: failure } = await api.POST('/notenwart/api/v1/people/changes', {
+			body: { people: selected, change }
+		});
+		busy = false;
+		if (failure) return notify(message(failure), 'error');
+		notify(plural(selected.length, 'Done for {n} person.', 'Done for {n} people.'));
+		action = '';
+		await load();
+	}
+
+	function apply() {
+		if (action === 'role') return changeSelected({ do: 'role', role: chosenRole });
+		if (action === 'leave') return changeSelected({ do: 'leave', ensemble });
+		return changeSelected({
+			do: 'join',
+			ensemble,
+			instrument: instrument || null,
+			number: instrument ? number || null : null
+		});
+	}
+
+	async function removeSelected() {
+		const ok = await confirm({
+			title: plural(
+				selected.length,
+				'Remove {n} person from the library?',
+				'Remove {n} people from the library?'
+			),
+			message: t('They leave all ensembles here. Their account stays with the organisation.'),
+			confirm: t('Remove'),
+			danger: true
+		});
+		if (ok) await changeSelected({ do: 'remove' });
+	}
+
+	/** New links for everyone selected, as a file: a link that was made before does not work any more. */
+	async function linkSelected() {
+		busy = true;
+		const lines: string[][] = [];
+		let failed = 0;
+		for (const person of people.filter((p) => selected.includes(p.account))) {
+			const { data } = await api.POST('/notenwart/api/v1/people/{account}/link', of(person));
+			if (data) lines.push([person.name, person.address, data.url]);
+			else failed++;
+		}
+		busy = false;
+		if (lines.length) download('links.csv', toCsv([[t('Name'), t('Email'), t('Link')], ...lines]));
+		if (failed)
+			notify(
+				plural(
+					failed,
+					'{n} person uses their account already: the link takes an administrator of the organisation.',
+					'{n} people use their accounts already: the link takes an administrator of the organisation.'
+				),
+				'error'
+			);
+	}
+
+	function selectWithoutEnsemble() {
+		selected = people
+			.filter((p) => p.role === 'member' && !p.ensembles.length && notMe(p))
+			.map((p) => p.account);
+		if (!selected.length) notify(t('Every member is in an ensemble.'));
 	}
 
 	async function add(event: SubmitEvent) {
@@ -140,9 +236,60 @@
 	rows={people}
 	key={(p) => p.account}
 	{columns}
+	bind:selected
+	selectable={notMe}
 	empty={t('No people yet.')}
 	filterPlaceholder={t('Filter by name, email, ensemble …')}
 >
+	{#snippet actions()}
+		<button onclick={selectWithoutEnsemble} title={t('Whoever has left, for tidying up.')}>
+			{t('Select members without an ensemble')}
+		</button>
+	{/snippet}
+	{#snippet bulk()}
+		{#if action === ''}
+			<button onclick={() => (action = 'join')}>{t('Add to ensemble …')}</button>
+			<button onclick={() => (action = 'leave')}>{t('Remove from ensemble …')}</button>
+			{#if admin}
+				<button onclick={() => (action = 'role')}>{t('Change role …')}</button>
+				<button disabled={busy} onclick={linkSelected}>{t('New links')}</button>
+				<button class="danger" disabled={busy} onclick={removeSelected}>{t('Remove')}</button>
+			{/if}
+		{:else}
+			{#if action === 'role'}
+				<Select bind:value={chosenRole} label={t('Role')} options={roleOptions} />
+			{:else}
+				<Select
+					bind:value={ensemble}
+					label={t('Ensemble')}
+					placeholder={t('Ensemble …')}
+					options={ensembleOptions}
+				/>
+				{#if action === 'join'}
+					<Select
+						bind:value={instrument}
+						label={t('Instrument')}
+						options={[{ value: '', label: t('No instrument') }, ...instrumentOptions(instruments)]}
+					/>
+					{#if instrument}
+						<input
+							class="number"
+							type="number"
+							min="1"
+							max="99"
+							placeholder={t('all')}
+							aria-label={t('Part no.')}
+							bind:value={number}
+						/>
+					{/if}
+				{/if}
+			{/if}
+			<button class="primary" disabled={busy || (action !== 'role' && !ensemble)} onclick={apply}>
+				{t('Apply')}
+			</button>
+			<button onclick={() => (action = '')}>{t('Cancel')}</button>
+		{/if}
+	{/snippet}
 	{#snippet cell(person, column)}
 		{#if column.id === 'name'}
 			{person.name}
@@ -205,6 +352,9 @@
 		flex: 1;
 		font-family: ui-monospace, monospace;
 		font-size: 0.85em;
+	}
+	.number {
+		width: 5rem;
 	}
 	.row-actions {
 		display: inline-flex;

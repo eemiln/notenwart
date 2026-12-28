@@ -48,7 +48,7 @@ pub use notenwart_store::{
     sharing::Granted,
     works::{Cut, Listed, Part, Source, Work},
 };
-pub use people::{Added, Link, NewPerson, Person};
+pub use people::{Added, Change, Link, NewPerson, Person};
 pub use pictures::{Picture, Size};
 pub use recognition::Recognition;
 pub use sharing::{Filing, Upkeep};

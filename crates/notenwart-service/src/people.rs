@@ -10,8 +10,11 @@ use kernoid_accounts::{
     account::{Account as State, AccountInfo, NewAccount},
     role::Permission,
 };
-use notenwart_core::{Role, import::Standing};
-use notenwart_store::ensembles;
+use notenwart_core::{
+    Role,
+    import::{MAX_ROWS, Standing},
+};
+use notenwart_store::ensembles::{self, Plays};
 use uuid::Uuid;
 
 use crate::{Error, Here, Refusal, Result, Service, blocking, person_of, role, role_of, uuid, valid_name};
@@ -36,6 +39,19 @@ pub struct NewPerson {
     pub name: String,
     pub address: String,
     pub role: Role,
+}
+
+/// What to do with people.
+#[derive(Debug, Clone, Copy)]
+pub enum Change {
+    /// For an admin.
+    Role(Role),
+    /// Into an ensemble, or one more instrument there; what they play already stays.
+    Join { ensemble: Uuid, plays: Option<Plays> },
+    /// Out of an ensemble; whoever is not in it is left as they are.
+    Leave { ensemble: Uuid },
+    /// Out of the library, for an admin.
+    Remove,
 }
 
 /// Who was added.
@@ -109,48 +125,106 @@ impl Service {
         Ok(Added { account, link })
     }
 
-    /// Gives someone another role. A member leads nothing any more.
-    pub async fn give_role(&self, caller: &Caller, account: Uuid, new: Role) -> Result<()> {
-        let here = self.as_admin(caller).await?;
+    /// Changes people of the library, all of them or none.
+    pub async fn change_people(&self, caller: &Caller, people: &[Uuid], change: Change) -> Result<()> {
+        let here = match change {
+            Change::Role(_) | Change::Remove => self.as_admin(caller).await?,
+            Change::Join { .. } | Change::Leave { .. } => self.as_staff(caller).await?,
+        };
+        let people: BTreeSet<Uuid> = people.iter().copied().collect();
+        if people.is_empty() || people.len() > MAX_ROWS {
+            return Err(Refusal::People.into());
+        }
         let _changing = self.changing.lock().await;
-        let (space, staff) = (here.space.clone(), here.staff.clone());
-        blocking(caller, move |organisation, asker| {
-            let person = person_of(organisation, &space, &account.to_string())?.ok_or(Refusal::UnknownPerson)?;
-            if new != Role::Admin && is_last_admin(organisation, &space, &person)? {
-                return Err(Refusal::LastAdmin.into());
+        let roles = self.roles(&here).await?;
+        if !people.iter().all(|account| roles.contains_key(account)) {
+            return Err(Refusal::UnknownPerson.into());
+        }
+        match change {
+            Change::Role(role) => self.give_roles(&here, &roles, people, role).await?,
+            Change::Remove => {
+                if people.contains(&uuid(&caller.account.id)?) {
+                    return Err(Refusal::Oneself.into());
+                }
+                self.let_go(&here, people).await?;
             }
-            organisation.act_as(asker)?.give_role(&space, &person, new.id())?;
-            keep_staff(organisation, &space, &staff)
-        })
-        .await?;
-        if new == Role::Member {
-            ensembles::stop_leading(&self.db, here.id, account).await?;
+            Change::Join { ensemble, plays } => {
+                self.seen(&here, ensemble).await?;
+                if let Some(plays) = plays {
+                    self.check_plays(&here, &[plays]).await?;
+                }
+                let mut tx = self.db.begin().await?;
+                for account in people {
+                    ensembles::add_member(&mut tx, ensemble, account).await?;
+                    if let Some(Plays { instrument, number }) = plays {
+                        ensembles::add_plays(&mut tx, ensemble, account, instrument, number).await?;
+                    }
+                }
+                tx.commit().await?;
+            }
+            Change::Leave { ensemble } => {
+                self.seen(&here, ensemble).await?;
+                let mut tx = self.db.begin().await?;
+                for account in people {
+                    ensembles::remove_member(&mut *tx, ensemble, account).await?;
+                }
+                tx.commit().await?;
+            }
         }
         self.share(&here).await;
         Ok(())
     }
 
-    /// Takes someone out of the library and all of its ensembles. Their account stays: it is the organisation's.
-    pub async fn remove_person(&self, caller: &Caller, account: Uuid) -> Result<()> {
-        let here = self.as_admin(caller).await?;
-        if caller.account.id == account.to_string() {
-            return Err(Refusal::Oneself.into());
+    /// A member leads nothing any more.
+    async fn give_roles(
+        &self,
+        here: &Here,
+        roles: &HashMap<Uuid, Role>,
+        people: BTreeSet<Uuid>,
+        new: Role,
+    ) -> Result<()> {
+        let stays = |(account, role): (&Uuid, &Role)| *role == Role::Admin && !people.contains(account);
+        if new != Role::Admin && !roles.iter().any(stays) {
+            return Err(Refusal::LastAdmin.into());
         }
-        let _changing = self.changing.lock().await;
-        // First, so that asking again after a failure finds the person still there.
-        let was_in = ensembles::leave_all(&self.db, here.id, account).await?;
-        let (space, staff) = (here.space.clone(), here.staff.clone());
-        blocking(caller, move |organisation, asker| {
-            match person_of(organisation, &space, &account.to_string())? {
-                Some(person) => organisation.remove(asker, &space, &person, Leaving::ToSpace)?,
-                None if was_in == 0 => return Err(Refusal::UnknownPerson.into()),
-                None => {}
+        let (space, staff, given) = (here.space.clone(), here.staff.clone(), people.clone());
+        blocking(&here.caller, move |organisation, asker| {
+            // Whoever asks comes last: they need their role for the others.
+            let (own, others): (Vec<_>, Vec<_>) =
+                given.into_iter().map(|account| account.to_string()).partition(|account| *account == asker.id);
+            for account in others.iter().chain(&own) {
+                let person = person_of(organisation, &space, account)?.ok_or(Refusal::UnknownPerson)?;
+                organisation.act_as(asker)?.give_role(&space, &person, new.id())?;
             }
             keep_staff(organisation, &space, &staff)
         })
         .await?;
-        self.share(&here).await;
+        if new == Role::Member {
+            for account in people {
+                ensembles::stop_leading(&self.db, here.id, account).await?;
+            }
+        }
         Ok(())
+    }
+
+    /// Takes people out of the library and all of its ensembles. Their accounts stay: they are the organisation's.
+    async fn let_go(&self, here: &Here, people: BTreeSet<Uuid>) -> Result<()> {
+        // First, so that asking again after a failure finds them still there.
+        let mut tx = self.db.begin().await?;
+        for account in &people {
+            ensembles::leave_all(&mut *tx, here.id, *account).await?;
+        }
+        tx.commit().await?;
+        let (space, staff) = (here.space.clone(), here.staff.clone());
+        blocking(&here.caller, move |organisation, asker| {
+            for account in people {
+                if let Some(person) = person_of(organisation, &space, &account.to_string())? {
+                    organisation.remove(asker, &space, &person, Leaving::ToSpace)?;
+                }
+            }
+            keep_staff(organisation, &space, &staff)
+        })
+        .await
     }
 
     /// A new link for someone in the library to choose a password; one made before does not work any more.

@@ -83,6 +83,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Name
         | Refusal::Address
         | Refusal::Rows
+        | Refusal::People
         | Refusal::Title
         | Refusal::Difficulty
         | Refusal::Duration

@@ -267,3 +267,87 @@ async fn members_do_not_learn_who_else_is_there() {
     running.server.stop().await.unwrap();
     place.remove().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn people_are_changed_together_or_not_at_all() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let lib = running.person(&ada, "lib@one.example", "library").await;
+    let lea = running.person(&ada, "lea@one.example", "leader").await;
+    let mut ids = Vec::new();
+    for name in ["cem", "dan"] {
+        let address = format!("{name}@one.example");
+        running.person(&ada, &address, "member").await;
+        ids.push(running.account(&address).await);
+    }
+    let lea_id = running.account("lea@one.example").await;
+    let ada_id = running.account("ada@one.example").await;
+    let choir = running.add("/ensembles", &ada, json!({"name": "Choir"})).await;
+    let (_, instruments) = running.api("GET", "/instruments", &ada, Value::Null).await;
+    let tuba = instruments.as_array().unwrap().iter().find(|i| i["name"] == "Tuba").unwrap()["id"].clone();
+    let change = async |token: &str, people: Value, change: Value| {
+        running.api("POST", "/people/changes", token, json!({ "people": people, "change": change })).await
+    };
+    let people = async || {
+        let (_, people) = running.api("GET", "/people", &ada, Value::Null).await;
+        let of = |person: &Value| {
+            let ensembles = person["ensembles"].as_array().unwrap().len();
+            let name = person["address"].as_str().unwrap().split('@').next().unwrap().to_owned();
+            (name, person["role"].as_str().unwrap().to_owned(), ensembles)
+        };
+        people.as_array().unwrap().iter().map(of).collect::<Vec<_>>()
+    };
+    let is = |name: &str, role: &str, ensembles: usize| (name.to_owned(), role.to_owned(), ensembles);
+
+    // Into an ensemble, with an instrument: the staff may; again, it changes nothing but the instrument.
+    let join = json!({"do": "join", "ensemble": choir, "instrument": tuba, "number": 1});
+    for token in [&lib, &ada] {
+        assert_eq!(change(token, json!(ids), join.clone()).await.0, StatusCode::NO_CONTENT);
+    }
+    let second = json!({"do": "join", "ensemble": choir, "instrument": tuba, "number": 2});
+    assert_eq!(change(&lib, json!([ids[0]]), second).await.0, StatusCode::NO_CONTENT);
+    let (_, detail) = running.api("GET", &format!("/ensembles/{choir}"), &lib, Value::Null).await;
+    let plays = |n: usize| detail["members"][n]["plays"].as_array().unwrap().len();
+    assert_eq!((detail["members"].as_array().unwrap().len(), plays(0), plays(1)), (2, 2, 1), "{detail}");
+
+    // One who is not there, and nobody is changed.
+    let stranger = json!([ids[0], "00000000-0000-4000-8000-000000000000"]);
+    refused(&change(&ada, stranger, json!({"do": "remove"})).await, StatusCode::NOT_FOUND, "unknown_person");
+    refused(&change(&ada, json!([ids[0], ada_id]), json!({"do": "remove"})).await, StatusCode::CONFLICT, "oneself");
+    let all = json!([ids[0], ids[1], lea_id, ada_id]);
+    let member = json!({"do": "role", "role": "member"});
+    refused(&change(&ada, all, member.clone()).await, StatusCode::CONFLICT, "last_admin");
+    refused(&change(&ada, json!([]), member.clone()).await, StatusCode::UNPROCESSABLE_ENTITY, "people");
+    let nothing = json!({"do": "join", "ensemble": choir, "instrument": choir});
+    refused(&change(&ada, json!(ids), nothing).await, StatusCode::UNPROCESSABLE_ENTITY, "no_such_instrument");
+    let nowhere = json!({"do": "leave", "ensemble": tuba});
+    refused(&change(&ada, json!(ids), nowhere).await, StatusCode::NOT_FOUND, "unknown_ensemble");
+    // Roles and who is in the library are an admin's; a leader changes nobody here, not even in their own ensemble.
+    for (token, wanted, code) in [
+        (&lib, json!({"do": "remove"}), "needs_admin"),
+        (&lib, member.clone(), "needs_admin"),
+        (&lea, json!({"do": "leave", "ensemble": choir}), "needs_staff"),
+    ] {
+        refused(&change(token, json!(ids), wanted).await, StatusCode::FORBIDDEN, code);
+    }
+    let before = [is("ada", "admin", 0), is("cem", "member", 1), is("dan", "member", 1)];
+    assert_eq!(people().await, [&before[..], &[is("lea", "leader", 0), is("lib", "library", 0)]].concat());
+
+    // Roles, one's own among them: another admin stays.
+    assert_eq!(change(&ada, json!(ids), json!({"do": "role", "role": "admin"})).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(change(&ada, json!([ids[0], ada_id]), member).await.0, StatusCode::NO_CONTENT);
+    let dan = running.sign_in("dan@one.example").await;
+    assert_eq!(change(&dan, json!([ada_id]), json!({"do": "role", "role": "admin"})).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(people().await[..3], [is("ada", "admin", 0), is("cem", "member", 1), is("dan", "admin", 1)]);
+
+    let leave = json!({"do": "leave", "ensemble": choir});
+    assert_eq!(change(&lib, json!([ids[0], lea_id]), leave).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(people().await[1], is("cem", "member", 0));
+    assert_eq!(change(&ada, json!([ids[0], ids[1]]), json!({"do": "remove"})).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(people().await, [is("ada", "admin", 0), is("lea", "leader", 0), is("lib", "library", 0)]);
+    let (_, detail) = running.api("GET", &format!("/ensembles/{choir}"), &lib, Value::Null).await;
+    assert_eq!(detail["members"], json!([]));
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}

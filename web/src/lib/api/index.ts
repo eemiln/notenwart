@@ -41,6 +41,7 @@ export type Status = Schemas['StatusView'];
 export type Role = Schemas['Role'];
 export type Language = Schemas['Language'];
 export type Person = Schemas['PersonView'];
+export type PeopleChange = Schemas['PeopleChange'];
 export type PasswordLink = Schemas['PasswordLink'];
 export type ImportResult = Schemas['ImportResult'];
 export type RowProblem = Schemas['RowProblem'];

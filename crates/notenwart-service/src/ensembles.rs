@@ -176,7 +176,21 @@ impl Service {
         if leads && role == Role::Member {
             return Err(Refusal::MembersDoNotLead.into());
         }
+        self.check_plays(&here, &plays).await?;
+        let mut tx = self.db.begin().await?;
+        ensembles::put_member(&mut tx, id, account, leads).await?;
         for plays in &plays {
+            ensembles::add_plays(&mut tx, id, account, plays.instrument, plays.number).await?;
+        }
+        tx.commit().await?;
+        self.share(&here).await;
+        let name = self.names(&here).await?.remove(&account).unwrap_or_default();
+        Ok(EnsembleMember { account, name, leads, plays })
+    }
+
+    /// Whether these are instruments of the library, with numbers there can be, and none twice.
+    pub(crate) async fn check_plays(&self, here: &Here, plays: &[Plays]) -> Result<()> {
+        for plays in plays {
             check_number(plays.number)?;
         }
         if plays.iter().collect::<HashSet<_>>().len() != plays.len() {
@@ -187,15 +201,7 @@ impl Service {
         if instruments::count_of(&self.db, here.id, &named).await? != named.len() as i64 {
             return Err(Refusal::NoSuchInstrument.into());
         }
-        let mut tx = self.db.begin().await?;
-        ensembles::put_member(&mut tx, id, account, leads).await?;
-        for plays in &plays {
-            ensembles::add_plays(&mut tx, id, account, plays.instrument, plays.number).await?;
-        }
-        tx.commit().await?;
-        self.share(&here).await;
-        let name = self.names(&here).await?.remove(&account).unwrap_or_default();
-        Ok(EnsembleMember { account, name, leads, plays })
+        Ok(())
     }
 
     /// Takes someone out of an ensemble; whoever leads it, only the staff.
@@ -301,7 +307,7 @@ impl Service {
     }
 
     /// An ensemble, if whoever asks may know of it.
-    async fn seen(&self, here: &Here, id: Uuid) -> Result<EnsembleView> {
+    pub(crate) async fn seen(&self, here: &Here, id: Uuid) -> Result<EnsembleView> {
         let asker = uuid(&here.caller.account.id)?;
         let found = ensembles::list(&self.db, here.id, asker, Some(id)).await?.pop();
         let found = found.filter(|ensemble| here.role.is_staff() || ensemble.is_in);
