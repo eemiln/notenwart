@@ -217,7 +217,7 @@ impl Service {
         let (cut, source) = self.checked(&here, work, cut).await?;
         let id = Uuid::new_v4();
         let (name, bytes) = self.make(&here, &title, id, &cut, &source).await?;
-        let document = self.add_document(&here, name, bytes).await?.to_string();
+        let document = self.add_part_document(&here, name, bytes).await?.to_string();
         let by = uuid(&caller.account.id)?;
         let insert = async {
             let mut tx = self.db.begin().await?;

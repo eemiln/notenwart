@@ -137,6 +137,58 @@ async fn the_parts_in_a_file_are_proposed() {
     place.remove().await;
 }
 
+/// A part is cut from a file that was read, so nobody reads it again. It is found all the same: the file by its text, the
+/// part by its work and its label. And if somebody uploads the part as a file of its own, it is read after all.
+#[tokio::test(flavor = "multi_thread")]
+async fn parts_are_not_read_and_are_found() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let work = running.add("/works", &ada, json!({"title": "Abend am Teich"})).await;
+    let pdf = pages_with_text(&[
+        &[(60.0, 40.0, 11.0, "1. Trompete in B"), (50.0, 400.0, 10.0, "Andante")],
+        &[(60.0, 40.0, 11.0, "Posaune"), (50.0, 400.0, 10.0, "Allegro")],
+    ]);
+    let (_, source) = running.upload(&ada, &work, "Alle.pdf", pdf).await;
+    let cut = json!({"source": source["id"], "label": "Zugposaune", "pages": [2]});
+    let part = running.add(&format!("/works/{work}/parts"), &ada, cut).await;
+
+    // The titles and states of what is found in the space.
+    let search = async |words: &str| -> Vec<(String, String)> {
+        let asked = json!({ "words": words });
+        let (status, found) = running.send("POST", "/aktujo/api/v1/search", &ada, asked).await;
+        assert_eq!(status, StatusCode::OK, "{found}");
+        let text = |value: &Value| value.as_str().unwrap().to_owned();
+        found.as_array().unwrap().iter().map(|one| (text(&one["title"]), text(&one["reading"]))).collect()
+    };
+    let one = |title: &str, reading: &str| vec![(title.to_owned(), reading.to_owned())];
+    let (whole, cut) = (one("Alle", "done"), one("Abend am Teich – Zugposaune", "skipped"));
+    until("reading the file", async || search("allegro").await == whole).await;
+    assert_eq!(search("zugposaune").await, cut);
+    assert_eq!(search("teich").await, cut);
+
+    let (_, _, bytes) = running.file(&format!("/parts/{part}/file"), &ada).await;
+    let other = running.add("/works", &ada, json!({"title": "Nur Posaune"})).await;
+    let (status, again) = running.upload(&ada, &other, "Posaune.pdf", bytes).await;
+    assert_eq!(status, StatusCode::CREATED, "{again}");
+    let path = format!("/sources/{}/proposals", again["id"].as_str().unwrap());
+    let mut asked = 0;
+    until("reading the part", async || {
+        let answer = running.api("GET", &path, &ada, Value::Null).await;
+        asked += 1;
+        if answer.0 == StatusCode::OK {
+            assert_eq!(answer.1[0]["printed"], json!("Posaune"));
+            return true;
+        }
+        refused(&answer, StatusCode::CONFLICT, "not_read");
+        false
+    })
+    .await;
+    assert!(asked > 1, "nobody had read it before");
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}
+
 /// What an AI was asked, and what it answers next.
 #[derive(Default)]
 struct Asked {

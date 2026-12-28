@@ -43,13 +43,19 @@ pub(crate) fn seen<'a>(
 }
 
 impl Service {
-    /// Adds a file, shown as the space says: to the staff. The same bytes are in a space once, so it may be a document
-    /// that was there – also in the bin, from which [`Self::keep_document`] takes it.
+    /// Adds an uploaded PDF, shown as the space says: to the staff. The same bytes are in a space once, so it may be a
+    /// document that was there – also in the bin, from which [`Self::keep_document`] takes it.
     pub(crate) async fn add_document(&self, here: &Here, name: String, bytes: Vec<u8>) -> Result<DocumentId> {
-        self.add_file(here, name, PDF, bytes).await
+        self.add(here, name, PDF, bytes, Adding::default()).await
     }
 
-    /// The same, of any kind.
+    /// Adds a part cut from a source. Nobody reads it: its text is the source's, which was read. In the space it is found by
+    /// its title, which is its work's and its label.
+    pub(crate) async fn add_part_document(&self, here: &Here, name: String, bytes: Vec<u8>) -> Result<DocumentId> {
+        self.add(here, name, PDF, bytes, Adding { skip_reading: true, ..Adding::default() }).await
+    }
+
+    /// Adds a file of any kind.
     pub(crate) async fn add_file(
         &self,
         here: &Here,
@@ -57,11 +63,22 @@ impl Service {
         media_type: &'static str,
         bytes: Vec<u8>,
     ) -> Result<DocumentId> {
+        self.add(here, name, media_type, bytes, Adding::default()).await
+    }
+
+    async fn add(
+        &self,
+        here: &Here,
+        name: String,
+        media_type: &'static str,
+        bytes: Vec<u8>,
+        adding: Adding,
+    ) -> Result<DocumentId> {
         let (space, is_staff) = (here.space.clone(), here.role.is_staff());
         blocking(&here.caller, move |organisation, account| {
             let file = NewFile { name: &name, media_type, bytes: &bytes };
-            let added = add_document_with(desk(organisation, account, is_staff)?, &space, file, Adding::default())?;
-            wake(organisation);
+            let added = add_document_with(desk(organisation, account, is_staff)?, &space, file, adding)?;
+            written(organisation);
             Ok(added.document)
         })
         .await
@@ -73,7 +90,7 @@ impl Service {
         blocking(&here.caller, move |organisation, account| {
             let file = NewFile { name: &name, media_type: PDF, bytes: &bytes };
             add_version_with(seen(organisation, account)?, &space, &document, file)?;
-            wake(organisation);
+            written(organisation);
             Ok(())
         })
         .await
@@ -88,7 +105,7 @@ impl Service {
             if workspace.document(&space, &document)?.trashed {
                 workspace.restore(&space, &document)?;
                 drop(workspace);
-                wake(organisation);
+                written(organisation);
             }
             Ok(())
         })
@@ -119,7 +136,7 @@ impl Service {
             let changes: Vec<_> = unused.into_iter().flat_map(gone).collect();
             workspace.change(&space, &changes).map_err(|refused| Error::from(refused.error))?;
             drop(workspace);
-            organisation.syncer().wake();
+            organisation.syncer().written();
             Ok(())
         })
         .await?;
@@ -154,7 +171,8 @@ pub(crate) fn read(
     Ok(bytes)
 }
 
-fn wake(organisation: &Organisation) {
-    organisation.syncer().wake();
+/// After a change to a document: what it wrote is at the relay already, so nothing is asked there about the others.
+pub(crate) fn written(organisation: &Organisation) {
+    organisation.syncer().written();
     organisation.worker().wake();
 }

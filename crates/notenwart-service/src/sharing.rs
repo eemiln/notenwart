@@ -195,7 +195,7 @@ fn purge(organisation: &Organisation, space: &SpaceId, document: &DocumentId) ->
     if workspace.document(space, document).is_ok_and(|found| found.trashed && !found.is_locked()) {
         workspace.purge(space, document)?;
         drop(workspace);
-        organisation.syncer().wake();
+        organisation.syncer().written();
     }
     Ok(())
 }
@@ -296,7 +296,7 @@ impl Sharing {
                 workspace.remove_from_group(&self.space, group, person)?;
             }
         }
-        self.organisation.syncer().wake();
+        self.organisation.syncer().written();
         Ok(())
     }
 
@@ -430,7 +430,7 @@ impl Sharing {
             }
             gone.push(group.space_group.clone());
         }
-        self.organisation.syncer().wake();
+        self.organisation.syncer().written();
         Ok(gone)
     }
 }

@@ -60,6 +60,12 @@ impl Service {
             let state = seen().read_state(&space, &document)?;
             match state {
                 ReadState::Waiting | ReadState::Reading => Err(Refusal::NotRead.into()),
+                // A part that was downloaded and uploaded again: the same file, which nobody was to read until now.
+                ReadState::Skipped => {
+                    seen().read_again(&space, &document)?;
+                    documents::written(organisation);
+                    Err(Refusal::NotRead.into())
+                }
                 ReadState::Failed => Err(Refusal::Unreadable.into()),
                 ReadState::Done => Ok(fetching(seen, |workspace| workspace.read_text(&space, &document))?),
             }
