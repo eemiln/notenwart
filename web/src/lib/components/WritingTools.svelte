@@ -84,9 +84,6 @@
 		width: auto;
 		max-width: 14rem;
 		min-height: 2.5rem;
-		background: #3a404a;
-		border-color: rgb(255 255 255 / 0.2);
-		color: #fff;
 	}
 	.turn {
 		display: inline-flex;

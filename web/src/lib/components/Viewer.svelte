@@ -3,7 +3,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import type { Stroke } from '#lib/api/index.js';
+	import type { Recording, Stroke } from '#lib/api/index.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import type { Markings } from '#lib/markings.svelte.js';
 	import { Closed, type Pdf } from '#lib/pdf.js';
@@ -25,6 +25,7 @@
 		type Mode,
 		type Zoom
 	} from '#lib/viewer.js';
+	import AudioPlayer from './AudioPlayer.svelte';
 	import Icon from './Icon.svelte';
 	import Sheet, { type Detail } from './Sheet.svelte';
 	import WritingTools from './WritingTools.svelte';
@@ -45,9 +46,11 @@
 		markings?: Markings;
 		/** Where the PDF with the markings is. */
 		printed?: string;
+		/** Of the work, to play along. */
+		recordings?: Recording[];
 		onclose: () => void;
 	}
-	let { pdf, title, subtitle, markings, printed, atEnd = false, previous = null, next = null, onclose }: Props = $props();
+	let { pdf, title, subtitle, markings, printed, recordings = [], atEnd = false, previous = null, next = null, onclose }: Props = $props();
 
 	const MODE = 'notenwart.viewer.mode';
 	/** Around a page, in pixels. */
@@ -220,7 +223,7 @@
 			return undo();
 		}
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
-		if (event.target instanceof HTMLSelectElement) return;
+		if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
 		// A pedal turns pages wherever the focus is; a focused button keeps the keys that press it.
 		const press = event.key === 'Enter' || event.key === ' ';
 		if (press && event.target instanceof HTMLButtonElement) return;
@@ -248,6 +251,10 @@
 	/** Whoever has a pen rests their hand on the screen. */
 	let penned = false;
 	let back: Mode | null = null;
+
+	let playing = $state(false);
+	/** How high what is always seen below the page is. */
+	let foot = $state(0);
 
 	const layers = $derived(markings?.layers ?? []);
 	const editable = $derived(layers.filter((layer) => layer.ensemble && layer.edits));
@@ -452,6 +459,7 @@
 	<div
 		class="stage"
 		class:writing={tool}
+		style:bottom="{tool || playing ? foot : 0}px"
 		bind:this={stage}
 		bind:clientWidth={width}
 		bind:clientHeight={height}
@@ -493,6 +501,11 @@
 				{/each}
 			</div>
 		{/if}
+		{#if recordings.length}
+			<button aria-pressed={playing} onclick={() => (playing = !playing)}
+				><Icon name="music" /> {t('Recordings')}</button
+			>
+		{/if}
 		{#if hasShared}
 			<button aria-pressed={shared} title={t('Markings shared by the leaders')} onclick={() => (shared = !shared)}
 				>{t('Leaders’ markings')}</button
@@ -520,9 +533,10 @@
 		{/if}
 	</div>
 
-	{#if tool}
-		<div class="bar bottom">
-			<WritingTools
+	{#if playing || tool}
+		<div class="bar bottom foot" bind:clientHeight={foot}>
+			{#if playing}<AudioPlayer {recordings} />{/if}
+			{#if tool}<WritingTools
 				bind:tool
 				bind:target
 				{editable}
@@ -531,11 +545,11 @@
 				onundo={undone.length ? undo : undefined}
 				onturn={(way) => (way === 'next' ? step < stepCount(mode, pages) - 1 : step > 0) && turn(way)}
 				ondone={() => writing(false)}
-			/>
+			/>{/if}
 		</div>
 	{/if}
 
-	<div class="bar bottom" class:hidden={!controls || tool} inert={!controls || !!tool}>
+	<div class="bar bottom" style:bottom="{playing ? foot : 0}px" class:hidden={!controls || tool} inert={!controls || !!tool}>
 		<span>
 			{#if previous}<button onclick={previous.go}><Icon name="chevronLeft" /> {previous.label}</button>{/if}
 		</span>
@@ -563,9 +577,7 @@
 		touch-action: none;
 		outline: none;
 	}
-	/* Room for the tools. */
 	.writing {
-		bottom: 3.6rem;
 		cursor: crosshair;
 	}
 	.pages {
@@ -655,6 +667,23 @@
 	.modes {
 		display: flex;
 		gap: 0.25rem;
+	}
+	.foot {
+		flex-wrap: wrap;
+		z-index: 1;
+	}
+	.bar :global(.button) {
+		display: inline-flex;
+		align-items: center;
+		box-sizing: border-box;
+	}
+	.bar :global(input) {
+		accent-color: #d9a441;
+	}
+	.bar :global(select) {
+		background: #3a404a;
+		border-color: rgb(255 255 255 / 0.2);
+		color: #fff;
 	}
 	.bottom > span {
 		flex: 1 1 0;

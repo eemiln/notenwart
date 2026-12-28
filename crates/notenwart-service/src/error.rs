@@ -107,6 +107,12 @@ pub enum Refusal {
     Changed,
     #[error("a part has at most 5000 strokes of 1 to 2000 points on its pages, at most 0.05 wide")]
     Markings,
+    #[error("there is no such recording")]
+    UnknownRecording,
+    #[error("this is no audio file: MP3, M4A, AAC, WAV, FLAC, Ogg, Opus, WebM or AIFF")]
+    NotAudio,
+    #[error("the file ends before")]
+    Beyond,
     #[error("there is no such programme")]
     UnknownProgramme,
     #[error("a date is written as 2027-04-25")]
@@ -189,6 +195,9 @@ impl Refusal {
             Self::NotGrantable => "not_grantable",
             Self::Changed => "changed",
             Self::Markings => "markings",
+            Self::UnknownRecording => "unknown_recording",
+            Self::NotAudio => "not_audio",
+            Self::Beyond => "beyond",
             Self::UnknownProgramme => "unknown_programme",
             Self::Date => "date",
             Self::Time => "time",

@@ -15,6 +15,17 @@ use crate::{Error, Here, Result, Service, blocking, parsed, sharing::staff_only}
 
 const PDF: &str = "application/pdf";
 
+/// The workspace to file something in: as the staff itself; for a leader, whose right to it the tables say, the server
+/// does it, as in the space they only read.
+fn desk<'a>(
+    organisation: &'a Organisation,
+    account: &Account,
+    is_staff: bool,
+) -> Result<impl Fn() -> Acting<MutexGuard<'a, Workspace>> + use<'a>> {
+    let persons = if is_staff { Some(organisation.persons(&account.id)?) } else { None };
+    Ok(move || Acting::new(organisation.lock(), persons.clone()))
+}
+
 /// A PDF to be sent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
@@ -35,10 +46,21 @@ impl Service {
     /// Adds a file, shown as the space says: to the staff. The same bytes are in a space once, so it may be a document
     /// that was there – also in the bin, from which [`Self::keep_document`] takes it.
     pub(crate) async fn add_document(&self, here: &Here, name: String, bytes: Vec<u8>) -> Result<DocumentId> {
-        let space = here.space.clone();
+        self.add_file(here, name, PDF, bytes).await
+    }
+
+    /// The same, of any kind.
+    pub(crate) async fn add_file(
+        &self,
+        here: &Here,
+        name: String,
+        media_type: &'static str,
+        bytes: Vec<u8>,
+    ) -> Result<DocumentId> {
+        let (space, is_staff) = (here.space.clone(), here.role.is_staff());
         blocking(&here.caller, move |organisation, account| {
-            let file = NewFile { name: &name, media_type: PDF, bytes: &bytes };
-            let added = add_document_with(seen(organisation, account)?, &space, file, Adding::default())?;
+            let file = NewFile { name: &name, media_type, bytes: &bytes };
+            let added = add_document_with(desk(organisation, account, is_staff)?, &space, file, Adding::default())?;
             wake(organisation);
             Ok(added.document)
         })
@@ -60,9 +82,9 @@ impl Service {
     /// Takes a document out of the bin if it is there. While [`Self::filing`] is held.
     pub(crate) async fn keep_document(&self, here: &Here, document: DocumentId) -> Result<()> {
         sharing::unbin(&self.db, &[document.to_string()]).await?;
-        let space = here.space.clone();
+        let (space, is_staff) = (here.space.clone(), here.role.is_staff());
         blocking(&here.caller, move |organisation, account| {
-            let mut workspace = organisation.act_as(account)?;
+            let mut workspace = desk(organisation, account, is_staff)?();
             if workspace.document(&space, &document)?.trashed {
                 workspace.restore(&space, &document)?;
                 drop(workspace);
@@ -87,9 +109,9 @@ impl Service {
 
     async fn try_drop(&self, here: &Here, documents: &[String]) -> Result<()> {
         let mut unused: Vec<DocumentId> = documents.iter().map(|document| parsed(document)).collect::<Result<_>>()?;
-        let (space, staff) = (here.space.clone(), staff_only(&here.staff));
+        let (space, staff, is_staff) = (here.space.clone(), staff_only(&here.staff), here.role.is_staff());
         blocking(&here.caller, move |organisation, account| {
-            let mut workspace = organisation.act_as(account)?;
+            let mut workspace = desk(organisation, account, is_staff)?();
             // One that was purged through aktujo is not there any more.
             unused.retain(|document| workspace.document(&space, document).is_ok());
             let gone =

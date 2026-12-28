@@ -65,6 +65,19 @@ pub async fn sees_part(db: impl PgExecutor<'_>, account: Uuid, leads: bool, part
     .await
 }
 
+/// Whether an account sees any part of a work.
+pub async fn sees_work(db: impl PgExecutor<'_>, account: Uuid, leads: bool, work: Uuid) -> Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT FROM notenwart.visible_parts
+                          WHERE account = $1 AND work = $3 AND (plays OR (leads AND $2))) AS "sees!""#,
+        account,
+        leads,
+        work
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// Those of the works that an ensemble plays which an account leads.
 pub async fn led_works(db: impl PgExecutor<'_>, account: Uuid, works: &[Uuid]) -> Result<Vec<Uuid>> {
     sqlx::query_scalar!(
@@ -146,7 +159,7 @@ pub struct Seat {
     pub instrument_name: Option<String>,
 }
 
-/// A document of a work, and whom it is for.
+/// A document of a work, and whom it is for. One that is there several times is for all of them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown {
     pub document: String,
@@ -237,7 +250,17 @@ async fn shown(db: &mut PgConnection, organisation: Uuid) -> Result<Vec<Shown>> 
                   coalesce(array_agg(DISTINCT e.ensemble) FILTER (WHERE e.ensemble IS NOT NULL), '{}'), '{}'
            FROM notenwart.sources s JOIN notenwart.works w ON w.id = s.work
                 LEFT JOIN notenwart.ensemble_works e ON e.work = s.work
-           WHERE w.organisation = $1 GROUP BY s.document"#,
+           WHERE w.organisation = $1 GROUP BY s.document
+           UNION ALL
+           -- Whoever sees any part of a work hears its recordings; those who lead also while it has none.
+           SELECT r.document, p.instrument, p.number,
+                  ARRAY(SELECT e.ensemble FROM notenwart.ensemble_works e WHERE e.work = r.work),
+                  ARRAY(SELECT DISTINCT g.account FROM notenwart.part_grants g
+                        JOIN notenwart.ensemble_works e ON e.ensemble = g.ensemble AND e.work = r.work
+                        WHERE g.part = p.id)
+           FROM notenwart.recordings r JOIN notenwart.works w ON w.id = r.work
+                LEFT JOIN notenwart.parts p ON p.work = r.work
+           WHERE w.organisation = $1"#,
         organisation
     )
     .fetch_all(db)

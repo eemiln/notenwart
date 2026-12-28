@@ -135,7 +135,7 @@ pub(crate) async fn remove_work(
 pub(crate) struct Upload {
     /// The name of the file.
     #[serde(default)]
-    name: String,
+    pub(crate) name: String,
 }
 
 /// Adds a PDF to a work, for the roles admin and library: the body is the file. The same file a second time is refused.
@@ -158,7 +158,7 @@ pub(crate) async fn upload(
 }
 
 /// The file that is the body of a request.
-async fn whole(request: Request, service: &Service) -> Answer<Bytes> {
+pub(crate) async fn whole(request: Request, service: &Service) -> Answer<Bytes> {
     Bytes::from_request(request, &()).await.map_err(|rejection| match rejection.status() {
         status @ StatusCode::PAYLOAD_TOO_LARGE => {
             let largest = service.largest_upload() / (1024 * 1024);
@@ -347,8 +347,15 @@ pub(crate) struct Download {
     download: bool,
 }
 
-pub(crate) fn pdf(file: File, Download { download }: Download) -> Response {
-    let shown = if download { "attachment" } else { "inline" };
+impl Download {
+    /// How the browser is told to treat it.
+    pub(crate) fn shown(&self) -> &'static str {
+        if self.download { "attachment" } else { "inline" }
+    }
+}
+
+pub(crate) fn pdf(file: File, download: Download) -> Response {
+    let shown = download.shown();
     let headers = [
         (header::CONTENT_TYPE, "application/pdf".to_owned()),
         (header::CONTENT_DISPOSITION, format!("{shown}; filename*=UTF-8''{}", encoded(&file.name))),
@@ -359,7 +366,7 @@ pub(crate) fn pdf(file: File, Download { download }: Download) -> Response {
 }
 
 /// The name of a file as RFC 5987 writes it.
-fn encoded(name: &str) -> String {
+pub(crate) fn encoded(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
     for byte in name.bytes() {
         if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {

@@ -11,6 +11,7 @@ pub mod logos;
 pub mod markings;
 pub mod privacy;
 pub mod programmes;
+pub mod recordings;
 pub mod sharing;
 pub mod works;
 

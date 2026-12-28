@@ -107,7 +107,8 @@ CREATE INDEX parts_instrument ON notenwart.parts (instrument);
 CREATE TABLE notenwart.recordings (
     id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     work              uuid NOT NULL REFERENCES notenwart.works ON DELETE CASCADE,
-    document          text NOT NULL UNIQUE,
+    -- The same file for two works is one document.
+    document          text NOT NULL,
     title             text NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
     -- The whole work, or one part or voice to practise with.
     kind              text NOT NULL CHECK (kind IN ('full', 'practice')),
@@ -123,6 +124,7 @@ CREATE TABLE notenwart.recordings (
     created_at        timestamptz NOT NULL DEFAULT now(),
     UNIQUE (work, sha256)
 );
+CREATE INDEX recordings_document ON notenwart.recordings (document);
 CREATE INDEX recordings_part ON notenwart.recordings (part);
 CREATE INDEX recordings_instrument ON notenwart.recordings (instrument);
 CREATE INDEX recordings_created_by ON notenwart.recordings (created_by);

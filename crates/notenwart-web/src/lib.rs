@@ -16,9 +16,10 @@ pub const PATH: &str = "/notenwart/";
 /// Built by `pnpm build` in `web/` of the repository into this crate; a build without it says so.
 static WEB_APP: Folder = kernoid_embed::folder!("web");
 
-/// `wasm-unsafe-eval` lets WebAssembly run, which draws the PDFs, and no JavaScript made from text.
+/// `wasm-unsafe-eval` lets WebAssembly run, which draws the PDFs, and no JavaScript made from text;
+/// `blob:` lets the browser say how long a recording is before it is uploaded.
 const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; \
-font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+media-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 const NO_WEB_APP: &str = "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>notenwart</title>\
 <h1>notenwart</h1><p>The API is at <code>/notenwart/api/v1</code>. This build has no web app – run \

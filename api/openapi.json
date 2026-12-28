@@ -2942,6 +2942,211 @@
         }
       }
     },
+    "/notenwart/api/v1/recordings/{recording}": {
+      "delete": {
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Deletes a recording, for whoever may add one.",
+        "operationId": "remove_recording",
+        "parameters": [
+          {
+            "name": "recording",
+            "in": "path",
+            "description": "the recording",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Writes all that is known about a recording anew, for whoever may add one.",
+        "operationId": "change_recording",
+        "parameters": [
+          {
+            "name": "recording",
+            "in": "path",
+            "description": "the recording",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AboutRecording"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/recordings/{recording}/file": {
+      "get": {
+        "tags": [
+          "recordings"
+        ],
+        "summary": "The file of a recording, for whoever sees a part of its work; with `Range`, some of its bytes.",
+        "operationId": "recording_file",
+        "parameters": [
+          {
+            "name": "recording",
+            "in": "path",
+            "description": "the recording",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "description": "To save it, not to show it.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "206": {
+            "content": {
+              "audio/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "416": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/sources/{source}": {
       "delete": {
         "tags": [
@@ -3629,6 +3834,233 @@
         }
       }
     },
+    "/notenwart/api/v1/works/{work}/recordings": {
+      "get": {
+        "tags": [
+          "recordings"
+        ],
+        "summary": "The recordings of a work, for whoever sees a part of it.",
+        "operationId": "recordings",
+        "parameters": [
+          {
+            "name": "work",
+            "in": "path",
+            "description": "the work",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Adds a recording, for the roles admin and library and whoever leads an ensemble that plays the work: the body is the\nfile. The same file a second time is refused.",
+        "operationId": "add_recording",
+        "parameters": [
+          {
+            "name": "work",
+            "in": "path",
+            "description": "the work",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "The name of the file.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "description": "1 to 120 characters.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The whole work, or something to practise with.",
+              "enum": [
+                "full",
+                "practice"
+              ]
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Whether people played it, or a machine.",
+              "enum": [
+                "recorded",
+                "generated"
+              ]
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "description": "The part it is to practise.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instrument",
+            "in": "query",
+            "description": "Without a part, the instrument or voice it is to practise.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "description": "Which one of them.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "duration_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "float"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "at most `largest_upload` of the status",
+          "content": {
+            "audio/*": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/works/{work}/sources": {
       "post": {
         "tags": [
@@ -3734,6 +4166,58 @@
   },
   "components": {
     "schemas": {
+      "AboutRecording": {
+        "type": "object",
+        "description": "What is known about a recording.",
+        "required": [
+          "title",
+          "kind",
+          "origin"
+        ],
+        "properties": {
+          "duration_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float"
+          },
+          "instrument": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Without a part, the instrument or voice it is to practise."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RecordingKind"
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Which one of them."
+          },
+          "origin": {
+            "$ref": "#/components/schemas/RecordingOrigin"
+          },
+          "part": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The part it is to practise."
+          },
+          "title": {
+            "type": "string",
+            "description": "1 to 120 characters."
+          }
+        }
+      },
       "AccountView": {
         "type": "object",
         "required": [
@@ -5415,6 +5899,47 @@
           }
         }
       },
+      "RecordingKind": {
+        "type": "string",
+        "description": "The whole work, or something to practise with.",
+        "enum": [
+          "full",
+          "practice"
+        ]
+      },
+      "RecordingOrigin": {
+        "type": "string",
+        "description": "Whether people played it, or a machine.",
+        "enum": [
+          "recorded",
+          "generated"
+        ]
+      },
+      "RecordingView": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AboutRecording"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "work"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "work": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ],
+        "description": "A recording of a work."
+      },
       "Role": {
         "type": "string",
         "description": "What someone may do in the library; each includes what the ones after it may.",
@@ -5926,6 +6451,10 @@
     {
       "name": "works",
       "description": "Works, their files and the parts cut from them"
+    },
+    {
+      "name": "recordings",
+      "description": "Recordings of works, to listen to and to practise with"
     },
     {
       "name": "instruments",

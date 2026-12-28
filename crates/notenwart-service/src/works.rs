@@ -86,7 +86,7 @@ impl Service {
     }
 
     /// Whether whoever asks sees a work of the library in full: with its files and every part.
-    async fn reads_work(&self, here: &Here, work: Uuid) -> Result<bool> {
+    pub(crate) async fn reads_work(&self, here: &Here, work: Uuid) -> Result<bool> {
         if !here.role.can_lead() || here.role.is_staff() {
             return Ok(here.role.is_staff());
         }
@@ -315,7 +315,7 @@ impl Service {
 }
 
 /// What notenwart's tables let someone see and aktujo does not find for them: the job that shows it to them has not run.
-fn not_ready(error: Error) -> Error {
+pub(crate) fn not_ready(error: Error) -> Error {
     match error {
         Error::Server(ServerError::Workspace(AppError::NotFound(_))) => Refusal::NotReady.into(),
         error => error,

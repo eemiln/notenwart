@@ -10,6 +10,7 @@ pub mod markings;
 pub mod pdf;
 pub mod programmes;
 pub mod recognition;
+pub mod recordings;
 mod role;
 pub mod sharing;
 pub mod works;

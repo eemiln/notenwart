@@ -606,6 +606,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/recordings/{recording}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a recording, for whoever may add one. */
+        delete: operations["remove_recording"];
+        options?: never;
+        head?: never;
+        /** Writes all that is known about a recording anew, for whoever may add one. */
+        patch: operations["change_recording"];
+        trace?: never;
+    };
+    "/notenwart/api/v1/recordings/{recording}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The file of a recording, for whoever sees a part of its work; with `Range`, some of its bytes. */
+        get: operations["recording_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/sources/{source}": {
         parameters: {
             query?: never;
@@ -782,6 +817,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/works/{work}/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The recordings of a work, for whoever sees a part of it. */
+        get: operations["recordings"];
+        put?: never;
+        /**
+         * Adds a recording, for the roles admin and library and whoever leads an ensemble that plays the work: the body is the
+         *     file. The same file a second time is refused.
+         */
+        post: operations["add_recording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/works/{work}/sources": {
         parameters: {
             query?: never;
@@ -803,6 +859,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description What is known about a recording. */
+        AboutRecording: {
+            /** Format: float */
+            duration_seconds?: number | null;
+            /**
+             * Format: uuid
+             * @description Without a part, the instrument or voice it is to practise.
+             */
+            instrument?: string | null;
+            kind: components["schemas"]["RecordingKind"];
+            /**
+             * Format: int32
+             * @description Which one of them.
+             */
+            number?: number | null;
+            origin: components["schemas"]["RecordingOrigin"];
+            /**
+             * Format: uuid
+             * @description The part it is to practise.
+             */
+            part?: string | null;
+            /** @description 1 to 120 characters. */
+            title: string;
+        };
         AccountView: {
             /** @description What they sign in with. */
             address: string;
@@ -1338,6 +1418,23 @@ export interface components {
             subtitle?: string | null;
             time_signature?: string | null;
             title?: string | null;
+        };
+        /**
+         * @description The whole work, or something to practise with.
+         * @enum {string}
+         */
+        RecordingKind: "full" | "practice";
+        /**
+         * @description Whether people played it, or a machine.
+         * @enum {string}
+         */
+        RecordingOrigin: "recorded" | "generated";
+        /** @description A recording of a work. */
+        RecordingView: components["schemas"]["AboutRecording"] & {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            work: string;
         };
         /**
          * @description What someone may do in the library; each includes what the ones after it may.
@@ -3771,6 +3868,157 @@ export interface operations {
             };
         };
     };
+    remove_recording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the recording */
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_recording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the recording */
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AboutRecording"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recording_file: {
+        parameters: {
+            query?: {
+                /** @description To save it, not to show it. */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description the recording */
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": number[];
+                };
+            };
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     remove_source: {
         parameters: {
             query?: never;
@@ -4265,6 +4513,125 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_recording: {
+        parameters: {
+            query: {
+                /** @description The name of the file. */
+                name?: string;
+                /** @description 1 to 120 characters. */
+                title: string;
+                kind: "full" | "practice";
+                origin: "recorded" | "generated";
+                /** @description The part it is to practise. */
+                part?: string;
+                /** @description Without a part, the instrument or voice it is to practise. */
+                instrument?: string;
+                /** @description Which one of them. */
+                number?: number;
+                duration_seconds?: number;
+            };
+            header?: never;
+            path: {
+                /** @description the work */
+                work: string;
+            };
+            cookie?: never;
+        };
+        /** @description at most `largest_upload` of the status */
+        requestBody: {
+            content: {
+                "audio/*": number[];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

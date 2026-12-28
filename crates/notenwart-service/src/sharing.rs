@@ -307,15 +307,16 @@ impl Sharing {
         let mut binned = Vec::new();
         {
             let workspace = self.organisation.lock();
-            let mut named = BTreeSet::new();
+            let mut named: BTreeMap<DocumentId, Audience> = BTreeMap::new();
             for shown in &self.wanted.shown {
-                let document: DocumentId = parsed(&shown.document)?;
-                let audience = self.audience(shown);
+                let audience = named.entry(parsed(&shown.document)?).or_insert_with(|| staff_only(&self.staff));
+                audience.grants.extend(self.audience(shown).grants);
+            }
+            for (document, audience) in &named {
                 // One that was deleted through aktujo is not there any more.
-                if workspace.document(&self.space, &document).is_ok_and(|found| found.audience != audience) {
-                    changes.push((document.clone(), Change::Audience(audience)));
+                if workspace.document(&self.space, document).is_ok_and(|found| found.audience != *audience) {
+                    changes.push((document.clone(), Change::Audience(audience.clone())));
                 }
-                named.insert(document);
             }
             let staff = staff_only(&self.staff);
             for (text, is_there) in &self.wanted.binned {
@@ -339,7 +340,7 @@ impl Sharing {
             let ours: BTreeSet<&StreamId> = self.groups.values().collect();
             for found in workspace.documents(&self.space)?.into_iter().chain(workspace.trashed(&self.space)?) {
                 let is_ours = |grant: &Grant| matches!(&grant.to, To::Group { group } if ours.contains(group));
-                if !named.contains(&found.id) && found.audience.grants.iter().any(is_ours) {
+                if !named.contains_key(&found.id) && found.audience.grants.iter().any(is_ours) {
                     changes.push((found.id.clone(), Change::Audience(staff.clone())));
                 }
             }

@@ -8,6 +8,7 @@ mod logos;
 mod markings;
 mod music;
 mod programmes;
+mod recordings;
 mod views;
 mod works;
 
@@ -59,12 +60,14 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         logos::remove_library_logo, logos::ensemble_logo, logos::set_ensemble_logo, logos::remove_ensemble_logo,
         logos::set_look, programmes::programme, programmes::add_programme, programmes::change_programme,
         programmes::remove_programme, programmes::set_items, markings::markings, markings::write,
-        markings::write_shared, markings::marked
+        markings::write_shared, markings::marked, recordings::recordings, recordings::add_recording,
+        recordings::change_recording, recordings::remove_recording, recordings::recording_file
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),
         (name = "people", description = "Who is in the library"),
         (name = "works", description = "Works, their files and the parts cut from them"),
+        (name = "recordings", description = "Recordings of works, to listen to and to practise with"),
         (name = "instruments", description = "The instruments and their families"),
         (name = "ensembles", description = "Ensembles, who is in them and what they play")
     )
@@ -100,6 +103,7 @@ pub fn routes(service: Service) -> (Router, Router) {
     let transfers = Router::new()
         .route(&at("/people/import"), post(import_people).layer(DefaultBodyLimit::max(TABLE)))
         .merge(works::transfers(largest_upload))
+        .merge(recordings::transfers(largest_upload))
         .with_state(service);
     (quick, transfers)
 }

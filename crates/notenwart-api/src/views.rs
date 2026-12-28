@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 
 use notenwart_service as service;
-use notenwart_service::core::{self, import, markings, works::Details};
+use notenwart_service::core::{self, import, markings, recordings, works::Details};
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 /// Why something was not done.
@@ -1030,6 +1030,82 @@ impl From<Stroke> for markings::Stroke {
             StrokeTool::Highlighter => markings::Tool::Highlighter,
         };
         Self { tool, colour, width, points }
+    }
+}
+
+/// A recording of a work.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct RecordingView {
+    id: Uuid,
+    work: Uuid,
+    #[serde(flatten)]
+    details: AboutRecording,
+}
+
+impl From<service::Recording> for RecordingView {
+    fn from(recording: service::Recording) -> Self {
+        let service::Recording { id, work, details, .. } = recording;
+        let recordings::Details { title, kind, origin, part, instrument, number, duration_seconds } = details;
+        let kind = match kind {
+            recordings::Kind::Full => RecordingKind::Full,
+            recordings::Kind::Practice => RecordingKind::Practice,
+        };
+        let origin = match origin {
+            recordings::Origin::Recorded => RecordingOrigin::Recorded,
+            recordings::Origin::Generated => RecordingOrigin::Generated,
+        };
+        let details = AboutRecording { title, kind, origin, part, instrument, number, duration_seconds };
+        Self { id, work, details }
+    }
+}
+
+/// What is known about a recording.
+#[derive(Debug, Serialize, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct AboutRecording {
+    /// 1 to 120 characters.
+    title: String,
+    #[param(inline)]
+    kind: RecordingKind,
+    #[param(inline)]
+    origin: RecordingOrigin,
+    /// The part it is to practise.
+    part: Option<Uuid>,
+    /// Without a part, the instrument or voice it is to practise.
+    instrument: Option<Uuid>,
+    /// Which one of them.
+    number: Option<i16>,
+    duration_seconds: Option<f32>,
+}
+
+/// The whole work, or something to practise with.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum RecordingKind {
+    Full,
+    Practice,
+}
+
+/// Whether people played it, or a machine.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum RecordingOrigin {
+    Recorded,
+    Generated,
+}
+
+impl From<AboutRecording> for recordings::Details {
+    fn from(about: AboutRecording) -> Self {
+        let AboutRecording { title, kind, origin, part, instrument, number, duration_seconds } = about;
+        let kind = match kind {
+            RecordingKind::Full => recordings::Kind::Full,
+            RecordingKind::Practice => recordings::Kind::Practice,
+        };
+        let origin = match origin {
+            RecordingOrigin::Recorded => recordings::Origin::Recorded,
+            RecordingOrigin::Generated => recordings::Origin::Generated,
+        };
+        Self { title, kind, origin, part, instrument, number, duration_seconds }
     }
 }
 

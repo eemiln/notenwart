@@ -3,6 +3,8 @@
 //! databases and roles may be made; without it these tests do nothing.
 #![allow(dead_code, reason = "each test program uses its part")]
 
+pub mod band;
+
 use std::{path::PathBuf, time::Duration};
 
 use aktujo_server::{First, Program, Server};

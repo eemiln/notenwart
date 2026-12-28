@@ -1,0 +1,148 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, work, document, media_type, title, kind, origin, part, instrument, number, duration_seconds\n         FROM notenwart.recordings WHERE work = $1 ORDER BY kind = 'practice', lower(title), created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "work"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "document",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "document"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "media_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "media_type"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "origin",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "part",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "part"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "instrument",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "instrument"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "duration_seconds",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "notenwart.recordings",
+            "name": "duration_seconds"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "f3af2cc997482c1d0ca6e19cf8e171ea59531949d8814549132eca182acc52fa"
+}

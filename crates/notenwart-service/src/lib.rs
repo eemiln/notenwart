@@ -20,6 +20,7 @@ mod people;
 mod pictures;
 mod programmes;
 mod recognition;
+mod recordings;
 mod sharing;
 mod works;
 
@@ -52,6 +53,7 @@ pub use notenwart_store::{
     instruments::{Instrument, InstrumentFamily, Written},
     logos::Logo,
     programmes::{Item, Programme},
+    recordings::Recording,
     sharing::Granted,
     works::{Cut, Listed, Part, Source, Work},
 };
@@ -59,6 +61,7 @@ pub use people::{Added, Change, Link, NewPerson, Person};
 pub use pictures::{Picture, Size};
 pub use programmes::ProgrammeView;
 pub use recognition::Recognition;
+pub use recordings::Heard;
 pub use sharing::{Filing, Upkeep};
 pub use works::{Filter, Suggestions, WorkView};
 

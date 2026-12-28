@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.document AS \"document!\", p.instrument, p.number,\n                  ARRAY(SELECT e.ensemble FROM notenwart.ensemble_works e WHERE e.work = p.work) AS \"ensembles!\",\n                  ARRAY(SELECT DISTINCT g.account FROM notenwart.part_grants g\n                        JOIN notenwart.ensemble_works e ON e.ensemble = g.ensemble AND e.work = p.work\n                        WHERE g.part = p.id) AS \"accounts!\"\n           FROM notenwart.parts p JOIN notenwart.works w ON w.id = p.work WHERE w.organisation = $1\n           UNION ALL\n           -- The same file for two works is one document.\n           SELECT s.document, NULL, NULL,\n                  coalesce(array_agg(DISTINCT e.ensemble) FILTER (WHERE e.ensemble IS NOT NULL), '{}'), '{}'\n           FROM notenwart.sources s JOIN notenwart.works w ON w.id = s.work\n                LEFT JOIN notenwart.ensemble_works e ON e.work = s.work\n           WHERE w.organisation = $1 GROUP BY s.document\n           UNION ALL\n           -- Whoever sees any part of a work hears its recordings; those who lead also while it has none.\n           SELECT r.document, p.instrument, p.number,\n                  ARRAY(SELECT e.ensemble FROM notenwart.ensemble_works e WHERE e.work = r.work),\n                  ARRAY(SELECT DISTINCT g.account FROM notenwart.part_grants g\n                        JOIN notenwart.ensemble_works e ON e.ensemble = g.ensemble AND e.work = r.work\n                        WHERE g.part = p.id)\n           FROM notenwart.recordings r JOIN notenwart.works w ON w.id = r.work\n                LEFT JOIN notenwart.parts p ON p.work = r.work\n           WHERE w.organisation = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "document!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "instrument",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "ensembles!",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "accounts!",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2dba085e2d6d3d09c32935ed30d92071c0ac95b14c5ab789d2015cc9f5624719"
+}

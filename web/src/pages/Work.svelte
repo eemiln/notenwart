@@ -6,6 +6,7 @@
 	import { formatPages } from '#lib/pages.js';
 	import { workInput } from '#lib/works.js';
 	import { uploadSource } from '#lib/upload.js';
+	import Recordings from '#lib/components/Recordings.svelte';
 	import SourceSplitter from '#lib/components/SourceSplitter.svelte';
 	import WorkForm from '#lib/components/WorkForm.svelte';
 	import { isStaff } from '#lib/session.svelte.js';
@@ -284,6 +285,11 @@
 				</tbody>
 			</table>
 		{/if}
+	</section>
+
+	<section>
+		<h2>{t('Recordings')}</h2>
+		<Recordings work={id} parts={detail.parts} {instruments} />
 	</section>
 
 	{#if staff}

@@ -239,6 +239,11 @@ changed, the server refuses, and the device does what it added and erased to the
 lost between two devices or two leaders. What is not sent yet outlasts the end of a session, for the same account, but neither
 signing out nor another account signing in.
 
+**Recordings.** A recording is a document of the space like a part, shown to everyone who sees any part of its work, and to nobody
+else. Leaders only read in the space; when one adds or deletes a recording of a work they lead, the server files it, and
+notenwart's tables say who did. The type is told by the first bytes, never by what the browser says, and only audio is taken.
+Players ask for some of the bytes, which aktujo reads without the whole file. Recordings are not kept on the device.
+
 A service worker below `/notenwart/` keeps the files of the app, nothing the API answers. The one 0.1.0 left at `/` is
 replaced by one that removes its caches, its database and itself, and leads on to the app.
 
@@ -254,7 +259,8 @@ replaced by one that removes its caches, its database and itself, and leads on t
 | 4b | the viewer, offline, people in bulk, pictures | this branch |
 | 5a | programmes with their running order, the set list for a performing rights society | this branch |
 | 5b | markings, one's own and shared, offline and on paper | this branch |
-| 5 | recordings, loans, guest links, notifications, export per person, terminal interface | OPEN |
+| 5c | recordings with a player, speed and A–B repeat | this branch |
+| 5 | loans, guest links, notifications, export per person, terminal interface | OPEN |
 | 6 | container, backup, handbook, release 0.2.0 | OPEN |
 
 ### What 0.1.0 had and this branch does not have yet
@@ -269,7 +275,6 @@ it says so.
 
 **Phase 5 – around it**
 - who plays a part is not told yet when a leader has written on it (with the notifications)
-- recordings with a player, speed and A–B repeat
 - loans with due dates and reminders
 - guest links with the viewer; wrong attempts are limited by kernoid
 - notifications: new parts, programmes, loans, shared markings, guest links that end
@@ -304,6 +309,7 @@ it says so.
 | A10 | since when a document is in the bin, and emptying it after a while | **OPEN**: notenwart keeps a table and a job for it |
 | A12 | reading a file that is no document, as `page_png` draws one: before an import nothing is in a space yet | **OPEN**: until then it is a document of a space in memory for as long as it takes |
 | A11 | older versions of a document for the staff alone | **OPEN**: see "Files as documents" |
+| A14 | answering `Range` for a file of a document: aktujo has it for its own interface, but does not hand it out | **OPEN**: notenwart reads the header itself |
 | K6 | leading on into the program after a password was chosen by a link, not to `/app/` | **OPEN** |
 ## Backup
 

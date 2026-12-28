@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- One part in the viewer: from this device if it is kept here as it is now, else from the server. -->
 <script lang="ts">
-	import { api, API, message, type MyEnsemble } from '#lib/api/index.js';
+	import { api, API, message, type MyEnsemble, type Recording } from '#lib/api/index.js';
 	import Viewer from '#lib/components/Viewer.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { Markings } from '#lib/markings.svelte.js';
@@ -9,12 +9,14 @@
 	import { by, forget } from '#lib/offline.svelte.js';
 	import { Pdf } from '#lib/pdf.js';
 	import { played } from '#lib/programmes.js';
+	import { forPart } from '#lib/recordings.js';
 	import { at, goto, page } from '#lib/router.svelte.js';
 
 	interface Opened {
 		pdf: Pdf;
 		markings: Markings;
 		printed?: string;
+		recordings?: Recording[];
 		title: string;
 		subtitle: string;
 	}
@@ -63,7 +65,12 @@
 			throw new Refused(message(failure));
 		}
 		const file = here?.updated_at === data.updated_at ? await fromDevice(part) : await fromServer(part);
-		return { ...(await show(part, file, data.title, [data.label, by(data)])), printed: `${API}/parts/${part}/marked` };
+		const path = { work: data.work };
+		const [shown, heard] = await Promise.all([
+			show(part, file, data.title, [data.label, by(data)]),
+			api.GET('/notenwart/api/v1/works/{work}/recordings', { params: { path } }).catch(() => null)
+		]);
+		return { ...shown, printed: `${API}/parts/${part}/marked`, recordings: forPart(heard?.data ?? [], part) };
 	}
 
 	async function fromDevice(part: string): Promise<ArrayBuffer> {

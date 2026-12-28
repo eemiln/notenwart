@@ -61,6 +61,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::UnknownGrant
         | Refusal::NoLogo
         | Refusal::UnknownProgramme
+        | Refusal::UnknownRecording
         | Refusal::UnknownInstrument
         | Refusal::UnknownFamily
         | Refusal::UnknownEnsemble => StatusCode::NOT_FOUND,
@@ -77,6 +78,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Unreadable
         | Refusal::Changed
         | Refusal::UploadedAlready(_) => StatusCode::CONFLICT,
+        Refusal::Beyond => StatusCode::RANGE_NOT_SATISFIABLE,
         Refusal::MembersDoNotLead
         | Refusal::NoSuchSource
         | Refusal::NoSuchInstrument
@@ -94,6 +96,7 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Venue
         | Refusal::Items
         | Refusal::Markings
+        | Refusal::NotAudio
         | Refusal::Title
         | Refusal::Difficulty
         | Refusal::Duration

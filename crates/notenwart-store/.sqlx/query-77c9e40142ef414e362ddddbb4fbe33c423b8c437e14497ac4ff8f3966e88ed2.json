@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notenwart.recordings SET title = $2, kind = $3, origin = $4, part = $5, instrument = $6, number = $7,\n             duration_seconds = coalesce($8, duration_seconds)\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Float4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "77c9e40142ef414e362ddddbb4fbe33c423b8c437e14497ac4ff8f3966e88ed2"
+}
