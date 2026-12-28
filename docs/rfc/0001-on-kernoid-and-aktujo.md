@@ -81,7 +81,10 @@ organisation, through aktujo's API; they are private to their members and never 
 | `member` | read | their parts, their ensembles |
 
 The role is one per organisation; *leading* is per ensemble and needs the role `leader` or higher. Members never see who else
-is a member: pupils are often minors.
+is a member: pupils are often minors. aktujo tells everyone in a space who else is, and kernoid everyone in an organisation who
+has a picture, with their addresses. So notenwart stands before both (`gate.rs`): in the library a member reads the
+documents they are shown and nothing else, not the members, groups or settings, and links no device of their own; of the
+pictures they get their own.
 
 New documents belong to the space and are shown to the group **staff** – everyone with the role `admin` or `library` –, so
 that nothing is shown to all by accident, whichever interface it comes through.

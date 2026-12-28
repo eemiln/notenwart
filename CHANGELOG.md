@@ -25,6 +25,8 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
   do not see the rest of the library any more.**
 - Who sees a part is enforced a second time by aktujo, also in its own interface: leaving an ensemble, playing something
   else or a work leaving the repertoire takes it away there as well.
+- Members do not learn who else is in the library, whichever interface they ask: aktujo's list of members and kernoid's list
+  of pictures with addresses are closed to them.
 - The viewer is back: full screen, half-page turns, two pages side by side, pedals and keys, the next piece after the last
   page. Zooming in with two fingers is new, and sharp. Pages are drawn by hayro, in Rust.
 - Parts are kept on the device again for playing without a connection, for each ensemble one chooses. What one does not see

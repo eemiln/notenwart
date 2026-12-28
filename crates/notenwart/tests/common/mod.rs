@@ -223,6 +223,13 @@ impl Running {
         (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
     }
 
+    /// Puts bytes at a path of the server.
+    pub async fn put_bytes(&self, path: &str, token: &str, bytes: &[u8]) -> StatusCode {
+        let request = Request::builder().method("PUT").uri(path).header("host", HOST);
+        let request = request.header("authorization", format!("Bearer {token}"));
+        self.app.clone().oneshot(request.body(Body::from(bytes.to_vec())).unwrap()).await.unwrap().status()
+    }
+
     /// What is at a path of the API that is no JSON.
     pub async fn file(&self, path: &str, token: &str) -> (StatusCode, HeaderMap, Vec<u8>) {
         let answer = self.answer("GET", &format!("{API}{path}"), token, Value::Null).await;

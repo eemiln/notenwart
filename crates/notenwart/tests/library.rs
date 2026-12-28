@@ -204,3 +204,66 @@ async fn the_web_app_is_where_people_come_to() {
     running.server.stop().await.unwrap();
     place.remove().await;
 }
+
+/// Pupils are often minors: aktujo and kernoid, asked past notenwart, do not tell a member who else is there.
+#[tokio::test(flavor = "multi_thread")]
+async fn members_do_not_learn_who_else_is_there() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let lea = running.person(&ada, "lea@one.example", "leader").await;
+    let cem = running.person(&ada, "cem@one.example", "member").await;
+    let (_, spaces) = running.send("GET", "/aktujo/api/v1/spaces", &cem, Value::Null).await;
+    let space = spaces[0]["id"].as_str().unwrap().to_owned();
+    let get = async |path: &str, token: &str| running.send("GET", path, token, Value::Null).await;
+
+    let inside = |space: &str, rest: &str| format!("/aktujo/api/v1/spaces/{space}/{rest}");
+    for (token, may) in [(&ada, true), (&lea, true), (&cem, false)] {
+        for rest in ["members", "groups", "export", "roles", "settings"] {
+            let (status, answer) = get(&inside(&space, rest), token).await;
+            assert_eq!(status, if may { StatusCode::OK } else { StatusCode::FORBIDDEN }, "{rest} {answer}");
+        }
+    }
+    // However the space is written.
+    let encoded = format!("%{:02x}{}", space.as_bytes()[0], &space[1..]);
+    for other in [encoded, space.to_uppercase(), space.replace('-', ""), "x".into()] {
+        assert_ne!(get(&inside(&other, "members"), &cem).await.0, StatusCode::OK, "{other}");
+    }
+    // Another space is not the library's business: whoever founded it sees who is in it.
+    let (status, other) = running.send("POST", "/aktujo/api/v1/spaces", &ada, json!({"name": "Board"})).await;
+    assert!(status.is_success(), "{other}");
+    let (_, spaces) = get("/aktujo/api/v1/spaces", &ada).await;
+    let other = spaces.as_array().unwrap().iter().find(|found| found["id"] != json!(space)).unwrap()["id"].clone();
+    let other = other.as_str().unwrap();
+    let new = json!({"address": "cem@one.example", "role": "user"});
+    let (status, answer) = running.send("POST", &inside(other, "accounts"), &ada, new).await;
+    assert!(status.is_success(), "{answer}");
+    let (status, members) = get(&inside(other, "members"), &cem).await;
+    assert_eq!(status, StatusCode::OK, "{members}");
+
+    // Pictures: everyone their own, and only those who may know the others theirs.
+    let png = b"\x89PNG\r\n\x1a\n not much of a picture";
+    for token in [&ada, &lea, &cem] {
+        assert_eq!(running.put_bytes("/v1/account/avatar", token, png).await, StatusCode::NO_CONTENT);
+    }
+    let ids = [running.account("ada@one.example").await, running.account("cem@one.example").await];
+    for (token, listed, seen) in [(&lea, 3, [true, true]), (&cem, 1, [false, true])] {
+        let (status, list) = get("/v1/avatars", token).await;
+        assert_eq!((status, list.as_array().unwrap().len()), (StatusCode::OK, listed), "{list}");
+        for (id, seen) in ids.iter().zip(seen) {
+            let (status, _) = get(&format!("/v1/avatars/{id}"), token).await;
+            assert_eq!(status, if seen { StatusCode::OK } else { StatusCode::NOT_FOUND });
+        }
+    }
+    let (_, own) = get("/v1/avatars", &cem).await;
+    assert_eq!(own[0]["account"], json!(ids[1].to_string()));
+    assert_eq!(get("/v1/avatars", "").await.0, StatusCode::UNAUTHORIZED);
+
+    // Out of the library, they learn no more than before.
+    let gone = format!("/people/{}", ids[1]);
+    assert_eq!(running.api("DELETE", &gone, &ada, Value::Null).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(get("/v1/avatars", &cem).await.1.as_array().unwrap().len(), 1);
+    assert_eq!(get(&inside(&space, "members"), &cem).await.0, StatusCode::FORBIDDEN);
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}

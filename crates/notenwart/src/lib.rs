@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! notenwart put together: aktujo's server with kernoid built in, notenwart's tables, API and web app on it.
 
+mod gate;
 mod settings;
 
 use std::sync::Arc;
@@ -72,8 +73,9 @@ pub async fn start_with(
     let queue = kernoid.queue().clone();
     Upkeep::schedule(&queue).await.context("the jobs")?;
     let service = Service::new(db, kernoid.state().identity.clone(), queue, filing, &public_url, reader, choices);
-    let (quick, transfers) = notenwart_api::routes(service);
-    let app = server.router_with(quick.merge(notenwart_web::routes()), transfers);
+    let (quick, transfers) = notenwart_api::routes(service.clone());
+    let quick = quick.merge(notenwart_web::routes()).merge(gate::routes(service));
+    let app = gate::before(server.router_with(quick, transfers));
     Ok((server, app))
 }
 

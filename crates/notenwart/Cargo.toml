@@ -24,18 +24,18 @@ notenwart-service.workspace = true
 notenwart-store.workspace = true
 notenwart-web.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 toml.workspace = true
+tower.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
 kernoid-platform = { workspace = true, features = ["jobs"] }
 lopdf.workspace = true
-serde_json.workspace = true
 sqlx.workspace = true
-tower.workspace = true
 uuid.workspace = true
 
 [lints]

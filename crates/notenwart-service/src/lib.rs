@@ -97,6 +97,22 @@ pub(crate) struct Here {
     pub(crate) role: Role,
 }
 
+/// What someone may know of the others in their organisation.
+#[derive(Debug, Clone)]
+pub struct Known {
+    pub account: String,
+    /// Whether they may know who else is there: whoever can lead has to.
+    pub others: bool,
+    library: Option<SpaceId>,
+}
+
+impl Known {
+    /// Whether a space, as it is written in a path, is the library. What is not understood is taken for it.
+    pub fn is_library(&self, space: &str) -> bool {
+        self.library.is_some() && space.parse::<SpaceId>().map_or(true, |space| Some(&space) == self.library.as_ref())
+    }
+}
+
 impl Service {
     /// `filing` is the one of the [`Upkeep`], whose jobs `queue` takes.
     pub fn new(
@@ -163,6 +179,20 @@ impl Service {
     pub(crate) async fn as_reader(&self, caller: &Caller) -> Result<Here> {
         let here = self.here(caller).await?;
         if here.role.can_lead() { Ok(here) } else { Err(Refusal::NeedsLeader.into()) }
+    }
+
+    /// What whoever asks may know of the others, for the interfaces that are not notenwart's own.
+    pub async fn may_know(&self, caller: &Caller) -> Result<Known> {
+        let account = caller.account.id.clone();
+        let library = match self.here(caller).await {
+            Ok(here) => return Ok(Known { account, others: here.role.can_lead(), library: Some(here.space) }),
+            // As kernoid and aktujo have it.
+            Err(Error::Refused(Refusal::NotSetUp)) => return Ok(Known { account, others: true, library: None }),
+            Err(Error::Refused(Refusal::NotInLibrary)) => libraries::find(&self.db, uuid(caller.organisation.name())?),
+            Err(error) => return Err(error),
+        };
+        let library = library.await?.ok_or(Refusal::NotSetUp)?;
+        Ok(Known { account, others: false, library: Some(parsed(&library.space)?) })
     }
 
     /// Has the space show everything to whom it is for, after a change of members, works, parts or instruments. What
