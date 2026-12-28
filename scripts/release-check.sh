@@ -31,6 +31,12 @@ done < <(awk -F'"' '/^name = /{ name = $2; own = 1 } /^source = /{ own = 0 } /^v
     /^$/ && own && name { print name, said; name = "" } END { if (own && name) print name, said }' Cargo.lock)
 says api/openapi.json info.version "$(jq -r .info.version api/openapi.json)"
 
+# Whoever copies a command gets this version.
+images=$(git grep -hoE 'ghcr\.io/notenwart/notenwart:[0-9][0-9A-Za-z.-]*[0-9A-Za-z]' -- deploy docs README.md | sort -u)
+[ "$images" = "ghcr.io/notenwart/notenwart:$version" ] \
+    || problem deploy/compose.yaml "deploy/, docs/ and README.md name these images, not $version: ${images:-none}"
+says web/package.json version "$(jq -r .version web/package.json)"
+
 # The version has its section in the changelog, the newest, with the day of the release and something in it.
 heading=$(grep '^## ' CHANGELOG.md | grep -v -m 1 '^## \[Unreleased\]' || true)
 if [[ "$heading " != "## [$version] "* ]]; then

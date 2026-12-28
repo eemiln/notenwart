@@ -6,8 +6,11 @@ that section into the version's.
 
 ## [Unreleased]
 
-notenwart is being rebuilt on kernoid (accounts, sign-in) and aktujo (documents). The data of 0.1.0 cannot be
-taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-aktujo.md`.
+## [0.2.0] – 2026-12-28
+
+notenwart is rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **The data of 0.1.0 cannot be taken over:** a
+server is set up anew, in a database of its own. Why, and what is still open, is in
+`docs/rfc/0001-on-kernoid-and-aktujo.md`.
 
 - One program with kernoid and aktujo in it. Settings are a file, `notenwart.toml`, instead of environment variables;
   `notenwart set-up` makes the organisation and its administrator, `notenwart serve` runs the server.
@@ -67,9 +70,18 @@ taken over; what is still missing is listed in `docs/rfc/0001-on-kernoid-and-akt
 - Pages to split are drawn at the server, no longer in the browser. PDFs are read and drawn in processes of their own: one
   made to break its reader breaks nothing else.
 - A PDF may have at most 200 MiB, or what `notenwart.largest_upload` in the settings says, up to 256.
-- The crates are made for crates.io, from the next release on: `cargo install --locked notenwart` builds the program,
-  the web app in it.
-- `notenwart migrate` is gone: `serve` makes and updates the tables. `notenwart tui` is not there yet.
+- The crates are on crates.io: `cargo install --locked notenwart` builds the program, the web app in it.
+- `notenwart migrate` is gone: `serve` makes and updates the tables. `notenwart tui` is not there: 0.2.0 has no interface for the terminal.
+- The container image `ghcr.io/notenwart/notenwart`, for x86-64 and ARM64, runs without rights on a file system it can only read,
+  and Docker sees with `notenwart healthcheck` whether it works. `deploy/compose.yaml` has it with PostgreSQL 18 and, if wanted,
+  Caddy for HTTPS.
+- Backup and restore are new: `deploy/backup.sh` works while the server runs and leaves both keys out, to be kept apart;
+  `deploy/restore.sh` restores into an empty place only, and says which key is missing or wrong before it writes anything.
+- `notenwart licenses` prints the licences of what others made and is in the program; the web app links to its own at the end of
+  every page.
+- `notenwart set-up` says so if the folder for the key is missing, before it makes anything.
+- The user guide in English and German is written anew, and there is a reference of all settings.
+- Known: adding files gets slower with every one that is there – 1.2 seconds each among 420 on a fast computer, 3 among 950.
 
 ## [0.1.0] – 2026-10-29
 

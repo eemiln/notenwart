@@ -315,4 +315,5 @@ def main():
         path.write_text(json.dumps(state, indent=1))
 
 
-main()
+if __name__ == "__main__":
+    main()
