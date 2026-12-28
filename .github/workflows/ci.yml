@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Checks on every push and pull request: the web app (types up to date with api/openapi.json, checks, tests, build); the
 # Rust workspace on Linux – with PostgreSQL – and macOS, with the web app built in (format, lints, tests,
-# api/openapi.json as the code writes it); dependencies (cargo deny). The licence check (REUSE) and a sign-off (DCO) on
+# api/openapi.json as the code writes it); the container image, started and used (image.yml); the licences of what others
+# made (scripts/licenses.py); dependencies (cargo deny). The licence check (REUSE) and a sign-off (DCO) on
 # every commit come from falkoss/starterpack, pinned by commit. Actions are pinned by commit, with the version as a comment.
 name: CI
 
@@ -52,6 +53,8 @@ jobs:
           pnpm check
           pnpm test
           pnpm build
+      - name: The licences the program and the web app bring along are current
+        run: python3 scripts/licenses.py --check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web
@@ -93,6 +96,9 @@ jobs:
         run: |
           cargo run --locked -q -p notenwart -- openapi > api/openapi.json
           git diff --exit-code api/openapi.json
+
+  image:
+    uses: ./.github/workflows/image.yml
 
   dependencies:
     runs-on: ubuntu-latest

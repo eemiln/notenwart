@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # A release, from a tag `vX.Y.Z` on a commit of main. The checks do not run again: the commit passed main's run of
-# ci.yml. `candidate` waits for that run and checks versions and changelog (scripts/release-check.sh). Then `approve`
-# waits for a maintainer, once for everything that follows – the environment `release`, the only one with reviewers.
-# After it `crates` publishes on crates.io, `image` builds and pushes the container image, and last `announce` makes the
-# release on GitHub from the changelog. The environment `crates-io` is what crates.io's trusted publishing names, together
-# with this file; it admits only tags `v*` and asks nobody. Only this workflow may publish: ci.yml has no `id-token`.
-# OPEN: an image for arm64. Actions are pinned by commit, with the version as a comment.
+# ci.yml. `candidate` waits for that run and checks versions and changelog (scripts/release-check.sh), `image` builds the
+# container image and tries it (image.yml). Then `approve` waits for a maintainer, once for everything that follows – the
+# environment `release`, the only one with reviewers. After it `crates` publishes on crates.io, `ghcr` the image that
+# was tried on ghcr.io, and last `announce` makes the release on GitHub from the changelog. The environment `crates-io`
+# is what crates.io's trusted publishing names, together with this file; it admits only tags `v*` and asks nobody. Only
+# this workflow may publish: ci.yml has no `id-token`.
+# Actions are pinned by commit, with the version as a comment.
 name: Release
 
 on:
@@ -70,9 +71,16 @@ jobs:
           done
           echo "::error::no finished run of ci.yml for $GITHUB_SHA: push the commit to main and let its run pass first"; exit 1
 
+  # Before the approval, so that an image that does not work stops the release while nothing is public.
+  image:
+    needs: candidate
+    uses: ./.github/workflows/image.yml
+    with:
+      keep: true
+
   # The one approval of a release, before anything carries its version in public.
   approve:
-    needs: candidate
+    needs: [candidate, image]
     runs-on: ubuntu-latest
     environment: release
     permissions: {}
@@ -128,42 +136,46 @@ jobs:
           # shellcheck disable=SC2086 # crate names, one word each
           scripts/publish-crates.sh --allow-dirty $NAMES
 
-  image:
-    needs: approve
+  # The container image on ghcr.io: the ones `image` built and used once, both architectures under the version (`0.2.0`)
+  # and its line (`0.2`). A version that is there already is left alone, so the job can run again.
+  ghcr:
+    needs: [approve, image]
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       packages: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: The version of the tag
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: images
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          push: true
-          platforms: linux/amd64
-          tags: |
-            ghcr.io/notenwart/notenwart:${{ env.VERSION }}
-            ghcr.io/notenwart/notenwart:latest
-          labels: |
-            org.opencontainers.image.title=notenwart
-            org.opencontainers.image.description=Self-hosted sheet music library for choirs, orchestras and bands
-            org.opencontainers.image.source=https://github.com/notenwart/notenwart
-            org.opencontainers.image.version=${{ env.VERSION }}
-            org.opencontainers.image.licenses=AGPL-3.0-or-later
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Publish
+        env:
+          IMAGE: ghcr.io/notenwart/notenwart
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if docker buildx imagetools inspect "$IMAGE:$version" >/dev/null 2>&1; then
+            echo "$IMAGE:$version is there already"; exit 0
+          fi
+          for arch in amd64 arm64; do
+            docker load --input "images/image-$arch.tar"
+            docker tag notenwart:local "$IMAGE:$version-$arch"
+            docker push "$IMAGE:$version-$arch"
+          done
+          tags=(-t "$IMAGE:$version")
+          case "$version" in *-*) ;; *) tags+=(-t "$IMAGE:${version%.*}") ;; esac
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"
+          docker buildx imagetools inspect "$IMAGE:$version"
 
   # The release on GitHub, last: the changelog's section of the version. A pre-release before 1.0.
   announce:
-    needs: [crates, image]
+    needs: [crates, ghcr]
     runs-on: ubuntu-latest
     permissions:
       contents: write

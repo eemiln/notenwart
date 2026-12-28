@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The settings of the server in compose.yaml; what is here and what else there is: https://notenwart.dev/configuration/.
+# The address people use, the database and every secret come from the environment (.env, compose.yaml), not from here.
+key_file = "/var/lib/notenwart-key/key"
+
+[kernoid.http]
+listen = "0.0.0.0:18080"
+
+[kernoid.blob]
+kind = "folder"
+path = "/var/lib/notenwart/originals"
+
+# Mail goes out over a relay of yours; without it people hear of things in the app only. The password belongs in .env:
+# KERNOID__MAIL__NOTIFICATION_RELAY__PASSWORD.
+# [kernoid.mail]
+# notification_from = "noten@example.org"
+# [kernoid.mail.notification_relay]
+# host = "smtp.example.org"
+# username = "noten@example.org"

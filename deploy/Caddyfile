@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# HTTPS in front of the server in compose.yaml (profile `https`): Caddy gets the certificate for the address in .env by
+# itself, which has to lead to this machine, with ports 80 and 443 open to the world.
+{
+	admin off
+}
+
+{$NOTENWART_PUBLIC_URL} {
+	# Lists of thousands of works come uncompressed from the server; PDFs and recordings are left as they are.
+	encode zstd gzip
+	# Caddy sets X-Forwarded-For, -Host and -Proto itself and takes them from nobody.
+	reverse_proxy notenwart:18080 {
+		header_up -Forwarded
+	}
+}

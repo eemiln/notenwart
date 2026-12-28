@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# A server for a choir, an orchestra, a band or a music school (docs/operations.md): notenwart, its PostgreSQL and, if you
+# like, Caddy for HTTPS. Copy the files beside this one with it, env.example as .env, and fill that in. Then make the
+# organisation – it prints a link to choose the administrator's password – and start:
+#
+#   docker compose run --rm notenwart set-up --organisation "Town Band" --administrator anna@example.org --name Anna
+#   docker compose up -d
+#
+# The server listens on this machine only and speaks plain HTTP: `COMPOSE_PROFILES=https` in .env starts Caddy in front of
+# it, or put a proxy of your own there. Backups are made with the service `backup`:
+#
+#   docker compose run --rm -T backup /backup.sh
+name: notenwart
+
+services:
+  notenwart:
+    # The released image; NOTENWART_IMAGE picks another, e.g. one built from a checkout: `docker build -t notenwart:local .`.
+    image: ${NOTENWART_IMAGE:-ghcr.io/notenwart/notenwart:0.2.0}
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      AKTUJO__PUBLIC_URL: ${NOTENWART_PUBLIC_URL:?set in .env}
+      KERNOID__DATABASE__URL: postgres://notenwart_server:${NOTENWART_DATABASE_PASSWORD:?set in .env}@postgres/notenwart
+      KERNOID__DATABASE__MIGRATE_URL: postgres://notenwart_owner:${NOTENWART_OWNER_PASSWORD:?set in .env}@postgres/notenwart
+      KERNOID__ENCRYPTION__MAIN_KEY: ${NOTENWART_MAIN_KEY:?set in .env}
+      # The proxy: Caddy, or one on this machine, comes from the network below. It sets X-Forwarded-For, -Host and -Proto
+      # and overwrites what a client sent of them.
+      KERNOID__HTTP__TRUSTED_PROXIES: '["${NOTENWART_SUBNET:-172.31.76.0/24}"]'
+      # Only to try it out without TLS; not set unless .env does.
+      KERNOID__HTTP__PUBLIC_SCHEME:
+      KERNOID__HTTP__PUBLIC_PORT:
+      # Secrets for what server.toml may turn on; not set unless .env does.
+      KERNOID__MAIL__NOTIFICATION_RELAY__PASSWORD:
+      NOTENWART__AI__KEY:
+    ports:
+      - "127.0.0.1:${NOTENWART_PORT:-18080}:18080"
+    volumes:
+      - ./server.toml:/etc/notenwart/server.toml:ro
+      - originals:/var/lib/notenwart
+      # Without this key nobody can read a backup: keep a copy apart from the backups (`/backup.sh --keys`).
+      - key:/var/lib/notenwart-key
+    # The processes that read files share three quarters of it; at least 2g (docs/operations.md, "What it needs").
+    mem_limit: ${NOTENWART_MEMORY:-4g}
+    memswap_limit: ${NOTENWART_MEMORY:-4g}
+    # No root, no rights, nothing written but the volumes.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # What was asked for is answered and work in the background finished; Docker's own patience is 10 seconds.
+    stop_grace_period: 90s
+    restart: unless-stopped
+
+  postgres:
+    image: &postgres docker.io/library/postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      NOTENWART_OWNER_PASSWORD: ${NOTENWART_OWNER_PASSWORD:?set in .env}
+      NOTENWART_DATABASE_PASSWORD: ${NOTENWART_DATABASE_PASSWORD:?set in .env}
+    volumes:
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/notenwart.sh:ro
+      - database:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the image starts once without it to set itself up.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "notenwart"]
+      interval: 2s
+      retries: 60
+    restart: unless-stopped
+
+  # Optional: HTTPS with a certificate from Let's Encrypt, with `COMPOSE_PROFILES=https` in .env.
+  caddy:
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    profiles: [https]
+    environment:
+      NOTENWART_PUBLIC_URL: ${NOTENWART_PUBLIC_URL:?set in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    tmpfs: [/config]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Not running: `docker compose run --rm -T backup /backup.sh`, or `/restore.sh` (docs/operations.md, "Backup"). It has the
+  # image of PostgreSQL, whose pg_dump fits the server's version.
+  backup:
+    image: *postgres
+    profiles: [backup]
+    depends_on:
+      postgres: { condition: service_healthy }
+    entrypoint: ["/bin/sh"]
+    command: ["/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: notenwart
+      PGUSER: notenwart_owner
+      PGPASSWORD: ${NOTENWART_OWNER_PASSWORD:?set in .env}
+      KERNOID__ENCRYPTION__MAIN_KEY: ${NOTENWART_MAIN_KEY:?set in .env}
+      NOTENWART_KEY_FILE: /var/lib/notenwart-key/key
+      NOTENWART_ORIGINALS: /var/lib/notenwart/originals
+      NOTENWART_BACKUPS: /backups
+      # The server's user in its image, whose files these are.
+      NOTENWART_FILES_OWNER: "65532:65532"
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./restore.sh:/restore.sh:ro
+      - ${NOTENWART_BACKUPS:-./backups}:/backups
+      - originals:/var/lib/notenwart
+      - key:/var/lib/notenwart-key
+    read_only: true
+    # Root here, but only for files: those of the server are its own alone.
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${NOTENWART_SUBNET:-172.31.76.0/24}
+
+volumes:
+  database:
+  originals:
+  key:
+  caddy:
