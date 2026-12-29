@@ -41,7 +41,7 @@ const LIST = /(['"`])%SHELL%\1/;
 export default defineConfig({
 	base: '/notenwart/',
 	plugins: [svelte(), shell()],
-	worker: { format: 'es' },
+	worker: { format: 'iife' },
 	build: {
 		outDir: '../crates/notenwart-web/web',
 		emptyOutDir: true,

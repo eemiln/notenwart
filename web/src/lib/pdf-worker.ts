@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Draws the pages of one PDF, apart from the page that shows them: crates/notenwart-wasm, which has the bytes for as
 // long as this worker lives. Whatever goes wrong in there ends the worker; lib/pdf.ts starts another.
-import packed from './pdf.wasm.gz?url';
 
 /** Which pixels of a page (from 0) to draw, at `scale` pixels for a point. */
 export interface Region {
@@ -13,7 +12,7 @@ export interface Region {
 	height: number;
 }
 
-export type Asked = { file: ArrayBuffer } | { region: Region };
+export type Asked = { file: ArrayBuffer; wasm?: WebAssembly.Module } | { region: Region };
 export type Answer = { sizes: [number, number][] | null } | { bitmap: ImageBitmap };
 
 interface Drawing {
@@ -28,16 +27,10 @@ interface Drawing {
 
 let drawing: Drawing | undefined;
 
-async function start(): Promise<Drawing> {
-	const response = await fetch(packed);
-	if (!response.ok || !response.body) throw new Error('no reader of PDFs');
-	const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-	return (await WebAssembly.instantiate(bytes)).instance.exports as unknown as Drawing;
-}
-
 /** The size of each page in points; null if this is no PDF that can be read. */
-async function open(file: ArrayBuffer): Promise<Answer> {
-	drawing = await start();
+async function open(file: ArrayBuffer, wasm?: WebAssembly.Module): Promise<Answer> {
+	if (!wasm) throw new Error('no reader of PDFs');
+	drawing = (await WebAssembly.instantiate(wasm)).exports as unknown as Drawing;
 	const room = drawing.pdf_room(file.byteLength);
 	new Uint8Array(drawing.memory.buffer, room, file.byteLength).set(new Uint8Array(file));
 	const pages = drawing.pdf_open();
@@ -55,7 +48,7 @@ async function draw({ page, scale, x, y, width, height }: Region): Promise<Answe
 // One question after the other: lib/pdf.ts waits for each answer. An error reaches it as the worker's own.
 self.onmessage = async ({ data }: MessageEvent<Asked>) => {
 	try {
-		const answer = 'file' in data ? await open(data.file) : await draw(data.region);
+		const answer = 'file' in data ? await open(data.file, data.wasm) : await draw(data.region);
 		self.postMessage(answer, { transfer: 'bitmap' in answer ? [answer.bitmap] : [] });
 	} catch (error) {
 		setTimeout(() => {

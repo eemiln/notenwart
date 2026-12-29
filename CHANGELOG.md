@@ -6,6 +6,9 @@ that section into the version's.
 
 ## [Unreleased]
 
+- Build the PDF WebAssembly renderer without `simd128` so 32-bit ARM browsers (such as Firefox 139 on older Android e-ink tablets) can load it.
+- Fetch and compile the PDF WebAssembly module on the main thread and run the renderer in a classic worker so offline rendering works in Firefox when served through the Service Worker.
+
 ## [0.2.0] – 2026-12-28
 
 notenwart is rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **The data of 0.1.0 cannot be taken over:** a

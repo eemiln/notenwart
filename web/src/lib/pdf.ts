@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A PDF whose pages are drawn in a worker of its own (lib/pdf-worker.ts). A page that breaks the reader or takes too
 // long ends the worker, not the app: the next page gets a new one.
+import packed from './pdf.wasm.gz?url';
 import type { Answer, Asked, Region } from './pdf-worker.js';
 
 /** How long one page may take. A slow phone needs a second or two for a large scan. */
@@ -20,11 +21,28 @@ interface Wish {
 	failed: (error: Error) => void;
 }
 
+/** Fetched and compiled once in the window (so the service worker intercepts it offline in Firefox too). */
+let compiled: Promise<WebAssembly.Module> | null = null;
+function loadWasm(): Promise<WebAssembly.Module> {
+	return (compiled ??= (async () => {
+		const response = await fetch(packed);
+		if (!response.ok || !response.body) throw new Error('no reader of PDFs');
+		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+		return WebAssembly.compile(bytes);
+	})().catch((error: unknown) => {
+		compiled = null;
+		throw error;
+	}));
+}
+
+const defaultStart = (): Drawer => new Worker(new URL('./pdf-worker.ts', import.meta.url));
+
 export class Pdf {
 	/** The size of each page in points. */
 	sizes: readonly (readonly [number, number])[] = [];
 	#file: ArrayBuffer;
 	#start: () => Drawer;
+	#needsWasm: boolean;
 	#worker: Drawer | null = null;
 	#wishes: Wish[] = [];
 	#busy = false;
@@ -33,16 +51,14 @@ export class Pdf {
 	/** Pages that broke the reader: they are not tried again. */
 	#broken = new Set<number>();
 
-	private constructor(file: ArrayBuffer, start: () => Drawer) {
+	private constructor(file: ArrayBuffer, start: () => Drawer, needsWasm: boolean) {
 		this.#file = file;
 		this.#start = start;
+		this.#needsWasm = needsWasm;
 	}
 
-	static async open(
-		file: ArrayBuffer,
-		start: () => Drawer = () => new Worker(new URL('./pdf-worker.ts', import.meta.url), { type: 'module' })
-	): Promise<Pdf> {
-		const pdf = new Pdf(file, start);
+	static async open(file: ArrayBuffer, start?: () => Drawer): Promise<Pdf> {
+		const pdf = new Pdf(file, start ?? defaultStart, !start);
 		try {
 			await pdf.#ready();
 		} catch (error) {
@@ -95,8 +111,10 @@ export class Pdf {
 	async #ready(): Promise<Drawer> {
 		if (this.#closed) throw new Closed();
 		if (this.#worker) return this.#worker;
+		const wasm = this.#needsWasm ? await loadWasm() : undefined;
+		if (this.#closed) throw new Closed();
 		const worker = (this.#worker = this.#start());
-		const answer = await this.#ask(worker, { file: this.#file });
+		const answer = await this.#ask(worker, wasm ? { file: this.#file, wasm } : { file: this.#file });
 		if (!('sizes' in answer) || !answer.sizes) throw new Unreadable();
 		this.sizes = answer.sizes;
 		return worker;
