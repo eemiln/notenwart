@@ -6,6 +6,8 @@ that section into the version's.
 
 ## [Unreleased]
 
+- Polish translation for the web app, built-in instrument catalogue, notices, CSV import, `notenwart tui` and the user guide (`docs/pl/`).
+
 ## [0.2.0] – 2026-12-28
 
 notenwart is rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **The data of 0.1.0 cannot be taken over:** a
