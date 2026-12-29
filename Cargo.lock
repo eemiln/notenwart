@@ -110,9 +110,9 @@ dependencies = [
 
 [[package]]
 name = "aktujo-api"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2066cac5ddc0032ca7ad6b081986a2dde0631ffa997c3806b183f361d80d510a"
+checksum = "933dffa5e7f0aeefbe7656e7454c9cfa0d1a02bb3af61faf60d6177938fa48c1"
 dependencies = [
  "aktujo-core",
  "aktujo-service",
@@ -130,9 +130,9 @@ dependencies = [
 
 [[package]]
 name = "aktujo-core"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6520135980368a789eec5ef751deac5935457581e4329356d1e9be5520d91c7d"
+checksum = "ae16b0cbeb3ef505bab8d61e62f530e5dbad40905122061bf9603c84bcc93340"
 dependencies = [
  "jiff",
  "kernoid-core",
@@ -144,9 +144,9 @@ dependencies = [
 
 [[package]]
 name = "aktujo-extract"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "697386be66ee1e470a6a1e1710bf3e0b10558630c4d9bcd96c13b61335ad31ad"
+checksum = "83dae635a9d10f55c09802234835b7e1505648b8abde1052ff5f14b81a95661b"
 dependencies = [
  "aktujo-scan",
  "hayro 0.8.0",
@@ -171,9 +171,9 @@ checksum = "2365996ebe6b8d57ab8b988b1bc26bebf0c67c53cd3e12628e302a39f0459b0e"
 
 [[package]]
 name = "aktujo-rules"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "055e973980fa0b1b66e0931cf970be5c57e606398e8030496985b26ccce02f73"
+checksum = "b85647ec367ffd803052ea072045f341c0bb163198a3c8d6fc66c0e35c437308"
 dependencies = [
  "aktujo-core",
  "aktujo-extract",
@@ -182,9 +182,9 @@ dependencies = [
 
 [[package]]
 name = "aktujo-scan"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fcdf27da9425576c395d034dcb228b3776b6db8e17464f237c42bdd43d32563"
+checksum = "4998903a2d157ef68132bb431da22b8d931aada0590551b7dae92e4be50c46db"
 dependencies = [
  "hayro 0.8.0",
  "image",
@@ -195,9 +195,9 @@ dependencies = [
 
 [[package]]
 name = "aktujo-server"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50d7d608b381eda4e8a8e2869c4fd97b75ef3e783ef8a5573430744787350a06"
+checksum = "64f641e48d720abd1cd21f3c637de96a6852debc0f62f211464afdc95e48d89d"
 dependencies = [
  "aktujo-api",
  "aktujo-service",
@@ -231,9 +231,9 @@ dependencies = [
 
 [[package]]
 name = "aktujo-service"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0161a1c202e00aaf9357715fafe00583a939eba42fa93319696a44340e8ab85"
+checksum = "f4b07183541e07779914af4b87ec7c1de3e3fddd2bbd5bceedc21a7c56843939"
 dependencies = [
  "aktujo-core",
  "aktujo-extract",
@@ -261,9 +261,9 @@ dependencies = [
 
 [[package]]
 name = "aktujo-web"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0f3efdd2063beae8f2f07d4365f26393ee5c7d1d707105c363c2f476e79820e"
+checksum = "2c2f30198506e11429a884ef1e43bfe6b69deea5070298c4bd43d9d9ca5aea1a"
 dependencies = [
  "axum",
  "kernoid-embed",

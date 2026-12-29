@@ -21,8 +21,8 @@ notenwart-store = { path = "crates/notenwart-store", version = "0.2.0" }
 notenwart-tui = { path = "crates/notenwart-tui", version = "0.2.0" }
 notenwart-web = { path = "crates/notenwart-web", version = "0.2.0" }
 # The server for people and documents, which notenwart is a program on, and what it is built from.
-aktujo-server = "0.9.0"
-aktujo-service = "0.9.0"
+aktujo-server = "0.10.0"
+aktujo-service = "0.10.0"
 kernoid-accounts = "0.12.0"
 kernoid-codec = "0.12.0"
 kernoid-config = "0.12.0"

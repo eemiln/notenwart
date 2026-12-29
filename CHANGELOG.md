@@ -6,9 +6,6 @@ that section into the version's.
 
 ## [Unreleased]
 
-- Adding files does not get slower any more with every one that is there: 0.1 seconds each among 2000, before 4.5 seconds among
-  1260. Parts are not read again, since their source was; search still finds them by their source and by what they are called.
-
 ## [0.2.0] – 2026-12-28
 
 notenwart is rebuilt on kernoid (accounts, sign-in) and aktujo (documents). **The data of 0.1.0 cannot be taken over:** a
@@ -88,6 +85,8 @@ server is set up anew, in a database of its own. Why, and what is still open, is
   every page.
 - `notenwart set-up` says so if the folder for the key is missing, before it makes anything.
 - The user guide in English and German is written anew, and there is a reference of all settings.
+- Adding files stays fast however many there are: 0.1 seconds each among 2000. Parts are not read again, since their source
+  was; search still finds them by their source and by what they are called.
 
 ## [0.1.0] – 2026-10-29
 
